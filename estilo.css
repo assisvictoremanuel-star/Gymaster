@@ -78,3 +78,6 @@ button.cheia{border-style:solid}button.cheia span{position:absolute;left:8px;bot
 [hidden]{display:none!important}
 .moldura,.grade button{position:relative}.moldura{margin-bottom:8px}.moldura img{margin:0}
 .selo{position:absolute;top:8px;left:8px;z-index:1;font-style:normal;font-size:11px;font-weight:700;line-height:1;background:#000b;color:#fff;border-radius:99px;padding:4px 8px;pointer-events:none}
+/* iPhone: o campo de data passa da borda sem isto */
+input[type=date]{-webkit-appearance:none;appearance:none;display:block;min-width:0;max-width:100%;text-align:center}
+input[type=date]::-webkit-date-and-time-value{text-align:center;margin:0}
