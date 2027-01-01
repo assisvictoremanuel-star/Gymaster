@@ -9,21 +9,22 @@ const milhar = n => Math.round(n).toLocaleString('pt-BR');
 
 /* ---------- som do descanso ---------- */
 let audio, bipes = [];
-function agendarSom(ms) {
+// O iPhone só libera o som depois de um toque
+function ligarAudio() {
+  try { audio ||= new (window.AudioContext || window.webkitAudioContext)(); audio.resume(); } catch { /* sem som neste aparelho */ }
+}
+function bipar(ms) {
   try {
-    const Ctx = window.AudioContext || window.webkitAudioContext;
-    audio ||= new Ctx();
-    audio.resume();
-    pararSom();
-    bipes = [0, .25, .5].map(t => {
+    return [0, .25, .5].map(t => {
       const o = audio.createOscillator(), g = audio.createGain(), quando = audio.currentTime + ms / 1000 + t;
       o.frequency.value = t === .5 ? 1320 : 880;
       g.gain.setValueAtTime(.4, quando); g.gain.exponentialRampToValueAtTime(.001, quando + .18);
       o.connect(g).connect(audio.destination); o.start(quando); o.stop(quando + .2);
       return o;
     });
-  } catch { /* sem som neste aparelho */ }
+  } catch { return []; }
 }
+function agendarSom(ms) { ligarAudio(); pararSom(); bipes = bipar(ms); }
 function pararSom() { bipes.forEach(o => { try { o.stop(); o.disconnect(); } catch { } }); bipes = []; }
 
 /* ---------- tela acesa durante o treino ---------- */
@@ -51,7 +52,7 @@ function sessao(id) {
   let s = dados.sessoes.find(s => s.data === hoje() && s.treino === id);
   if (!s) dados.sessoes.push(s = { data: hoje(), treino: id, inicio: Date.now(), fim: 0 });
   // Abriu e não anotou nada por 30 min: o treino ainda não tinha começado
-  else if (!s.fim && Date.now() - s.inicio > 18e5) s.inicio = Date.now();
+  else if (!s.ativo && !s.fim && Date.now() - s.inicio > 18e5) s.inicio = Date.now();
   return s;
 }
 function numeros(registros) {
@@ -72,6 +73,38 @@ function mostrarResumo() {
     <button class="principal largo" data-a="cartaoTreino">${icone('enviar')} Compartilhar imagem</button>
     <button class="largo" data-a="fechar">Fechar</button>`);
 }
+
+/* ---------- treino cronometrado ---------- */
+const emAndamento = () => dados.sessoes.find(s => s.ativo && s.data === hoje() && dados.treinos.some(t => t.id === s.treino));
+const relogioTexto = ms => {
+  const s = Math.max(0, Math.floor(ms / 1000)), h = Math.floor(s / 3600), dois = n => String(n).padStart(2, '0');
+  return `${h ? h + ':' + dois(Math.floor(s / 60) % 60) : Math.floor(s / 60)}:${dois(s % 60)}`;
+};
+function encerrarTreino() {
+  dados.sessoes.forEach(s => { if (s.ativo) { s.ativo = false; s.fim = Date.now(); } });
+}
+function cartaoCronometro(t) {
+  const s = emAndamento();
+  if (s?.treino !== t.id) return t.itens.length ? `<button class="principal largo iniciar" data-a="iniciarTreino">${icone('relogio')} Iniciar treino</button>` : '';
+  const passou = Date.now() - s.inicio;
+  return `<div class="cartao cronometro"><div class="linha"><div><small>Treino em andamento</small><b id="cronometro">${relogioTexto(passou)}</b>${s.meta ? `<small>de ${s.meta} minutos</small>` : ''}</div>
+    <button class="mini" data-a="finalizarTreino">Finalizar</button></div>
+    ${s.meta ? `<div class="barra"><i id="cronometro-barra" style="width:${Math.min(100, passou / (s.meta * 6e4) * 100)}%"></i></div>` : ''}</div>`;
+}
+let ultimoPasso = 0;
+setInterval(() => {
+  const s = emAndamento(), el = $('#cronometro');
+  if (!s) { ultimoPasso = 0; return; }
+  const passou = Date.now() - s.inicio, alvo = s.meta * 6e4;
+  // Avisa só no instante em que o tempo escolhido é atingido
+  if (alvo && ultimoPasso && ultimoPasso < alvo && passou >= alvo) { bipar(0); aviso(`Você completou ${s.meta} minutos de treino`); }
+  ultimoPasso = passou;
+  if (el && s.treino === aberto) {
+    el.textContent = relogioTexto(passou);
+    const barra = $('#cronometro-barra');
+    if (barra) barra.style.width = `${Math.min(100, passou / alvo * 100)}%`;
+  }
+}, 1000);
 
 /* ---------- imagem para compartilhar (sem fotos do corpo e sem peso) ---------- */
 function compartilharCartao(titulo, linhas, destaques = []) {
@@ -239,6 +272,17 @@ Object.assign(acoes, {
   },
   trocarPor: d => { treinoAberto().itens[d.i].nome = d.n; janela.close(); },
   resumo: mostrarResumo,
+  iniciarTreino: () => abrir(`${topo('Iniciar treino')}<p class="fraco">Quanto tempo você quer treinar?</p>
+    <div class="duas">${[30, 45, 60, 90].map(m => `<button class="largo" data-a="comecar" data-v="${m}">${m} minutos</button>`).join('')}</div>
+    <button class="principal largo" data-a="comecar" data-v="0">Sem tempo definido</button>`),
+  comecar: d => {
+    ligarAudio(); encerrarTreino();
+    dados.sessoes = dados.sessoes.filter(s => !(s.data === hoje() && s.treino === aberto));
+    dados.sessoes.push({ data: hoje(), treino: aberto, inicio: Date.now(), fim: 0, meta: Number(d.v), ativo: true });
+    ultimoPasso = 1;
+    janela.close();
+  },
+  finalizarTreino: () => { encerrarTreino(); mostrarResumo(); },
   cartaoTreino: () => {
     const t = treinoAberto(), r = resumoDe(t);
     compartilharCartao(t.nome, [[r.series, 'séries'], [milhar(r.volume) + ' kg', 'levantados'], [r.minutos ? r.minutos + ' min' : r.feitos, r.minutos ? 'de treino' : 'exercícios']],

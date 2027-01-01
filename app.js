@@ -161,7 +161,8 @@ function telaTreinos() {
   if (!t) return `<header>${marca}<h1>Bora treinar</h1></header>
     ${lembrete()}
     ${semana()}
-    ${treinosDeHoje().map(t => `<button class="principal largo" data-a="abrirTreino" data-id="${t.id}">Treino de hoje: ${esc(t.nome)}</button>`).join('')}
+    ${emAndamento() ? `<button class="principal largo" data-a="abrirTreino" data-id="${emAndamento().treino}">Voltar ao treino em andamento</button>` : ''}
+    ${treinosDeHoje().filter(t => t.id !== emAndamento()?.treino).map(t => `<button class="principal largo" data-a="abrirTreino" data-id="${t.id}">Treino de hoje: ${esc(t.nome)}</button>`).join('')}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
         <span class="cresce"><b>${esc(t.nome)}</b><small>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}${t.dias?.length ? ' · ' + t.dias.map(d => DIAS[d]).join(', ') : ''}</small>
@@ -174,6 +175,7 @@ function telaTreinos() {
     <div class="linha"><button class="redondo" data-a="descansar" aria-label="Descanso">${icone('relogio')}</button>
     <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div></div>
     <header><h1>${esc(t.nome)}</h1></header>
+    ${cartaoCronometro(t)}
     ${t.itens.length ? `<div class="progresso"><div class="linha"><small>${feitos === t.itens.length ? 'Treino concluído' : 'Feitos hoje'}</small><b>${feitos}/${t.itens.length}</b></div><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div></div>` : ''}
     ${t.itens.map((it, i) => {
       const u = ultimo(it.nome), feito = completo(it), parcial = !feito && deHoje(it.nome)?.series.length;
@@ -321,7 +323,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 19</p>`;
+    <p class="versao">Gymaster · versão 20</p>`;
 }
 
 async function desenhar() {
@@ -485,7 +487,7 @@ const acoes = {
     sessao(aberto).fim = Date.now();
     janela.close();
     if (recorde(nome)) aviso('Recorde de carga em ' + nome);
-    if (treinoAberto().itens.every(completo)) mostrarResumo(); else descansar(item.descanso || 90);
+    if (treinoAberto().itens.every(completo)) { encerrarTreino(); mostrarResumo(); } else descansar(item.descanso || 90);
   },
   descansar,
   verFoto: async d => {
