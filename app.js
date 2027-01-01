@@ -64,7 +64,7 @@ function semana() {
 
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<header><small>GYMASTER</small><h1>Bora treinar</h1></header>
+  if (!t) return `<header><small>GYMASTER · VERSÃO 8</small><h1>Bora treinar</h1></header>
     ${semana()}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
@@ -113,6 +113,7 @@ const pesoDe = dia => dados.pesos.find(p => p.data === dia)?.kg;
 const comPeso = dia => br(dia) + (pesoDe(dia) ? ` · ${String(pesoDe(dia)).replace('.', ',')} kg` : '');
 // Etiqueta com o peso do dia, no canto da foto
 const selo = (dia, id = '') => `<i class="selo" ${id ? `id="${id}"` : ''} ${pesoDe(dia) ? '' : 'hidden'}>${pesoDe(dia) ? String(pesoDe(dia)).replace('.', ',') + ' kg' : ''}</i>`;
+const campoData = (valor, atributos) => `<div class="data"><span>${br(valor)}</span><input type="date" value="${valor}" ${atributos}></div>`;
 function anotarPeso(dia, valor) {
   const kg = num(valor);
   if (kg === null || kg <= 0) return;
@@ -131,8 +132,8 @@ async function telaFotos() {
   const doAngulo = f.filter(x => x.angulo === anguloVer), a = doAngulo[0], z = doAngulo.at(-1);
   const datas = [...new Set(f.filter(x => ANGULOS[x.angulo]).map(x => x.data))].reverse().filter(d => d !== dia);
   const soltas = f.filter(x => !ANGULOS[x.angulo]);
-  return `<header><small>PROGRESSO</small><h1>Minhas fotos</h1></header>
-    <div class="cartao"><label for="diaFotos">Data das fotos</label><input type="date" id="diaFotos" value="${dia}" max="${hoje()}">
+  return `<header><small>PROGRESSO · VERSÃO 8</small><h1>Minhas fotos</h1></header>
+    <div class="cartao"><label for="diaFotos">Data das fotos</label>${campoData(dia, `id="diaFotos" max="${hoje()}"`)}
       <label for="pesoDia">Peso neste dia (kg)</label>
       <div class="linha"><input id="pesoDia" inputmode="decimal" placeholder="Ex.: 62,5" value="${String(pesoDe(dia) ?? '').replace('.', ',')}"><button data-a="pesarDia" data-dia="${dia}">Anotar</button></div>
       ${quadro(f, dia)}
@@ -246,7 +247,7 @@ const acoes = {
   descansar,
   verFoto: async d => {
     const x = await fotos('readonly', s => s.get(d.id));
-    abrir(`<div class="moldura"><img src="${x.img}" alt="foto">${selo(x.data)}</div><label>Data</label><input type="date" id="dataFoto" data-id="${x.id}" value="${x.data}">
+    abrir(`<div class="moldura"><img src="${x.img}" alt="foto">${selo(x.data)}</div><label>Data</label>${campoData(x.data, `id="dataFoto" data-id="${x.id}"`)}
       <label>Ângulo</label><select id="anguloFoto" data-id="${x.id}"><option value="">Sem ângulo</option>${Object.entries(ANGULOS).map(([k, nome]) => `<option value="${k}" ${x.angulo === k ? 'selected' : ''}>${nome}</option>`).join('')}</select>
       <button class="largo" data-a="apagarFoto" data-id="${x.id}">Apagar foto</button>`);
   },
@@ -305,6 +306,7 @@ async function reduzir(arquivo) {
 
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (el.type === 'date' && el.value) el.previousElementSibling.textContent = br(el.value);
   try {
     if (el.dataset.ang && el.files[0]) {
       const img = await reduzir(el.files[0]);
@@ -337,5 +339,11 @@ document.addEventListener('change', async e => {
 });
 
 document.querySelectorAll('nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icone(b.dataset.i)));
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
+if ('serviceWorker' in navigator) {
+  // Quando chega uma versão nova, recarrega sozinho
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); });
+  });
+}
 desenhar();
