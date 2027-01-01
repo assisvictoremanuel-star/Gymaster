@@ -16,7 +16,8 @@ const ICONES = {
   relogio: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6', pontos: 'M5 12h.01M12 12h.01M19 12h.01',
   lixo: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', fechar: 'M6 6l12 12M18 6L6 18',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', busca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
-  menos: 'M5 12h14', enviar: 'M12 15V4M8 8l4-4 4 4M5 14v5h14v-5', receber: 'M12 4v11M8 11l4 4 4-4M5 14v5h14v-5'
+  menos: 'M5 12h14', cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', virar: 'M4 12a8 8 0 0 1 13.5-5.8L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.500 5.800L4 15.500M4 20v-4.500h4.500',
+  grade: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16', imagem: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01', lapis: 'M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4', enviar: 'M12 15V4M8 8l4-4 4 4M5 14v5h14v-5', receber: 'M12 4v11M8 11l4 4 4-4M5 14v5h14v-5'
 };
 const icone = n => desenho(ICONES[n]);
 
@@ -80,6 +81,8 @@ const lista = () => {
 };
 const ultimo = nome => [...dados.registros].reverse().find(r => r.nome === nome);
 
+const marca = `<span class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#c6f24e"/><g transform="rotate(-35 12 12)" fill="#10160a"><rect x="7" y="11" width="10" height="2"/><rect x="5.5" y="7" width="2.5" height="10" rx="1.2"/><rect x="16" y="7" width="2.5" height="10" rx="1.2"/></g></svg>GYM<b>ASTER</b></span>`;
+
 function semana() {
   const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
   const dias = [...'STQQSSD'].map((letra, i) => {
@@ -88,15 +91,17 @@ function semana() {
     return { letra, dia: x.getDate(), iso, feito: dados.registros.some(r => r.data === iso) };
   });
   const n = dias.filter(x => x.feito).length;
-  return `<div class="cartao semana"><div class="linha"><b>Sua semana</b><small>${n} ${n === 1 ? 'dia treinado' : 'dias treinados'}</small></div>
-    <div class="dias">${dias.map(x => `<div class="${x.feito ? 'feito' : ''} ${x.iso === hoje() ? 'hoje' : ''}"><small>${x.letra}</small><span>${x.feito ? icone('certo') : x.dia}</span></div>`).join('')}</div></div>`;
+  const arcos = dias.map((x, i) => `<circle cx="50" cy="50" r="42" pathLength="70" stroke="${x.feito ? 'var(--cor)' : 'var(--s3)'}" stroke-dasharray="8 62" stroke-dashoffset="${-i * 10 - 1}"/>`).join('');
+  return `<div class="cartao semana"><div class="anilha"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke-width="11" transform="rotate(-90 50 50)">${arcos}</g></svg><span><b>${n}</b><small>${n === 1 ? 'dia' : 'dias'}</small></span></div>
+    <div class="cresce"><b>${n ? 'Semana em andamento' : 'Comece a semana'}</b>
+    <div class="dias">${dias.map(x => `<div class="${x.feito ? 'feito' : ''} ${x.iso === hoje() ? 'hoje' : ''}"><small>${x.letra}</small><span>${x.dia}</span></div>`).join('')}</div></div></div>`;
 }
 
 const vazioCom = (ic, titulo, texto) => `<div class="vazio"><span>${icone(ic)}</span><b>${titulo}</b><p>${texto}</p></div>`;
 
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<header><small>GYMASTER</small><h1>Bora treinar</h1></header>
+  if (!t) return `<header>${marca}<h1>Bora treinar</h1></header>
     ${semana()}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
@@ -106,18 +111,21 @@ function telaTreinos() {
     <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>`;
   const feitos = t.itens.filter(i => ultimo(i.nome)?.data === hoje()).length;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
-    <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div>
+    <div class="linha"><button class="redondo" data-a="descansar" aria-label="Descanso de 90 segundos">${icone('relogio')}</button>
+    <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div></div>
     <header><h1>${esc(t.nome)}</h1></header>
     ${t.itens.length ? `<div class="progresso"><div class="linha"><small>${feitos === t.itens.length ? 'Treino concluído' : 'Feitos hoje'}</small><b>${feitos}/${t.itens.length}</b></div><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div></div>` : ''}
     ${t.itens.map((it, i) => {
       const u = ultimo(it.nome), feito = u && u.data === hoje();
       return `<div class="cartao exercicio ${feito ? 'feito' : ''}">
-        <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}<span class="info">${icone('info')}</span></button>
-        <button class="so cresce" data-a="editarItem" data-i="${i}" aria-label="Editar ${esc(it.nome)}"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · ${fmt(u.carga)} kg` : ''}</small></button>
-        <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar carga' : 'Registrar'}">${icone('certo')}</button></div>`;
+        <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
+        <div class="cresce"><b>${esc(it.nome)}</b>
+          <div class="etiquetas"><button class="etiqueta" data-a="editarItem" data-i="${i}" aria-label="Editar séries">${esc(it.series)} × ${esc(it.reps)} ${icone('lapis')}</button>
+          <button class="etiqueta" data-a="como" data-n="${esc(it.nome)}">${icone('info')} Como fazer</button></div>
+          ${u?.carga != null ? `<small>Última carga: ${fmt(u.carga)} kg</small>` : ''}</div>
+        <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar carga' : 'Anotar'}">${feito ? icone('certo') : 'Anotar'}</button></div>`;
     }).join('') || vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
-    <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>
-    ${t.itens.length ? `<button class="largo" data-a="descansar">${icone('relogio')} Descanso de 90 s</button>` : ''}`;
+    <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>`;
 }
 
 const topo = (titulo, voltar = '') => `<div class="linha topo">${voltar ? `<button class="redondo" data-a="grupo" data-g="${voltar}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<h2 class="cresce">${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;
@@ -168,14 +176,24 @@ function anotarPeso(dia, valor) {
   dados.pesos = [...dados.pesos.filter(p => p.data !== dia), { data: dia, kg }].sort((a, b) => a.data.localeCompare(b.data));
 }
 
+const PERFIL = 'M52 4a10 10 0 1 1-.1 0ZM47 25h8l1 7c8 3 10 13 8 24l-4 20 2 24c4 10 3 22-1 34l-3 24 1 40 9 10v4H50l-3-14-1-42c-4-12-4-22-2-34l-2-20c-6-10-7-24-4-36 1-9 4-14 9-17Z';
+// Frente e costas usam o mesmo contorno do boneco dos músculos (metade esquerda espelhada)
+const meio = d => `<path d="${d}"/><path d="${d}" transform="matrix(-1 0 0 1 200 0)"/>`;
+const silhueta = k => k === 'frente' || k === 'costas'
+  ? `<svg class="sil" viewBox="0 0 200 440" aria-hidden="true">${meio(SILHUETA)}${meio(CABECA)}${k === 'costas' ? '<path class="risco" d="M100 70V200"/>' : ''}</svg>`
+  : `<svg class="sil" viewBox="0 0 100 214" aria-hidden="true"><path d="${PERFIL}" ${k === 'esquerdo' ? 'transform="matrix(-1 0 0 1 100 0)"' : ''}/></svg>`;
+
 // Os quatro espaços de um dia: com foto, abre; vazio, adiciona
 const quadro = (f, dia) => `<div class="angulos">${Object.entries(ANGULOS).map(([k, nome]) => {
   const x = f.findLast(x => x.data === dia && x.angulo === k);
   return x ? `<button class="vaga cheia" data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="${nome}, ${br(dia)}">${selo(dia)}<span>${nome}</span></button>`
-    : `<button class="vaga" data-a="camera" data-k="${k}" data-dia="${dia}">${icone('camera')}<span>${nome}</span></button>`;
+    : `<button class="vaga" data-a="camera" data-k="${k}" data-dia="${dia}">${silhueta(k)}<span>${icone('camera')} ${nome}</span></button>`;
 }).join('')}</div>`;
 
 async function telaFotos() {
+  if (trava() && !liberado) return `<header><small>PROGRESSO</small><h1>Minhas fotos</h1></header>
+    ${vazioCom('cadeado', 'Fotos protegidas', 'Digite a senha para ver.')}
+    <button class="principal largo" data-a="desbloquear">Desbloquear</button><button class="largo" data-a="esqueci">Esqueci a senha</button>`;
   const f = await todasFotos(), dia = diaFotos || hoje();
   const doAngulo = f.filter(x => x.angulo === anguloVer), a = doAngulo[0], z = doAngulo.at(-1);
   const datas = [...new Set(f.filter(x => ANGULOS[x.angulo]).map(x => x.data))].reverse().filter(d => d !== dia);
@@ -206,14 +224,14 @@ function grafico(p) {
   if (p.length < 2) return '<p class="fraco">Anote o peso em mais um dia para ver o gráfico.</p>';
   const u = p.slice(-20), v = u.map(x => x.kg), min = Math.min(...v), max = Math.max(...v);
   const dia = s => Date.parse(s), t0 = dia(u[0].data), t1 = dia(u.at(-1).data);
-  const xy = u.map(x => [12 + (dia(x.data) - t0) / (t1 - t0 || 1) * 296, max === min ? 60 : 94 - (x.kg - min) / (max - min) * 72]);
+  const xy = u.map(x => [12 + (dia(x.data) - t0) / (t1 - t0 || 1) * 296, max === min ? 60 : 86 - (x.kg - min) / (max - min) * 60]);
   const pts = xy.map(c => c.map(n => n.toFixed(1)).join(',')).join(' ');
   return `<svg class="grafico" viewBox="0 0 320 124" role="img" aria-label="Peso de ${fmt(u[0].kg)} a ${fmt(u.at(-1).kg)} kg">
     <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f24e" stop-opacity=".28"/><stop offset="1" stop-color="#c6f24e" stop-opacity="0"/></linearGradient></defs>
-    <path d="M12 22H308M12 94H308" class="grade-g"/><polygon points="12,104 ${pts} 308,104" fill="url(#area)"/>
+    <path d="M12 22H308M12 92H308" class="grade-g"/><polygon points="${xy[0][0]},92 ${pts} ${xy.at(-1)[0]},92" fill="url(#area)"/>
     <polyline points="${pts}" fill="none" stroke="#c6f24e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     ${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#c6f24e"/>`).join('')}
-    <text x="12" y="14">${min === max ? '' : `máx ${fmt(max)} kg`}</text><text x="12" y="106">${min === max ? '' : `mín ${fmt(min)} kg`}</text>
+    <text x="12" y="14">${min === max ? '' : `máx ${fmt(max)} kg`}</text><text x="12" y="105">${min === max ? '' : `mín ${fmt(min)} kg`}</text>
     <text x="12" y="119">${br(u[0].data).slice(0, 5)}</text><text x="308" y="119" text-anchor="end">${br(u.at(-1).data).slice(0, 5)}</text></svg>`;
 }
 
@@ -231,9 +249,9 @@ function telaObjetivos() {
     }).join('') || vazioCom('alvo', 'Nenhuma meta', 'Ex.: peso, braço ou carga no supino.')}
     <button class="largo" data-a="meta">${icone('mais')} Novo objetivo</button>
     <h2>Seus dados</h2>
-    <div class="lista"><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>Guarde em Arquivos. Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
+    <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>Guarde em Arquivos. Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 12</p>`;
+    <p class="versao">Gymaster · versão 13</p>`;
 }
 
 async function desenhar() {
@@ -380,7 +398,11 @@ const acoes = {
   pesar: () => {
     anotarPeso(hoje(), $('#peso').value);
   },
+  senha: () => configurarSenha(),
+  desbloquear: () => liberar(),
+  esqueci: () => esqueciSenha(),
   exportar: async () => {
+    if (!await liberar()) return; // o backup contém as fotos
     const arq = new File([JSON.stringify({ dados, fotos: await todasFotos() })], `gymaster-backup-${hoje()}.json`, { type: 'application/json' });
     if (navigator.canShare?.({ files: [arq] })) return navigator.share({ files: [arq] }).catch(e => { if (e.name !== 'AbortError') aviso('Backup NÃO foi salvo: ' + e.message); });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(arq), download: arq.name });
@@ -435,6 +457,7 @@ document.addEventListener('change', async e => {
       const x = await fotos('readonly', s => s.get(el.dataset.id));
       await fotos('readwrite', s => s.put({ ...x, angulo: el.value }));
     } else if (el.id === 'restaurar' && el.files[0]) {
+      if (!await liberar()) { el.value = ''; return; }
       const b = lerBackup(await el.files[0].text());
       if (!await confirmar('Substituir tudo pelo backup?', `Ele tem ${b.fotos.length} foto(s) e ${b.dados.treinos.length} treino(s). O que está no app agora será apagado.${b.ignoradas ? ` ${b.ignoradas} foto(s) com defeito não serão restauradas.` : ''}`, 'Substituir')) { el.value = ''; return; }
       await fotos('readwrite', s => { const r = s.clear(); b.fotos.forEach(f => s.put(f)); return r; });

@@ -8,14 +8,14 @@ async function abrirCamera(angulo, dia) {
   const el = document.createElement('div');
   el.id = 'camera';
   el.innerHTML = `<div class="cam-topo"><button class="redondo" data-cam="fechar" aria-label="Fechar">${icone('fechar')}</button>
-      <b>${ANGULOS[angulo]}</b><button class="mini" data-cam="virar">Virar</button></div>
+      <b>${ANGULOS[angulo]}</b><button class="redondo" data-cam="virar" aria-label="Virar câmera">${icone('virar')}</button></div>
     <div class="visor"><video autoplay playsinline muted></video>
       ${guia ? `<img class="guia" src="${guia.img}" alt="">` : ''}
       <div class="linhas"></div><div class="contagem"></div><p class="aviso">Abrindo a câmera…</p></div>
-    <div class="cam-opcoes"><button class="mini marcado" data-cam="grade">Grade</button>
+    <div class="cam-opcoes"><button class="mini marcado" data-cam="grade">${icone('grade')} Grade</button>
       ${guia ? `<button class="mini marcado" data-cam="guia">Foto de ${br(guia.data)}</button>` : ''}
-      <button class="mini" data-cam="tempo">Timer desligado</button></div>
-    <div class="cam-base"><label class="mini botao">Galeria<input type="file" accept="image/*" data-ang="${angulo}" data-dia="${dia}" hidden></label>
+      <button class="mini" data-cam="tempo">${icone('relogio')} <span>Timer desligado</span></button></div>
+    <div class="cam-base"><label class="mini botao">${icone('imagem')} Galeria<input type="file" accept="image/*" data-ang="${angulo}" data-dia="${dia}" hidden></label>
       <button class="disparo" data-cam="tirar" aria-label="Tirar foto" disabled></button><span></span></div>`;
   document.body.append(el);
   cam = { el, angulo, dia, frente: false, espera: 0, stream: null, relogio: null };
@@ -72,7 +72,7 @@ const comandos = {
   guia: b => { cam.el.querySelector('.guia').hidden = !b.classList.toggle('marcado'); },
   tempo: b => {
     cam.espera = cam.espera === 0 ? 5 : cam.espera === 5 ? 10 : 0;
-    b.textContent = cam.espera ? `Timer: ${cam.espera} s` : 'Timer desligado';
+    $('span', b).textContent = cam.espera ? `Timer: ${cam.espera} s` : 'Timer desligado';
     b.classList.toggle('marcado', !!cam.espera);
   },
   tirar: () => {

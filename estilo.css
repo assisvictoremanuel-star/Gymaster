@@ -129,3 +129,22 @@ label.mini.botao{display:inline-flex;margin:0;color:var(--texto);font-size:14px}
 .disparo{width:76px;height:76px;border-radius:50%;background:#fff;border:5px solid #000;box-shadow:0 0 0 3px #fff;padding:0}.disparo:disabled{opacity:.35}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* identidade */
+body{background:radial-gradient(90% 320px at 100% 0,#c6f24e14,transparent 70%) no-repeat var(--fundo)}
+.marca{display:flex;align-items:center;gap:8px;font:800 14px var(--num);letter-spacing:.16em;margin-bottom:12px}.marca b{color:var(--cor);margin-left:-8px}.marca svg{width:24px;height:24px}
+header small{color:var(--cor)}
+.semana{display:flex;gap:14px;align-items:center}.anilha{position:relative;width:88px;height:88px;flex:none}.anilha svg{width:100%;height:100%}
+.anilha span{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}.anilha b{font:800 28px var(--num)}.anilha small{font-size:11px}
+.semana .dias{margin-top:8px;gap:2px}.semana .dias span{width:26px;height:26px;font-size:12px;margin-top:4px}
+/* treino */
+.exercicio{gap:10px}.mini-foto{height:84px}
+.etiquetas{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.etiqueta{min-height:32px;padding:4px 10px;border-radius:99px;font-size:12px;gap:4px;position:relative}.etiqueta::after{content:'';position:absolute;inset:-6px 0}.etiqueta .ic{width:14px;height:14px;color:var(--cor)}
+.exercicio small{margin-top:6px}
+.marcar{width:52px;height:52px;min-height:52px;font-size:11px;color:var(--cor);box-shadow:inset 0 0 0 2px var(--cor)}
+/* espaços de foto */
+.vaga .sil{width:80%;height:68%;fill:var(--s3)}.sil .risco{stroke:var(--s1);stroke-width:3;fill:none}
+.vaga:not(.cheia) span{display:flex;gap:6px;align-items:center;margin-top:8px}.vaga:not(.cheia) .ic{width:18px;height:18px;color:var(--cor)}
+.cam-opcoes .ic{width:18px;height:18px}
+.pin{text-align:center;font:800 28px var(--num);letter-spacing:.4em}
+body.oculto main img,body.oculto dialog img{filter:blur(40px)}
