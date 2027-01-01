@@ -1,0 +1,303 @@
+// Recursos extras: descanso com som, tela acesa, dias da semana, resumo, medidas,
+// calendário, músculos na semana, proteína e água, guia, cartão para compartilhar e backup com senha.
+const DIAS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb', 'Dom'];
+const diaSemana = () => (new Date().getDay() + 6) % 7;
+const isoDe = d => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+const inicioSemana = () => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - diaSemana()); return isoDe(d); };
+const treinosDeHoje = () => dados.treinos.filter(t => t.dias?.includes(diaSemana()));
+const milhar = n => Math.round(n).toLocaleString('pt-BR');
+
+/* ---------- som do descanso ---------- */
+let audio, bipes = [];
+function agendarSom(ms) {
+  try {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    audio ||= new Ctx();
+    audio.resume();
+    pararSom();
+    bipes = [0, .25, .5].map(t => {
+      const o = audio.createOscillator(), g = audio.createGain(), quando = audio.currentTime + ms / 1000 + t;
+      o.frequency.value = t === .5 ? 1320 : 880;
+      g.gain.setValueAtTime(.4, quando); g.gain.exponentialRampToValueAtTime(.001, quando + .18);
+      o.connect(g).connect(audio.destination); o.start(quando); o.stop(quando + .2);
+      return o;
+    });
+  } catch { /* sem som neste aparelho */ }
+}
+function pararSom() { bipes.forEach(o => { try { o.stop(); o.disconnect(); } catch { } }); bipes = []; }
+
+/* ---------- tela acesa durante o treino ---------- */
+let trinco = null, pedindo = false;
+async function telaAcesa() {
+  const quer = aba === 'treino' && !!aberto && !document.hidden;
+  try {
+    if (quer && !trinco && !pedindo && navigator.wakeLock) {
+      pedindo = true;
+      trinco = await navigator.wakeLock.request('screen');
+      trinco.addEventListener('release', () => { trinco = null; });
+    } else if (!quer && trinco) await trinco.release();
+  } catch { /* o aparelho recusou; segue normal */ }
+  pedindo = false;
+}
+document.addEventListener('visibilitychange', telaAcesa);
+
+/* ---------- recordes e resumo do treino ---------- */
+const maiorAntes = (nome, data) => Math.max(0, ...dados.registros.filter(r => r.nome === nome && r.data < data).map(r => r.carga || 0));
+const recorde = (nome, data = hoje()) => {
+  const r = dados.registros.find(r => r.nome === nome && r.data === data), antes = maiorAntes(nome, data);
+  return antes > 0 && r?.carga > antes;
+};
+function sessao(id) {
+  let s = dados.sessoes.find(s => s.data === hoje() && s.treino === id);
+  if (!s) dados.sessoes.push(s = { data: hoje(), treino: id, inicio: Date.now(), fim: 0 });
+  // Abriu e não anotou nada por 30 min: o treino ainda não tinha começado
+  else if (!s.fim && Date.now() - s.inicio > 18e5) s.inicio = Date.now();
+  return s;
+}
+function numeros(registros) {
+  const series = registros.flatMap(r => r.series || []);
+  return { series: series.length, volume: series.reduce((t, s) => t + (s.kg || 0) * (s.reps || 0), 0) };
+}
+function resumoDe(t) {
+  const regs = t.itens.map(i => deHoje(i.nome)).filter(Boolean), s = dados.sessoes.find(s => s.data === hoje() && s.treino === t.id);
+  return { ...numeros(regs), feitos: regs.length, minutos: s?.fim ? Math.max(1, Math.round((s.fim - s.inicio) / 6e4)) : 0,
+    recordes: t.itens.filter(i => recorde(i.nome)).map(i => i.nome) };
+}
+function mostrarResumo() {
+  const t = treinoAberto(), r = resumoDe(t);
+  abrir(`${topo('Resumo do treino')}
+    <div class="numeros">${[[r.minutos || '–', 'minutos'], [r.series, 'séries'], [milhar(r.volume), 'kg levantados'], [r.feitos, 'exercícios']]
+      .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
+    ${r.recordes.length ? `<p class="dica">Recorde de carga: ${r.recordes.map(esc).join(', ')}</p>` : ''}
+    <button class="principal largo" data-a="cartaoTreino">${icone('enviar')} Compartilhar imagem</button>
+    <button class="largo" data-a="fechar">Fechar</button>`);
+}
+
+/* ---------- imagem para compartilhar (sem fotos do corpo e sem peso) ---------- */
+function compartilharCartao(titulo, linhas, destaques = []) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
+  const x = c.getContext('2d'), fonte = (p, w = 800) => x.font = `${w} ${p}px -apple-system, system-ui, sans-serif`;
+  x.fillStyle = '#0a0b0e'; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = '#c6f24e'; x.fillRect(80, 90, 120, 12);
+  fonte(38); x.fillText('GYMASTER', 80, 170);
+  x.fillStyle = '#f4f6f8'; fonte(76); x.fillText(titulo, 80, 280, 920);
+  linhas.forEach(([v, n], i) => {
+    const y = 470 + i * 190;
+    x.fillStyle = '#c6f24e'; fonte(120); x.fillText(String(v), 80, y, 920);
+    x.fillStyle = '#a7afbc'; fonte(36, 600); x.fillText(n, 80, y + 55);
+  });
+  x.fillStyle = '#f4f6f8'; fonte(34, 600);
+  destaques.slice(0, 3).forEach((d, i) => x.fillText(d, 80, 1220 + i * 46, 920));
+  const bin = atob(c.toDataURL('image/png').split(',')[1]);
+  entregar(new File([Uint8Array.from(bin, ch => ch.charCodeAt(0))], 'gymaster.png', { type: 'image/png' }), () => aviso('Imagem pronta'));
+}
+function entregar(arq, feito) {
+  if (navigator.canShare?.({ files: [arq] })) return navigator.share({ files: [arq] }).then(feito, e => { if (e.name !== 'AbortError') aviso('Não foi salvo: ' + e.message); });
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(arq), download: arq.name });
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); feito();
+}
+
+/* ---------- calendário do mês ---------- */
+let mesVisto = 0;
+const mesInfo = () => {
+  const d = new Date(); d.setDate(1); d.setHours(12); d.setMonth(d.getMonth() + mesVisto);
+  const chave = isoDe(d).slice(0, 7), regs = dados.registros.filter(r => r.data.startsWith(chave));
+  return { d, chave, regs, nome: d.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' }), treinados: new Set(regs.map(r => r.data)) };
+};
+function verMes() {
+  const { d, chave, regs, nome, treinados } = mesInfo(), n = numeros(regs);
+  const vazias = (d.getDay() + 6) % 7, total = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+  abrir(`${topo('Calendário')}
+    <div class="linha"><button class="redondo" data-a="mudarMes" data-v="-1" aria-label="Mês anterior">${icone('voltar')}</button><b class="mes">${nome}</b>
+      <button class="redondo" data-a="mudarMes" data-v="1" aria-label="Próximo mês" ${mesVisto >= 0 ? 'disabled' : ''}>${icone('seta')}</button></div>
+    <div class="calendario">${[...'STQQSSD'].map(l => `<small>${l}</small>`).join('')}${'<i></i>'.repeat(vazias)}${Array.from({ length: total }, (_, i) => {
+      const iso = `${chave}-${String(i + 1).padStart(2, '0')}`;
+      return `<span class="${treinados.has(iso) ? 'feito' : ''} ${iso === hoje() ? 'hoje' : ''}">${i + 1}</span>`;
+    }).join('')}</div>
+    <div class="numeros">${[[treinados.size, 'dias treinados'], [n.series, 'séries']].map(([v, t]) => `<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
+    <button class="largo" data-a="cartaoMes">${icone('enviar')} Compartilhar imagem do mês</button>`);
+}
+
+/* ---------- séries por grupo na semana ---------- */
+function musculosDaSemana() {
+  const desde = inicioSemana(), total = Object.fromEntries(Object.keys(EXERCICIOS).filter(g => g !== 'Cardio').map(g => [g, 0]));
+  dados.registros.filter(r => r.data >= desde).forEach(r => { const g = grupoDe(r.nome); if (g in total) total[g] += r.series?.length || 1; });
+  const maior = Math.max(10, ...Object.values(total));
+  return `<h2>Séries nesta semana</h2><div class="cartao">${Object.entries(total).map(([g, n]) =>
+    `<div class="grupo"><span>${g}</span><span class="barra"><i style="width:${n / maior * 100}%"></i></span><b>${n}</b></div>`).join('')}
+    <p class="fraco">Conta o grupo principal de cada exercício. Uma referência comum é de 10 a 20 séries por grupo na semana; no começo, menos já funciona.</p></div>`;
+}
+
+/* ---------- medidas do corpo ---------- */
+const MEDIDAS = { braco: 'Braço', peito: 'Peito', cintura: 'Cintura', coxa: 'Coxa' };
+const serieMedida = k => dados.medidas.filter(m => m[k] != null).map(m => ({ data: m.data, kg: m[k] }));
+function cartaoMedidas() {
+  return `<h2>Medidas do corpo</h2><div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
+    const s = serieMedida(k), dif = s.length > 1 ? Math.round((s.at(-1).kg - s[0].kg) * 10) / 10 : 0;
+    return `<button class="cartao" data-a="verMedida" data-k="${k}"><small>${nome}</small><b>${s.length ? fmt(s.at(-1).kg) + ' cm' : '–'}</b><small>${s.length > 1 ? `${dif > 0 ? '+' : ''}${fmt(dif)} cm` : '&nbsp;'}</small></button>`;
+  }).join('')}</div><button class="largo" data-a="medir">${icone('mais')} Anotar medidas</button>`;
+}
+
+/* ---------- proteína e água ---------- */
+const pesoAtual = () => dados.pesos.at(-1)?.kg;
+const metasDia = () => ({ prot: dados.metaNutri?.prot || (pesoAtual() ? Math.round(pesoAtual() * 1.6 / 5) * 5 : 100), agua: dados.metaNutri?.agua || (pesoAtual() ? Math.round(pesoAtual() * 35 / 100) * 100 : 2000) });
+const nutriHoje = () => dados.nutri.find(n => n.data === hoje()) || { data: hoje(), prot: 0, agua: 0 };
+function cartaoNutri() {
+  const n = nutriHoje(), m = metasDia();
+  const linha = (k, nome, un, passos) => `<div class="linha"><b>${nome}</b><small>${milhar(n[k])} de ${milhar(m[k])} ${un}</small></div>
+    <div class="barra"><i style="width:${Math.min(100, n[k] / m[k] * 100)}%"></i></div>
+    <div class="passo">${passos.map(v => `<button class="mini" data-a="somarDia" data-k="${k}" data-v="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)} ${un}</button>`).join('')}</div>`;
+  return `<h2>Hoje</h2><div class="cartao">${linha('prot', 'Proteína', 'g', [-10, 10, 30])}${linha('agua', 'Água', 'ml', [-250, 250, 500])}
+    <button class="mini" data-a="metasDia">${icone('lapis')} Mudar metas</button></div>`;
+}
+
+/* ---------- ritmo do peso ---------- */
+function ritmo() {
+  const p = dados.pesos, u = p.at(-1);
+  const ref = u && [...p].reverse().find(x => Date.parse(u.data) - Date.parse(x.data) >= 21 * DIA);
+  if (!ref) return '';
+  const semanas = (Date.parse(u.data) - Date.parse(ref.data)) / DIA / 7, porSemana = (u.kg - ref.kg) / semanas;
+  if (porSemana < .08) return `<p class="dica">Seu peso quase não subiu nas últimas ${Math.round(semanas)} semanas. Para ganhar massa, tente comer um pouco mais.</p>`;
+  if (porSemana > .6) return '<p class="dica">Seu peso está subindo rápido. Parte disso pode ser gordura; vale comer um pouco menos.</p>';
+  return '';
+}
+
+/* ---------- guia ---------- */
+const GUIA = [
+  ['Frequência', 'Treine cada grupo muscular cerca de 2 vezes por semana e deixe pelo menos um dia de descanso para ele.'],
+  ['Séries e repetições', 'Comece com 3 séries de 8 a 12 repetições. Termine a série sentindo que ainda faria mais 1 a 3 com boa execução.'],
+  ['Quando subir a carga', 'Quando fizer o máximo de repetições em todas as séries, aumente um pouco a carga na próxima vez.'],
+  ['Descanso', 'De 1 a 3 minutos entre séries. Exercícios grandes, como agachamento e supino, pedem mais.'],
+  ['Comida e sono', 'Para ganhar massa, coma um pouco mais do que gasta, com proteína em várias refeições, e durma de 7 a 9 horas.'],
+  ['Segurança', 'Aqueça antes, não force com dor e peça a um instrutor para conferir sua execução. Este guia é geral e não substitui um profissional.']
+];
+
+/* ---------- backup protegido por senha ---------- */
+const b64 = bytes => { let s = ''; for (let i = 0; i < bytes.length; i += 32768) s += String.fromCharCode(...bytes.subarray(i, i + 32768)); return btoa(s); };
+const deB64 = s => { const t = atob(s), a = new Uint8Array(t.length); for (let i = 0; i < t.length; i++) a[i] = t.charCodeAt(i); return a; };
+async function chaveDe(senha, sal) {
+  const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(senha), 'PBKDF2', false, ['deriveKey']);
+  return crypto.subtle.deriveKey({ name: 'PBKDF2', hash: 'SHA-256', salt: sal, iterations: 250000 }, base, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+}
+async function cifrar(texto, senha) {
+  const sal = crypto.getRandomValues(new Uint8Array(16)), iv = crypto.getRandomValues(new Uint8Array(12));
+  const dadosCifrados = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await chaveDe(senha, sal), new TextEncoder().encode(texto)));
+  return JSON.stringify({ cripto: 1, sal: b64(sal), iv: b64(iv), conteudo: b64(dadosCifrados) });
+}
+// Devolve o texto do backup; pede a senha se ele estiver protegido. null = desistiu
+async function abrirBackup(texto) {
+  let c; try { c = JSON.parse(texto); } catch { return texto; }
+  if (c?.cripto !== 1) return texto;
+  const senha = await dialogo(`<h2>Backup protegido</h2><p class="fraco">Digite a senha usada ao exportar.</p>
+    <input id="senhaBk" type="password" required autocomplete="off" aria-label="Senha do backup">
+    <button class="principal largo" value="ok">Abrir</button><button class="largo" value="" formnovalidate>Cancelar</button>`, () => $('#senhaBk').value);
+  if (senha === null) return null;
+  try {
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: deB64(c.iv) }, await chaveDe(senha, deB64(c.sal)), deB64(c.conteudo)));
+  } catch { throw new Error('senha errada ou arquivo com defeito. Nada foi alterado.'); }
+}
+async function exportarBackup() {
+  if (!await liberar()) return; // o backup contém as fotos
+  const senha = await dialogo(`<h2>Proteger o backup?</h2><p class="fraco">Com senha, ninguém abre o arquivo sem ela. Se você esquecer, o backup não pode ser recuperado. Deixe vazio para salvar sem senha.</p>
+    <input id="senhaBk" type="password" minlength="6" autocomplete="new-password" placeholder="Senha (6 ou mais) ou vazio" aria-label="Senha do backup">
+    <button class="principal largo" value="ok">Continuar</button><button class="largo" value="" formnovalidate>Cancelar</button>`, () => $('#senhaBk').value);
+  if (senha === null) return;
+  aviso('Preparando o backup...');
+  let texto = JSON.stringify({ dados, fotos: await todasFotos() });
+  if (senha) texto = await cifrar(texto, senha);
+  const arq = new File([texto], `gymaster-backup-${hoje()}.json`, { type: 'application/json' });
+  // Um toque novo aqui: o iPhone só abre a janela de salvar logo depois de um toque
+  if (!await confirmar('Backup pronto', senha ? 'Protegido com a sua senha.' : 'Sem senha: quem tiver o arquivo vê suas fotos.', 'Salvar arquivo', 'principal')) return;
+  await entregar(arq, () => { marcar('gymaster-backup'); aviso('Backup feito'); desenhar(); });
+}
+
+/* ---------- ações ---------- */
+Object.assign(acoes, {
+  exportar: exportarBackup,
+  diasTreino: () => {
+    const t = treinoAberto();
+    abrir(`${topo('Dias da semana')}<p class="fraco">Nos dias marcados, o app abre neste treino.</p>
+      <div class="semana-dias">${DIAS.map((n, i) => `<button class="mini" aria-pressed="${!!t.dias?.includes(i)}" data-a="marcarDia" data-v="${i}">${n}</button>`).join('')}</div>
+      <button class="principal largo" data-a="fechar">Pronto</button>`);
+  },
+  marcarDia: (d, b) => {
+    const t = treinoAberto(), i = Number(d.v), tem = !t.dias?.includes(i);
+    t.dias = tem ? [...(t.dias || []), i].sort() : t.dias.filter(x => x !== i);
+    b.setAttribute('aria-pressed', tem);
+  },
+  mover: d => {
+    const l = treinoAberto().itens, i = Number(d.i), j = i + Number(d.v);
+    if (j < 0 || j >= l.length) return;
+    [l[i], l[j]] = [l[j], l[i]];
+    janela.close();
+  },
+  trocar: d => {
+    const t = treinoAberto(), it = t.itens[d.i], g = grupoDe(it.nome) || 'Peito';
+    abrir(`${topo('Trocar ' + it.nome)}<p class="fraco">Outros exercícios de ${esc(g)}. Séries, repetições e descanso continuam.</p>
+      <div class="lista">${lista()[g].filter(n => !t.itens.some(x => x.nome === n)).map(n =>
+        `<button data-a="trocarPor" data-i="${d.i}" data-n="${esc(n)}">${foto(n, 'bolinha')}<span class="cresce">${esc(n)}</span></button>`).join('')}</div>`);
+  },
+  trocarPor: d => { treinoAberto().itens[d.i].nome = d.n; janela.close(); },
+  resumo: mostrarResumo,
+  cartaoTreino: () => {
+    const t = treinoAberto(), r = resumoDe(t);
+    compartilharCartao(t.nome, [[r.series, 'séries'], [milhar(r.volume) + ' kg', 'levantados'], [r.minutos ? r.minutos + ' min' : r.feitos, r.minutos ? 'de treino' : 'exercícios']],
+      r.recordes.map(n => 'Recorde: ' + n));
+  },
+  mes: () => { mesVisto = 0; verMes(); },
+  mudarMes: d => { mesVisto = Math.min(0, mesVisto + Number(d.v)); verMes(); },
+  cartaoMes: () => {
+    const { regs, nome, treinados } = mesInfo(), n = numeros(regs);
+    compartilharCartao(nome, [[treinados.size, 'dias treinados'], [n.series, 'séries'], [milhar(n.volume) + ' kg', 'levantados']]);
+  },
+  medir: () => {
+    const m = dados.medidas.find(m => m.data === hoje()) || {};
+    abrir(`${topo('Medidas de hoje')}<p class="fraco">Em centímetros. Meça sempre do mesmo jeito; pode deixar algum vazio.</p>
+      <div class="duas">${Object.entries(MEDIDAS).map(([k, n]) => `<div><label for="md-${k}">${n}</label><input id="md-${k}" inputmode="decimal" value="${fmt(m[k])}"></div>`).join('')}</div>
+      <button class="principal largo" data-a="salvarMedidas">Salvar</button>`);
+  },
+  salvarMedidas: () => {
+    const m = { data: hoje() };
+    for (const k in MEDIDAS) { const v = num($('#md-' + k).value); m[k] = v > 0 ? v : null; }
+    if (!Object.keys(MEDIDAS).some(k => m[k] != null)) return aviso('Anote pelo menos uma medida');
+    dados.medidas = [...dados.medidas.filter(x => x.data !== m.data), m];
+    janela.close();
+  },
+  verMedida: d => {
+    const s = serieMedida(d.k);
+    abrir(`${topo(MEDIDAS[d.k])}${s.length ? grafico(s, 'Medida', 'cm') : '<p class="fraco">Nenhuma medida anotada ainda.</p>'}
+      ${[...s].reverse().map(x => `<div class="linha registro"><small>${br(x.data)}</small><b>${fmt(x.kg)} cm</b></div>`).join('')}`);
+  },
+  somarDia: d => {
+    const n = { ...nutriHoje() };
+    n[d.k] = Math.max(0, n[d.k] + Number(d.v));
+    dados.nutri = [...dados.nutri.filter(x => x.data !== n.data), n];
+  },
+  metasDia: () => {
+    const m = metasDia();
+    abrir(`${topo('Metas do dia')}<p class="fraco">A sugestão usa seu peso: 1,6 g de proteína e 35 ml de água por quilo.</p>
+      <div class="duas"><div><label for="mProt">Proteína (g)</label><input id="mProt" inputmode="numeric" value="${m.prot}"></div>
+      <div><label for="mAgua">Água (ml)</label><input id="mAgua" inputmode="numeric" value="${m.agua}"></div></div>
+      <button class="principal largo" data-a="salvarMetasDia">Salvar</button><button class="largo" data-a="sugestaoDia">Usar a sugestão</button>`);
+  },
+  salvarMetasDia: () => { dados.metaNutri = { prot: Math.max(0, Math.round(num($('#mProt').value) || 0)), agua: Math.max(0, Math.round(num($('#mAgua').value) || 0)) }; janela.close(); },
+  sugestaoDia: () => { dados.metaNutri = null; janela.close(); },
+  guia: () => abrir(`${topo('Guia do iniciante')}<div class="passos">${GUIA.map(([t, x]) => `<h3>${t}</h3><p>${x}</p>`).join('')}</div>`),
+  deslizar: () => {
+    const a = $('#img0').src, z = $('#img1').src;
+    abrir(`${topo('Antes e depois')}<div class="desliza"><img src="${z}" alt="depois"><img id="porCima" src="${a}" alt="antes" style="clip-path:inset(0 50% 0 0)"><i id="divisa" style="left:50%"></i></div>
+      <input id="controle" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar"><div class="linha"><small>Antes</small><small>Depois</small></div>`);
+  }
+});
+document.addEventListener('input', e => {
+  if (e.target.id !== 'controle') return;
+  $('#porCima').style.clipPath = `inset(0 ${100 - e.target.value}% 0 0)`;
+  $('#divisa').style.left = e.target.value + '%';
+});
+
+// Em dia marcado, abre direto no treino (a não ser que haja aviso de backup para mostrar)
+{
+  const hojeTem = treinosDeHoje();
+  if (hojeTem.length === 1 && !hojeTem[0].itens.every(completo) && !lembrete()) aberto = hojeTem[0].id;
+}
+desenhar();

@@ -5,9 +5,14 @@ const limparDados = d => {
   const dt = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : hoje();
   const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
   return {
-    treinos: arr(d.treinos).map(t => ({ id: id(t.id), nome: s(t.nome), itens: arr(t.itens).map(i => ({ nome: s(i.nome), series: s(i.series), reps: s(i.reps) })) })),
+    treinos: arr(d.treinos).map(t => ({ id: id(t.id), nome: s(t.nome), dias: (Array.isArray(t.dias) ? t.dias : []).filter(d => [0, 1, 2, 3, 4, 5, 6].includes(d)),
+      itens: arr(t.itens).map(i => ({ nome: s(i.nome), series: s(i.series), reps: s(i.reps), descanso: [60, 90, 120, 180].includes(i.descanso) ? i.descanso : 90 })) })),
     meus: arr(d.meus).filter(m => Object.hasOwn(EXERCICIOS, m.grupo)).map(m => ({ nome: s(m.nome), grupo: m.grupo })),
     registros: arr(d.registros).map(r => ({ nome: s(r.nome), data: dt(r.data), carga: n(r.carga), series: arr(r.series).slice(0, 20).map(x => ({ kg: n(x.kg), reps: n(x.reps) })) })),
+    medidas: arr(d.medidas).map(m => ({ data: dt(m.data), braco: n(m.braco), peito: n(m.peito), cintura: n(m.cintura), coxa: n(m.coxa) })).sort((a, b) => a.data.localeCompare(b.data)),
+    nutri: arr(d.nutri).map(x => ({ data: dt(x.data), prot: n(x.prot) ?? 0, agua: n(x.agua) ?? 0 })),
+    sessoes: arr(d.sessoes).map(x => ({ data: dt(x.data), treino: id(x.treino), inicio: n(x.inicio) ?? 0, fim: n(x.fim) ?? 0 })),
+    metaNutri: d.metaNutri && typeof d.metaNutri === 'object' ? { prot: n(d.metaNutri.prot) ?? 0, agua: n(d.metaNutri.agua) ?? 0 } : null,
     pesos: arr(d.pesos).map(p => ({ data: dt(p.data), kg: n(p.kg) })).filter(p => p.kg > 0).sort((a, b) => a.data.localeCompare(b.data)),
     metas: arr(d.metas).map(m => ({ id: id(m.id), nome: s(m.nome), un: s(m.un), inicio: n(m.inicio) ?? 0, atual: n(m.atual) ?? 0, alvo: n(m.alvo) ?? 0 }))
   };
