@@ -121,6 +121,25 @@ setInterval(() => {
   }
 }, 1000);
 
+/* ---------- continuar a série ---------- */
+// O último exercício anotado hoje que ainda tem série faltando
+function pendente() {
+  const s = dados.sessoes.filter(s => s.data === hoje() && s.exercicio).sort((a, b) => b.fim - a.fim)[0];
+  const t = s && dados.treinos.find(t => t.id === s.treino), i = t ? t.itens.findIndex(x => x.nome === s.exercicio) : -1;
+  if (i < 0) return null;
+  const it = t.itens[i], feitas = deHoje(it.nome)?.series?.length;
+  return feitas && !completo(it) ? { t, i, it, feitas } : null;
+}
+const continuar = Object.assign(document.createElement('button'), { className: 'continuar principal', hidden: true });
+continuar.dataset.a = 'continuar';
+document.querySelector('nav').before(continuar);
+function ajustarContinuar() {
+  const p = pendente();
+  continuar.hidden = !p;
+  document.body.classList.toggle('tem-continuar', !!p);
+  if (p) continuar.innerHTML = `<span class="cresce">Continuar série<small>${esc(p.it.nome)} · ${p.feitas} de ${alvoSeries(p.it)} feitas</small></span>${icone('seta')}`;
+}
+
 /* ---------- imagem para compartilhar (sem fotos do corpo e sem peso) ---------- */
 function compartilharCartao(titulo, linhas, destaques = []) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
@@ -287,6 +306,12 @@ Object.assign(acoes, {
   },
   trocarPor: d => { treinoAberto().itens[d.i].nome = d.n; janela.close(); },
   resumo: mostrarResumo,
+  continuar: () => {
+    const p = pendente();
+    if (!p) return;
+    aba = 'treino'; aberto = p.t.id;
+    acoes.registrar({ i: p.i });
+  },
   iniciarTreino: () => abrir(`${topo('Iniciar treino')}<p class="fraco">Quanto tempo você quer treinar?</p>
     <div class="duas">${[30, 45, 60, 90].map(m => `<button class="largo" data-a="comecar" data-v="${m}">${m} minutos</button>`).join('')}</div>
     <button class="principal largo" data-a="comecar" data-v="0">Sem tempo definido</button>`),

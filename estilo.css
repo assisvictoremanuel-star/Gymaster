@@ -183,3 +183,7 @@ a.botao{text-decoration:none}
 .faixa p{font-size:13px;color:var(--t2);text-align:center;padding:6px 0}.faixa p b{font:800 18px var(--num);color:var(--cor)}
 .fixo .faixa{position:static}
 .faixa #descanso{position:static;margin:4px 0 8px}
+.continuar{position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom) + 72px);max-width:576px;margin:auto;z-index:4;text-align:left;box-shadow:0 8px 24px #000c}
+.continuar[hidden]{display:none}.continuar small{display:block;color:var(--escuro);opacity:.75;font-weight:600}
+body:has(#descanso:not([hidden])) .continuar{bottom:calc(env(safe-area-inset-bottom) + 180px)}
+body.tem-continuar main{padding-bottom:calc(env(safe-area-inset-bottom) + 180px)}

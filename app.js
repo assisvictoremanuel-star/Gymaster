@@ -324,7 +324,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 22</p>`;
+    <p class="versao">Gymaster · versão 23</p>`;
 }
 
 async function desenhar() {
@@ -335,6 +335,7 @@ async function desenhar() {
   tela.innerHTML = barraTreino() + (aba === 'treino' ? telaTreinos() : aba === 'fotos' ? await telaFotos() : telaObjetivos());
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
   telaAcesa();
+  ajustarContinuar();
 }
 
 let relogio;
@@ -488,7 +489,7 @@ const acoes = {
     const cargas = series.map(s => s.kg).filter(k => k != null);
     dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
     dados.registros.push({ nome, data: hoje(), carga: cargas.length ? Math.max(...cargas) : null, series });
-    sessao(aberto).fim = Date.now();
+    Object.assign(sessao(aberto), { fim: Date.now(), exercicio: nome });
     if (!jaEraRecorde && recorde(nome)) aviso('Recorde de carga em ' + nome);
     if (treinoAberto().itens.every(completo)) { encerrarTreino(); mostrarResumo(); return; }
     if (!comSeries) { janela.close(); return; }
