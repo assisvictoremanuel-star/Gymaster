@@ -106,17 +106,34 @@ function escolher(grupo) {
   aceso.parentNode.scrollLeft = aceso.offsetLeft - 60;
 }
 
+const ANGULOS = { frente: 'Frente', costas: 'Costas', direito: 'Lado direito', esquerdo: 'Lado esquerdo' };
+let anguloVer = 'frente', diaFotos = null;
+
+// Os quatro espaços de um dia: com foto, abre; vazio, adiciona
+const quadro = (f, dia) => `<div class="angulos">${Object.entries(ANGULOS).map(([k, nome]) => {
+  const x = f.findLast(x => x.data === dia && x.angulo === k);
+  return x ? `<button class="vaga" data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="${nome}, ${br(dia)}"><span>${nome}</span></button>`
+    : `<label class="vaga">${icone('camera')}<span>${nome}</span><input type="file" accept="image/*" data-ang="${k}" data-dia="${dia}" hidden></label>`;
+}).join('')}</div>`;
+
 async function telaFotos() {
-  const f = await todasFotos(), a = f[0], z = f.at(-1);
+  const f = await todasFotos(), dia = diaFotos || hoje();
+  const doAngulo = f.filter(x => x.angulo === anguloVer), a = doAngulo[0], z = doAngulo.at(-1);
+  const datas = [...new Set(f.filter(x => ANGULOS[x.angulo]).map(x => x.data))].reverse().filter(d => d !== dia);
+  const soltas = f.filter(x => !ANGULOS[x.angulo]);
   return `<header><small>PROGRESSO</small><h1>Minhas fotos</h1></header>
-    <label class="botao principal largo">${icone('camera')} Adicionar foto<input id="novaFoto" type="file" accept="image/*" hidden></label>
-    <p class="fraco">As fotos ficam só neste celular.</p>
-    ${f.length > 1 ? `<h2>Antes e depois</h2><div class="compara">
-      <div><img id="img0" src="${a.img}" alt="antes"><select data-c="0">${opcoes(f, a.id)}</select></div>
-      <div><img id="img1" src="${z.img}" alt="depois"><select data-c="1">${opcoes(f, z.id)}</select></div></div>` : ''}
-    <h2>Todas</h2>
-    <div class="grade">${[...f].reverse().map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${br(x.data)}</button>`).join('')}</div>
-    ${f.length ? '' : '<p class="fraco">Tire a primeira foto hoje, para comparar depois.</p>'}`;
+    <div class="cartao"><label for="diaFotos">Data das fotos</label><input type="date" id="diaFotos" value="${dia}" max="${hoje()}">
+      ${quadro(f, dia)}
+      <small>Use a mesma luz, distância e posição para comparar melhor. As fotos ficam só neste celular.</small></div>
+    ${f.some(x => ANGULOS[x.angulo]) ? `<h2>Antes e depois</h2>
+      <div class="chips">${Object.entries(ANGULOS).map(([k, nome]) => `<button class="mini ${k === anguloVer ? 'marcado' : ''}" data-a="angulo" data-k="${k}">${nome}</button>`).join('')}</div>
+      ${doAngulo.length > 1 ? `<div class="compara">
+        <div><img id="img0" src="${a.img}" alt="antes"><select data-c="0">${opcoes(doAngulo, a.id)}</select></div>
+        <div><img id="img1" src="${z.img}" alt="depois"><select data-c="1">${opcoes(doAngulo, z.id)}</select></div></div>`
+        : '<p class="fraco">Precisa de duas fotos deste ângulo, em dias diferentes ou não, para comparar.</p>'}` : ''}
+    ${datas.map(d => `<h2>${br(d)}</h2>${quadro(f, d)}`).join('')}
+    ${soltas.length ? `<h2>Sem ângulo</h2><p class="fraco">Toque na foto para escolher o ângulo.</p>
+      <div class="grade">${soltas.map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${br(x.data)}</button>`).join('')}</div>` : ''}`;
 }
 const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${br(x.data)}</option>`).join('');
 
@@ -218,9 +235,11 @@ const acoes = {
   verFoto: async d => {
     const x = await fotos('readonly', s => s.get(d.id));
     abrir(`<img src="${x.img}" alt="foto"><label>Data</label><input type="date" id="dataFoto" data-id="${x.id}" value="${x.data}">
+      <label>Ângulo</label><select id="anguloFoto" data-id="${x.id}"><option value="">Sem ângulo</option>${Object.entries(ANGULOS).map(([k, nome]) => `<option value="${k}" ${x.angulo === k ? 'selected' : ''}>${nome}</option>`).join('')}</select>
       <button class="largo" data-a="apagarFoto" data-id="${x.id}">Apagar foto</button>`);
   },
   apagarFoto: async d => { if (confirm('Apagar esta foto?')) { await fotos('readwrite', s => s.delete(d.id)); janela.close(); } },
+  angulo: d => { anguloVer = d.k; },
   meta: d => {
     const m = dados.metas.find(m => m.id === d.id) || { nome: '', un: 'kg', inicio: '', atual: '', alvo: '' };
     abrir(`<h2>Objetivo</h2><label>Nome</label><input id="mNome" value="${esc(m.nome)}" placeholder="Ex.: Braço">
@@ -275,15 +294,20 @@ async function reduzir(arquivo) {
 document.addEventListener('change', async e => {
   const el = e.target;
   try {
-    if (el.id === 'novaFoto' && el.files[0]) {
+    if (el.dataset.ang && el.files[0]) {
       const img = await reduzir(el.files[0]);
-      await fotos('readwrite', s => s.put({ id: novoId(), data: hoje(), img }));
+      await fotos('readwrite', s => s.put({ id: novoId(), data: el.dataset.dia, angulo: el.dataset.ang, img }));
       navigator.storage?.persist?.();
     } else if (el.dataset.c) {
       $('#img' + el.dataset.c).src = (await fotos('readonly', s => s.get(el.value))).img; return;
     } else if (el.id === 'dataFoto' && el.value) {
       const x = await fotos('readonly', s => s.get(el.dataset.id));
       await fotos('readwrite', s => s.put({ ...x, data: el.value }));
+    } else if (el.id === 'diaFotos') {
+      diaFotos = el.value && el.value < hoje() ? el.value : null;
+    } else if (el.id === 'anguloFoto') {
+      const x = await fotos('readonly', s => s.get(el.dataset.id));
+      await fotos('readwrite', s => s.put({ ...x, angulo: el.value }));
     } else if (el.id === 'restaurar' && el.files[0]) {
       const b = JSON.parse(await el.files[0].text());
       if (!b.dados || !Array.isArray(b.fotos)) throw new Error('arquivo não é um backup do Gymaster');

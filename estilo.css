@@ -59,3 +59,8 @@ dialog{background:var(--cartao);color:var(--texto);border:1px solid var(--linha)
 dialog::backdrop{background:#000c;backdrop-filter:blur(4px)}
 #descanso{position:fixed;left:16px;right:16px;bottom:calc(env(safe-area-inset-bottom) + 96px);max-width:568px;margin:auto;background:var(--texto);color:var(--fundo);border-radius:18px;padding:14px 16px;font-weight:700;text-align:center}
 dialog .topo{position:sticky;top:-16px;z-index:2;background:var(--cartao);margin:-16px -16px 8px;padding:14px 16px}
+.angulos{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}
+.vaga,label.vaga{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;aspect-ratio:3/4;width:100%;padding:0;margin:0;overflow:hidden;background:var(--fundo);border:1px dashed var(--linha);border-radius:16px;color:var(--fraco);font-size:14px;font-weight:600;cursor:pointer}
+label.vaga{color:var(--fraco);font-size:14px}.vaga .ic{width:32px;height:32px;color:var(--cor)}
+.vaga img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+button.vaga{border-style:solid}button.vaga span{position:absolute;left:8px;bottom:8px;background:#000b;color:#fff;border-radius:99px;padding:3px 10px;font-size:12px}
