@@ -1,7 +1,7 @@
 # Gymaster
 Gymaster é um app para quem quer começar na academia e acompanhar a própria evolução.
 
-- Monte seus treinos, marque os dias da semana e mande para um amigo
+- Monte seus treinos entre quase 300 exercícios, filtrados por equipamento, marque os dias da semana e mande para um amigo
 - Anote cada série, descanse com aviso sonoro e veja recordes e o resumo do treino
 - Acompanhe calendário, séries por músculo, peso, medidas, proteína e água
 - Guarde fotos do progresso em quatro ângulos, com senha, e compare o antes e depois

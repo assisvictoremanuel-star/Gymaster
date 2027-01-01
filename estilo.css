@@ -187,3 +187,4 @@ a.botao{text-decoration:none}
 .continuar[hidden]{display:none}.continuar small{display:block;color:var(--escuro);opacity:.75;font-weight:600}
 body:has(#descanso:not([hidden])) .continuar{bottom:calc(env(safe-area-inset-bottom) + 180px)}
 body.tem-continuar main{padding-bottom:calc(env(safe-area-inset-bottom) + 180px)}
+.equipamentos{margin-top:6px}.equipamentos .mini{min-height:34px;font-size:13px}.equipamentos [aria-pressed=true]{background:var(--suave);color:var(--cor);box-shadow:inset 0 0 0 1px var(--cor)}

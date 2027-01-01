@@ -198,30 +198,35 @@ const topo = (titulo, voltar = '') => `<div class="linha topo">${voltar ? `<butt
 
 let rolagem = 0, buscaAntes = '';
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+let equipFiltro = '';
 function cartoes(grupo, busca) {
   const t = dados.treinos.find(t => t.id === aberto), l = lista();
-  const itens = busca ? Object.entries(l).flatMap(([g, v]) => v.filter(n => semAcento(n).includes(semAcento(busca))).map(n => [n, g])) : l[grupo].map(n => [n, grupo]);
+  const todos = (busca ? Object.entries(l).flatMap(([g, v]) => v.filter(n => semAcento(n).includes(semAcento(busca))).map(n => [n, g])) : l[grupo].map(n => [n, grupo]))
+    .filter(([n]) => !equipFiltro || EQUIPAMENTO[n] === equipFiltro);
+  // A busca mostra até 40 por vez, para não baixar centenas de fotos de uma vez
+  const itens = busca ? todos.slice(0, 40) : todos;
   return itens.map(([n, g]) => {
     const tem = t.itens.some(i => i.nome === n);
     return `<div class="item ${tem ? 'marcado' : ''}">
       <button class="so" data-a="como" data-n="${esc(n)}" data-g="${grupo}" aria-label="Como fazer ${esc(n)}">${foto(n, 'capa')}<span class="info">${icone('info')}</span></button>
       <b>${esc(n)}</b>
       <button class="mini" aria-pressed="${tem}" data-a="alternar" data-g="${g}" data-n="${esc(n)}">${tem ? icone('certo') + ' No treino' : icone('mais') + ' Adicionar'}</button></div>`;
-  }).join('') || '<p class="fraco">Nada encontrado. Você pode criar o exercício abaixo.</p>';
+  }).join('') + (todos.length > itens.length ? '<p class="fraco">Há mais resultados. Continue digitando.</p>' : '')
+    || `<p class="fraco">${equipFiltro ? `Nada em "${equipFiltro}" aqui. Toque em "Todos" ou escolha outro grupo.` : 'Nada encontrado. Você pode criar o exercício abaixo.'}</p>`;
 }
 
 function escolher(grupo) {
   const t = dados.treinos.find(t => t.id === aberto);
   abrir(`<div class="fixo">${topo('Exercícios')}
     <input id="busca" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" data-g="${grupo}" autocomplete="off">
-    <div class="chips">${Object.keys(EXERCICIOS).map(g => `<button class="mini" aria-pressed="${g === grupo}" data-a="grupo" data-g="${g}">${g}</button>`).join('')}</div></div>
+    <div class="chips">${Object.keys(EXERCICIOS).map(g => `<button class="mini" aria-pressed="${g === grupo}" data-a="grupo" data-g="${g}">${g}</button>`).join('')}</div>
+    <div class="chips equipamentos" role="group" aria-label="Equipamento">${['', ...EQUIPAMENTOS].map(e => `<button class="mini" aria-pressed="${e === equipFiltro}" data-a="equip" data-e="${e}" data-g="${grupo}">${e || 'Todos'}</button>`).join('')}</div></div>
     <div class="catalogo">${cartoes(grupo, '')}</div>
     <label for="meu">Não achou? Crie um em ${grupo}</label>
     <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div>
     <div class="rodape"><button class="principal largo" data-a="fechar">Concluir (${t.itens.length})</button></div>`);
   janela.classList.add('alta');
-  const aceso = $('.chips [aria-pressed=true]', janela);
-  aceso.parentNode.scrollLeft = aceso.offsetLeft - 60;
+  janela.querySelectorAll('.chips [aria-pressed=true]').forEach(aceso => { aceso.parentNode.scrollLeft = aceso.offsetLeft - 60; });
 }
 document.addEventListener('input', e => {
   if (e.target.id === 'busca') $('.catalogo', janela).innerHTML = cartoes(e.target.dataset.g, e.target.value.trim());
@@ -326,7 +331,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 24</p>`;
+    <p class="versao">Gymaster · versão 25</p>`;
 }
 
 async function desenhar() {
@@ -418,7 +423,8 @@ const acoes = {
         <p class="fraco">Solte o ar na parte de força e puxe o ar na volta. Comece com pouca carga, peça para um instrutor conferir sua execução e pare se sentir dor.</p></div>` : ''}`);
     janela.classList.add('alta');
   },
-  escolher: () => { rolagem = 0; escolher(grupoDe(treinoAberto().itens[0]?.nome) || 'Peito'); },
+  equip: d => { const busca = $('#busca', janela).value; equipFiltro = d.e; escolher(d.g); if (busca) { $('#busca', janela).value = busca; $('.catalogo', janela).innerHTML = cartoes(d.g, busca.trim()); } },
+  escolher: () => { rolagem = 0; equipFiltro = ''; escolher(grupoDe(treinoAberto().itens[0]?.nome) || 'Peito'); },
   grupo: d => { const voltando = !$('.catalogo', janela); escolher(d.g);
     if (voltando) {
       $('#busca', janela).value = buscaAntes;
@@ -553,7 +559,7 @@ document.addEventListener('click', async e => {
   else return;
   salvar();
   // Passos dentro de uma janela aberta não precisam redesenhar a tela de trás
-  if (!['alternar', 'maisSerie', 'repetir', 'como', 'grupo'].includes(b.dataset.a)) desenhar();
+  if (!['alternar', 'maisSerie', 'repetir', 'como', 'grupo', 'equip'].includes(b.dataset.a)) desenhar();
 });
 // Ao fechar a janela, a tela de trás reflete o que mudou
 janela.addEventListener('close', () => desenhar());
