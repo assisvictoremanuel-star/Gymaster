@@ -6,6 +6,25 @@ const br = iso => iso.split('-').reverse().join('/');
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+const desenho = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+const ICONES = {
+  halter: 'M6.5 6v12M3.5 8.5v7M17.5 6v12M20.5 8.5v7M6.5 12h11',
+  camera: 'M3 8.5a2 2 0 0 1 2-2h2.5L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM12 16.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7z',
+  alvo: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 12h.01',
+  mais: 'M12 5v14M5 12h14', certo: 'M5 12.500l4.500 4.500L19 7.500', voltar: 'M15 5l-7 7 7 7', seta: 'M9 5l7 7-7 7',
+  relogio: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6', pontos: 'M5 12h.01M12 12h.01M19 12h.01',
+  lixo: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', fechar: 'M6 6l12 12M18 6L6 18'
+};
+const icone = n => desenho(ICONES[n]);
+
+// Fotos dos exercícios: carregadas do free-exercise-db, não ficam neste repositório
+const BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/';
+const PASTAS = Object.fromEntries(Object.values(EXERCICIOS).flat());
+const foto = (nome, classe = 'mini-foto') => PASTAS[nome]
+  ? `<img class="${classe}" src="${BASE}${PASTAS[nome]}/${nome === 'Prancha' ? 1 : 0}.jpg" alt="" loading="lazy" crossorigin="anonymous">`
+  : `<span class="${classe} sem">${icone('halter')}</span>`;
+const grupoDe = nome => Object.keys(EXERCICIOS).find(g => lista()[g].includes(nome)) || dados.meus.find(m => m.nome === nome)?.grupo || '';
+
 const vazio = () => ({ treinos: [], meus: [], registros: [], pesos: [], metas: [] });
 let dados = { ...vazio(), ...JSON.parse(localStorage.getItem('gymaster') || '{}') };
 const salvar = () => localStorage.setItem('gymaster', JSON.stringify(dados));
@@ -24,46 +43,73 @@ const todasFotos = async () => (await fotos('readonly', s => s.getAll())).sort((
 
 let aba = 'treino', aberto = null;
 
-function abrir(html) { janela.innerHTML = html + '<button class="largo" data-a="fechar">Fechar</button>'; if (!janela.open) janela.showModal(); }
+function abrir(html, comFechar = true) { janela.innerHTML = html + (comFechar ? '<button class="largo" data-a="fechar">Fechar</button>' : ''); if (!janela.open) janela.showModal(); }
 const lista = () => {
-  const l = {}; for (const g in EXERCICIOS) l[g] = [...EXERCICIOS[g], ...dados.meus.filter(m => m.grupo === g).map(m => m.nome)];
+  const l = {}; for (const g in EXERCICIOS) l[g] = [...EXERCICIOS[g].map(e => e[0]), ...dados.meus.filter(m => m.grupo === g).map(m => m.nome)];
   return l;
 };
 const ultimo = nome => [...dados.registros].reverse().find(r => r.nome === nome);
 
+function semana() {
+  const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  const dias = [...'STQQSSD'].map((letra, i) => {
+    const x = new Date(d); x.setDate(d.getDate() + i);
+    const iso = new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+    return { letra, dia: x.getDate(), iso, feito: dados.registros.some(r => r.data === iso) };
+  });
+  const n = dias.filter(x => x.feito).length;
+  return `<div class="cartao semana"><div class="linha"><b>Sua semana</b><small>${n} ${n === 1 ? 'dia treinado' : 'dias treinados'}</small></div>
+    <div class="dias">${dias.map(x => `<div class="${x.feito ? 'feito' : ''} ${x.iso === hoje() ? 'hoje' : ''}"><small>${x.letra}</small><span>${x.feito ? icone('certo') : x.dia}</span></div>`).join('')}</div></div>`;
+}
+
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<h1>Meus treinos</h1>
-    ${dados.treinos.map(t => `<button class="cartao largo" data-a="abrirTreino" data-id="${t.id}">${esc(t.nome)}<br><small>${t.itens.length} exercício(s)</small></button>`).join('')
-      || '<p class="fraco">Crie um treino (ex.: "Segunda – Peito") e escolha os exercícios.</p>'}
-    <button class="principal largo" data-a="novoTreino">+ Novo treino</button>`;
-  return `<button class="mini" data-a="voltar">‹ Voltar</button><h1>${esc(t.nome)}</h1>
+  if (!t) return `<header><small>GYMASTER</small><h1>Bora treinar</h1></header>
+    ${semana()}
+    <h2>Meus treinos</h2>
+    ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
+        <span class="cresce"><b>${esc(t.nome)}</b><small>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}</small>
+        <span class="pilha">${t.itens.slice(0, 5).map(i => foto(i.nome, 'bolinha')).join('')}</span></span>${icone('seta')}</button>`).join('')
+      || `<div class="vazio">${icone('halter')}<p>Crie um treino e escolha os exercícios.</p></div>`}
+    <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>`;
+  const feitos = t.itens.filter(i => ultimo(i.nome)?.data === hoje()).length;
+  return `<div class="linha"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
+    <button class="redondo" data-a="apagarTreino" aria-label="Apagar treino">${icone('lixo')}</button></div>
+    <header><small>TREINO</small><h1>${esc(t.nome)}</h1></header>
+    ${t.itens.length ? `<p class="fraco">${feitos} de ${t.itens.length} feitos hoje</p><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div><br>` : ''}
     ${t.itens.map((it, i) => {
       const u = ultimo(it.nome), feito = u && u.data === hoje();
-      return `<div class="cartao"><div class="linha"><div class="cresce"><b>${esc(it.nome)}</b><br>
-        <small>${esc(it.series)} séries × ${esc(it.reps)}${u ? ` · última: ${u.carga ?? '–'} kg em ${br(u.data)}` : ''}</small></div>
-        <button class="mini ${feito ? 'marcado' : ''}" data-a="registrar" data-i="${i}">${feito ? '✓ Feito' : 'Anotar'}</button>
-        <button class="mini" data-a="editarItem" data-i="${i}" aria-label="Editar">⋯</button></div></div>`;
-    }).join('') || '<p class="fraco">Nenhum exercício ainda.</p>'}
-    <button class="principal largo" data-a="escolher">+ Escolher exercícios</button>
-    <button class="largo" data-a="descansar">⏱️ Descanso (90 s)</button>
-    <button class="largo" data-a="apagarTreino">Apagar este treino</button>`;
+      return `<div class="cartao exercicio ${feito ? 'feito' : ''}">
+        <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Ver como fazer">${foto(it.nome)}</button>
+        <div class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · ${String(u.carga).replace('.', ',')} kg` : ''}</small>
+        <div class="linha"><button class="mini ${feito ? 'marcado' : ''}" data-a="registrar" data-i="${i}">${feito ? icone('certo') + ' Feito' : 'Anotar'}</button>
+        <button class="so" data-a="editarItem" data-i="${i}" aria-label="Editar">${icone('pontos')}</button></div></div></div>`;
+    }).join('') || `<div class="vazio">${icone('halter')}<p>Nenhum exercício ainda.</p></div>`}
+    <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>
+    <button class="largo" data-a="descansar">${icone('relogio')} Descanso de 90 s</button>`;
 }
+
+const topo = titulo => `<div class="linha topo"><h2>${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;
 
 function escolher(grupo) {
   const t = dados.treinos.find(t => t.id === aberto), l = lista();
-  abrir(`<h2>Escolher exercícios</h2>
+  abrir(`${topo('Exercícios')}
     <div class="chips">${Object.keys(l).map(g => `<button class="mini ${g === grupo ? 'marcado' : ''}" data-a="grupo" data-g="${g}">${g}</button>`).join('')}</div>
-    ${l[grupo].map(n => { const tem = t.itens.some(i => i.nome === n);
-      return `<button class="largo ${tem ? 'marcado' : ''}" data-a="alternar" data-g="${grupo}" data-n="${esc(n)}">${tem ? '✓ ' : '+ '}${esc(n)}</button>`; }).join('')}
+    <div class="catalogo">${l[grupo].map(n => { const tem = t.itens.some(i => i.nome === n);
+      return `<div class="item ${tem ? 'marcado' : ''}">
+        <button class="so" data-a="como" data-n="${esc(n)}" data-g="${grupo}" aria-label="Ver como fazer ${esc(n)}">${foto(n, 'capa')}</button>
+        <b>${esc(n)}</b>
+        <button class="mini ${tem ? 'principal' : ''}" data-a="alternar" data-g="${grupo}" data-n="${esc(n)}">${tem ? icone('certo') + ' No treino' : icone('mais') + ' Adicionar'}</button></div>`; }).join('')}</div>
     <label>Não achou? Adicione o seu em ${grupo}</label>
-    <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div>`);
+    <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div>`, false);
+  const aceso = $('.chips .marcado', janela);
+  aceso.parentNode.scrollLeft = aceso.offsetLeft - 60;
 }
 
 async function telaFotos() {
   const f = await todasFotos(), a = f[0], z = f.at(-1);
-  return `<h1>Meu progresso</h1>
-    <label class="botao principal largo">📷 Adicionar foto<input id="novaFoto" type="file" accept="image/*" hidden></label>
+  return `<header><small>PROGRESSO</small><h1>Minhas fotos</h1></header>
+    <label class="botao principal largo">${icone('camera')} Adicionar foto<input id="novaFoto" type="file" accept="image/*" hidden></label>
     <p class="fraco">As fotos ficam só neste celular.</p>
     ${f.length > 1 ? `<h2>Antes e depois</h2><div class="compara">
       <div><img id="img0" src="${a.img}" alt="antes"><select data-c="0">${opcoes(f, a.id)}</select></div>
@@ -83,7 +129,7 @@ function grafico(p) {
 
 function telaObjetivos() {
   const p = dados.pesos, atual = p.at(-1);
-  return `<h1>Objetivos</h1>
+  return `<header><small>METAS</small><h1>Objetivos</h1></header>
     ${dados.metas.map(m => {
       const pct = m.alvo === m.inicio ? 100 : Math.max(0, Math.min(100, (m.atual - m.inicio) / (m.alvo - m.inicio) * 100));
       return `<div class="cartao"><div class="linha"><div class="cresce"><b>${esc(m.nome)}</b><br><small>${m.atual} de ${m.alvo} ${esc(m.un)} · começou com ${m.inicio}</small></div>
@@ -110,7 +156,7 @@ function descansar() {
   clearInterval(relogio); el.hidden = false;
   const passo = () => {
     const s = Math.ceil((fim - Date.now()) / 1000);
-    el.textContent = s > 0 ? `Descanso: ${s} s (toque para fechar)` : 'Bora! Próxima série 💪';
+    el.textContent = s > 0 ? `Descanso: ${s} s (toque para fechar)` : 'Bora! Próxima série';
     if (s <= 0) clearInterval(relogio);
   };
   passo(); relogio = setInterval(passo, 500);
@@ -126,12 +172,20 @@ const acoes = {
     if (nome) { aberto = novoId(); dados.treinos.push({ id: aberto, nome, itens: [] }); }
   },
   apagarTreino: () => { if (confirm('Apagar este treino?')) { dados.treinos = dados.treinos.filter(t => t.id !== aberto); aberto = null; } },
+  como: d => {
+    const p = PASTAS[d.n];
+    abrir(`${topo(d.n)}
+      ${p ? `<div class="demo"><img src="${BASE}${p}/0.jpg" alt="Posição inicial" crossorigin="anonymous"><img src="${BASE}${p}/1.jpg" alt="Posição final" crossorigin="anonymous"></div>
+        <p class="fraco">As fotos alternam entre o começo e o fim do movimento.</p>` : `<div class="vazio">${icone('halter')}<p>Sem foto para este exercício.</p></div>`}
+      <small>${esc(grupoDe(d.n))}</small>
+      ${d.g ? `<button class="principal largo" data-a="grupo" data-g="${d.g}">Voltar aos exercícios</button>` : ''}`, false);
+  },
   escolher: () => escolher('Peito'),
   grupo: d => escolher(d.g),
   alternar: d => {
     const t = dados.treinos.find(t => t.id === aberto), i = t.itens.findIndex(x => x.nome === d.n);
     if (i >= 0) t.itens.splice(i, 1); else t.itens.push({ nome: d.n, series: '3', reps: d.g === 'Cardio' ? 'tempo livre' : '8–12' });
-    const y = janela.scrollTop; escolher(d.g); janela.scrollTop = y;
+    const y = janela.scrollTop, x = $('.chips', janela).scrollLeft; escolher(d.g); $('.chips', janela).scrollLeft = x; janela.scrollTop = y;
   },
   criarMeu: d => {
     const nome = $('#meu').value.trim();
@@ -241,5 +295,6 @@ document.addEventListener('change', async e => {
   } catch (erro) { alert('Não deu certo: ' + erro.message); }
 });
 
+document.querySelectorAll('nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icone(b.dataset.i)));
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
 desenhar();
