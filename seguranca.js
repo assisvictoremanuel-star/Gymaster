@@ -1,0 +1,25 @@
+// Backup vem de fora: tudo é conferido e limpo antes de entrar no app
+const limparDados = d => {
+  const s = v => String(v ?? '').slice(0, 100), n = v => num(v);
+  const id = v => /^[a-z0-9]{1,30}$/i.test(v) ? v : novoId();
+  const dt = v => /^\d{4}-\d\d-\d\d$/.test(v) ? v : hoje();
+  const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
+  return {
+    treinos: arr(d.treinos).map(t => ({ id: id(t.id), nome: s(t.nome), itens: arr(t.itens).map(i => ({ nome: s(i.nome), series: s(i.series), reps: s(i.reps) })) })),
+    meus: arr(d.meus).filter(m => Object.hasOwn(EXERCICIOS, m.grupo)).map(m => ({ nome: s(m.nome), grupo: m.grupo })),
+    registros: arr(d.registros).map(r => ({ nome: s(r.nome), data: dt(r.data), carga: n(r.carga) })),
+    pesos: arr(d.pesos).map(p => ({ data: dt(p.data), kg: n(p.kg) })).filter(p => p.kg > 0).sort((a, b) => a.data.localeCompare(b.data)),
+    metas: arr(d.metas).map(m => ({ id: id(m.id), nome: s(m.nome), un: s(m.un), inicio: n(m.inicio) ?? 0, atual: n(m.atual) ?? 0, alvo: n(m.alvo) ?? 0 }))
+  };
+};
+const fotoValida = f => !!f && typeof f.img === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/]+=*$/.test(f.img)
+  && /^[a-z0-9]{1,30}$/i.test(f.id) && /^\d{4}-\d\d-\d\d$/.test(f.data);
+// Lê o arquivo inteiro e só devolve se estiver tudo certo, antes de apagar qualquer coisa
+function lerBackup(texto) {
+  const b = JSON.parse(texto);
+  if (!b || typeof b.dados !== 'object' || !b.dados || !Array.isArray(b.fotos))
+    throw new Error('o arquivo não é um backup válido do Gymaster. Nada foi alterado.');
+  const boas = b.fotos.filter(fotoValida);
+  if (b.fotos.length && !boas.length) throw new Error('nenhuma foto do backup é válida. Nada foi alterado.');
+  return { ignoradas: b.fotos.length - boas.length, dados: limparDados(b.dados), fotos: boas.map(f => ({ id: f.id, data: f.data, img: f.img, angulo: ['frente', 'costas', 'direito', 'esquerdo'].includes(f.angulo) ? f.angulo : '' })) };
+}

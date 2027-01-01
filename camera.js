@@ -14,7 +14,7 @@ async function abrirCamera(angulo, dia) {
       <div class="linhas"></div><div class="contagem"></div><p class="aviso">Abrindo a câmera…</p></div>
     <div class="cam-opcoes"><button class="mini marcado" data-cam="grade">Grade</button>
       ${guia ? `<button class="mini marcado" data-cam="guia">Foto de ${br(guia.data)}</button>` : ''}
-      <button class="mini" data-cam="tempo">Timer: não</button></div>
+      <button class="mini" data-cam="tempo">Timer desligado</button></div>
     <div class="cam-base"><label class="mini botao">Galeria<input type="file" accept="image/*" data-ang="${angulo}" data-dia="${dia}" hidden></label>
       <button class="disparo" data-cam="tirar" aria-label="Tirar foto" disabled></button><span></span></div>`;
   document.body.append(el);
@@ -58,7 +58,9 @@ async function capturar() {
   const w = Math.min(video.videoWidth, video.videoHeight * 3 / 4), h = w * 4 / 3, c = document.createElement('canvas');
   c.width = Math.min(1200, Math.round(w)); c.height = Math.round(c.width * 4 / 3);
   c.getContext('2d').drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
-  await fotos('readwrite', s => s.put({ id: novoId(), data: atual.dia, angulo: atual.angulo, img: c.toDataURL('image/jpeg', .85) }));
+  try {
+    await fotos('readwrite', s => s.put({ id: novoId(), data: atual.dia, angulo: atual.angulo, img: c.toDataURL('image/jpeg', .85) }));
+  } catch (e) { return aviso('A foto não foi salva (pode faltar espaço): ' + e.message); }
   navigator.storage?.persist?.();
   fecharCamera(); desenhar();
 }
@@ -70,7 +72,7 @@ const comandos = {
   guia: b => { cam.el.querySelector('.guia').hidden = !b.classList.toggle('marcado'); },
   tempo: b => {
     cam.espera = cam.espera === 0 ? 5 : cam.espera === 5 ? 10 : 0;
-    b.textContent = `Timer: ${cam.espera ? cam.espera + ' s' : 'não'}`;
+    b.textContent = cam.espera ? `Timer: ${cam.espera} s` : 'Timer desligado';
     b.classList.toggle('marcado', !!cam.espera);
   },
   tirar: () => {

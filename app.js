@@ -6,6 +6,7 @@ const br = iso => iso.split('-').reverse().join('/');
 const num = v => { const n = parseFloat(String(v).replace(',', '.')); return isFinite(n) ? n : null; };
 const novoId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
+const fmt = v => String(v ?? '').replace('.', ',');
 const desenho = d => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
 const ICONES = {
   halter: 'M6.5 6v12M3.5 8.5v7M17.5 6v12M20.5 8.5v7M6.5 12h11',
@@ -13,7 +14,9 @@ const ICONES = {
   alvo: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16.500a4.500 4.500 0 1 0 0-9 4.500 4.500 0 0 0 0 9zM12 12h.01',
   mais: 'M12 5v14M5 12h14', certo: 'M5 12.500l4.500 4.500L19 7.500', voltar: 'M15 5l-7 7 7 7', seta: 'M9 5l7 7-7 7',
   relogio: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6', pontos: 'M5 12h.01M12 12h.01M19 12h.01',
-  lixo: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', fechar: 'M6 6l12 12M18 6L6 18'
+  lixo: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', fechar: 'M6 6l12 12M18 6L6 18',
+  info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', busca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
+  menos: 'M5 12h14', enviar: 'M12 15V4M8 8l4-4 4 4M5 14v5h14v-5', receber: 'M12 4v11M8 11l4 4 4-4M5 14v5h14v-5'
 };
 const icone = n => desenho(ICONES[n]);
 
@@ -43,7 +46,34 @@ const todasFotos = async () => (await fotos('readonly', s => s.getAll())).sort((
 
 let aba = 'treino', aberto = null;
 
-function abrir(html, comFechar = true) { janela.innerHTML = html + (comFechar ? '<button class="largo" data-a="fechar">Fechar</button>' : ''); if (!janela.open) janela.showModal(); }
+function abrir(html) {
+  janela.innerHTML = `<div class="alca"></div>${html}`;
+  if (!janela.open) janela.showModal();
+  janela.scrollTop = 0; janela.focus();
+}
+const pergunta = $('#pergunta');
+function dialogo(html, ler) {
+  return new Promise(ok => {
+    pergunta.innerHTML = `<div class="alca"></div><form method="dialog">${html}</form>`;
+    pergunta.returnValue = '';
+    pergunta.onclose = () => ok(pergunta.returnValue === 'ok' ? ler() : null);
+    pergunta.showModal();
+  });
+}
+const confirmar = (titulo, texto, acao) => dialogo(`<h2>${esc(titulo)}</h2><p class="fraco">${esc(texto)}</p>
+  <button class="perigo largo" value="ok">${esc(acao)}</button><button class="largo" value="">Cancelar</button>`, () => true);
+const perguntar = (titulo, valor, sugestoes = []) => dialogo(`<h2>${esc(titulo)}</h2>
+  <input id="resposta" maxlength="60" value="${esc(valor)}" aria-label="${esc(titulo)}" autocomplete="off">
+  <div class="chips">${sugestoes.map(s => `<button type="button" class="mini" data-p="${esc(s)}">${esc(s)}</button>`).join('')}</div>
+  <button class="principal largo" value="ok">Salvar</button><button class="largo" value="" formnovalidate>Cancelar</button>`, () => $('#resposta').value.trim());
+pergunta.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) $('#resposta').value = b.dataset.p; });
+let sumir;
+function aviso(texto) {
+  const el = $('#aviso');
+  el.textContent = texto; el.hidden = false;
+  if (el.showPopover) { el.popover = 'manual'; el.matches(':popover-open') || el.showPopover(); }
+  clearTimeout(sumir); sumir = setTimeout(() => { if (el.matches('[popover]:popover-open')) el.hidden = true, el.hidePopover(); else el.hidden = true; }, 3500);
+}
 const lista = () => {
   const l = {}; for (const g in EXERCICIOS) l[g] = [...EXERCICIOS[g].map(e => e[0]), ...dados.meus.filter(m => m.grupo === g).map(m => m.nome)];
   return l;
@@ -62,50 +92,67 @@ function semana() {
     <div class="dias">${dias.map(x => `<div class="${x.feito ? 'feito' : ''} ${x.iso === hoje() ? 'hoje' : ''}"><small>${x.letra}</small><span>${x.feito ? icone('certo') : x.dia}</span></div>`).join('')}</div></div>`;
 }
 
+const vazioCom = (ic, titulo, texto) => `<div class="vazio"><span>${icone(ic)}</span><b>${titulo}</b><p>${texto}</p></div>`;
+
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<header><small>GYMASTER · VERSÃO 11</small><h1>Bora treinar</h1></header>
+  if (!t) return `<header><small>GYMASTER</small><h1>Bora treinar</h1></header>
     ${semana()}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
         <span class="cresce"><b>${esc(t.nome)}</b><small>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}</small>
         <span class="pilha">${t.itens.slice(0, 5).map(i => foto(i.nome, 'bolinha')).join('')}</span></span>${icone('seta')}</button>`).join('')
-      || `<div class="vazio">${icone('halter')}<p>Crie um treino e escolha os exercícios.</p></div>`}
+      || vazioCom('halter', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
     <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>`;
   const feitos = t.itens.filter(i => ultimo(i.nome)?.data === hoje()).length;
-  return `<div class="linha"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
-    <button class="redondo" data-a="apagarTreino" aria-label="Apagar treino">${icone('lixo')}</button></div>
-    <header><small>TREINO</small><h1>${esc(t.nome)}</h1></header>
-    ${t.itens.length ? `<p class="fraco">${feitos} de ${t.itens.length} feitos hoje</p><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div><br>` : ''}
+  return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
+    <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div>
+    <header><h1>${esc(t.nome)}</h1></header>
+    ${t.itens.length ? `<div class="progresso"><div class="linha"><small>${feitos === t.itens.length ? 'Treino concluído' : 'Feitos hoje'}</small><b>${feitos}/${t.itens.length}</b></div><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div></div>` : ''}
     ${t.itens.map((it, i) => {
       const u = ultimo(it.nome), feito = u && u.data === hoje();
       return `<div class="cartao exercicio ${feito ? 'feito' : ''}">
-        <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Ver como fazer">${foto(it.nome)}</button>
-        <div class="cresce"><b>${esc(it.nome)}</b><button class="ajuda" data-a="como" data-n="${esc(it.nome)}">Como fazer</button><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · ${String(u.carga).replace('.', ',')} kg` : ''}</small>
-        <div class="linha"><button class="mini ${feito ? 'marcado' : ''}" data-a="registrar" data-i="${i}">${feito ? icone('certo') + ' Feito' : 'Anotar'}</button>
-        <button class="so" data-a="editarItem" data-i="${i}" aria-label="Editar">${icone('pontos')}</button></div></div></div>`;
-    }).join('') || `<div class="vazio">${icone('halter')}<p>Nenhum exercício ainda.</p></div>`}
+        <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}<span class="info">${icone('info')}</span></button>
+        <button class="so cresce" data-a="editarItem" data-i="${i}" aria-label="Editar ${esc(it.nome)}"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · ${fmt(u.carga)} kg` : ''}</small></button>
+        <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar carga' : 'Registrar'}">${icone('certo')}</button></div>`;
+    }).join('') || vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
     <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>
-    <button class="largo" data-a="descansar">${icone('relogio')} Descanso de 90 s</button>`;
+    ${t.itens.length ? `<button class="largo" data-a="descansar">${icone('relogio')} Descanso de 90 s</button>` : ''}`;
 }
 
-const topo = titulo => `<div class="linha topo"><h2>${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;
+const topo = (titulo, voltar = '') => `<div class="linha topo">${voltar ? `<button class="redondo" data-a="grupo" data-g="${voltar}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<h2 class="cresce">${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;
+
+let rolagem = 0, buscaAntes = '';
+const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function cartoes(grupo, busca) {
+  const t = dados.treinos.find(t => t.id === aberto), l = lista();
+  const itens = busca ? Object.entries(l).flatMap(([g, v]) => v.filter(n => semAcento(n).includes(semAcento(busca))).map(n => [n, g])) : l[grupo].map(n => [n, grupo]);
+  return itens.map(([n, g]) => {
+    const tem = t.itens.some(i => i.nome === n);
+    return `<div class="item ${tem ? 'marcado' : ''}">
+      <button class="so" data-a="como" data-n="${esc(n)}" data-g="${grupo}" aria-label="Como fazer ${esc(n)}">${foto(n, 'capa')}<span class="info">${icone('info')}</span></button>
+      <b>${esc(n)}</b>
+      <button class="mini" aria-pressed="${tem}" data-a="alternar" data-g="${g}" data-n="${esc(n)}">${tem ? icone('certo') + ' No treino' : icone('mais') + ' Adicionar'}</button></div>`;
+  }).join('') || '<p class="fraco">Nada encontrado. Você pode criar o exercício abaixo.</p>';
+}
 
 function escolher(grupo) {
-  const t = dados.treinos.find(t => t.id === aberto), l = lista();
-  abrir(`${topo('Exercícios')}
-    <div class="chips">${Object.keys(l).map(g => `<button class="mini ${g === grupo ? 'marcado' : ''}" data-a="grupo" data-g="${g}">${g}</button>`).join('')}</div>
-    <div class="catalogo">${l[grupo].map(n => { const tem = t.itens.some(i => i.nome === n);
-      return `<div class="item ${tem ? 'marcado' : ''}">
-        <button class="so" data-a="como" data-n="${esc(n)}" data-g="${grupo}" aria-label="Ver como fazer ${esc(n)}">${foto(n, 'capa')}</button>
-        <b>${esc(n)}</b>
-        <button class="ajuda" data-a="como" data-n="${esc(n)}" data-g="${grupo}">Como fazer</button>
-        <button class="mini ${tem ? 'principal' : ''}" data-a="alternar" data-g="${grupo}" data-n="${esc(n)}">${tem ? icone('certo') + ' No treino' : icone('mais') + ' Adicionar'}</button></div>`; }).join('')}</div>
-    <label>Não achou? Adicione o seu em ${grupo}</label>
-    <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div>`, false);
-  const aceso = $('.chips .marcado', janela);
+  const t = dados.treinos.find(t => t.id === aberto);
+  abrir(`<div class="fixo">${topo('Exercícios')}
+    <input id="busca" type="search" placeholder="Buscar exercício" aria-label="Buscar exercício" data-g="${grupo}" autocomplete="off">
+    <div class="chips">${Object.keys(EXERCICIOS).map(g => `<button class="mini" aria-pressed="${g === grupo}" data-a="grupo" data-g="${g}">${g}</button>`).join('')}</div></div>
+    <div class="catalogo">${cartoes(grupo, '')}</div>
+    <label for="meu">Não achou? Crie um em ${grupo}</label>
+    <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div>
+    <div class="rodape"><button class="principal largo" data-a="fechar">Concluir (${t.itens.length})</button></div>`);
+  janela.classList.add('alta');
+  const aceso = $('.chips [aria-pressed=true]', janela);
   aceso.parentNode.scrollLeft = aceso.offsetLeft - 60;
 }
+document.addEventListener('input', e => {
+  if (e.target.id === 'busca') $('.catalogo', janela).innerHTML = cartoes(e.target.dataset.g, e.target.value.trim());
+});
+janela.addEventListener('close', () => janela.classList.remove('alta'));
 
 const ANGULOS = { frente: 'Frente', costas: 'Costas', direito: 'Lado direito', esquerdo: 'Lado esquerdo' };
 let anguloVer = 'frente', diaFotos = null;
@@ -133,18 +180,22 @@ async function telaFotos() {
   const doAngulo = f.filter(x => x.angulo === anguloVer), a = doAngulo[0], z = doAngulo.at(-1);
   const datas = [...new Set(f.filter(x => ANGULOS[x.angulo]).map(x => x.data))].reverse().filter(d => d !== dia);
   const soltas = f.filter(x => !ANGULOS[x.angulo]);
-  return `<header><small>PROGRESSO · VERSÃO 11</small><h1>Minhas fotos</h1></header>
-    <div class="cartao"><label for="diaFotos">Data das fotos</label>${campoData(dia, `id="diaFotos" max="${hoje()}"`)}
-      <label for="pesoDia">Peso neste dia (kg)</label>
-      <div class="linha"><input id="pesoDia" inputmode="decimal" placeholder="Ex.: 62,5" value="${String(pesoDe(dia) ?? '').replace('.', ',')}"><button data-a="pesarDia" data-dia="${dia}">Anotar</button></div>
-      ${quadro(f, dia)}
-      <small>Use a mesma luz, distância e posição para comparar melhor. As fotos ficam só neste celular.</small></div>
-    ${f.some(x => ANGULOS[x.angulo]) ? `<h2>Antes e depois</h2>
-      <div class="chips">${Object.entries(ANGULOS).map(([k, nome]) => `<button class="mini ${k === anguloVer ? 'marcado' : ''}" data-a="angulo" data-k="${k}">${nome}</button>`).join('')}</div>
+  const comparar = f.some(x => ANGULOS[x.angulo]) ? `<h2>Antes e depois</h2>
+      <div class="segmentos">${Object.entries(ANGULOS).map(([k, nome]) => `<button aria-pressed="${k === anguloVer}" data-a="angulo" data-k="${k}">${nome.replace('Lado ', '')}</button>`).join('')}</div>
       ${doAngulo.length > 1 ? `<div class="compara">
-        <div><div class="moldura"><img id="img0" src="${a.img}" alt="antes">${selo(a.data, 'selo0')}</div><select data-c="0">${opcoes(doAngulo, a.id)}</select></div>
-        <div><div class="moldura"><img id="img1" src="${z.img}" alt="depois">${selo(z.data, 'selo1')}</div><select data-c="1">${opcoes(doAngulo, z.id)}</select></div></div>`
-        : '<p class="fraco">Precisa de duas fotos deste ângulo, em dias diferentes ou não, para comparar.</p>'}` : ''}
+        <div><div class="moldura"><img id="img0" src="${a.img}" alt="antes">${selo(a.data, 'selo0')}</div><select data-c="0" aria-label="Data de antes">${opcoes(doAngulo, a.id)}</select></div>
+        <div><div class="moldura"><img id="img1" src="${z.img}" alt="depois">${selo(z.data, 'selo1')}</div><select data-c="1" aria-label="Data de depois">${opcoes(doAngulo, z.id)}</select></div></div>`
+        : '<p class="fraco">Falta mais uma foto deste ângulo para comparar.</p>'}` : '';
+  const temPar = Object.keys(ANGULOS).some(k => f.filter(x => x.angulo === k).length > 1);
+  const doDia = Object.keys(ANGULOS).filter(k => f.some(x => x.data === dia && x.angulo === k)).length;
+  return `<header><small>PROGRESSO</small><h1>Minhas fotos</h1></header>
+    ${temPar ? comparar : ''}
+    <div class="linha titulo"><h2>${diaFotos ? 'Fotos do dia' : 'Fotos de hoje'}</h2><small>${doDia} de 4</small></div>
+    <div class="duas"><div><label for="diaFotos">Data</label>${campoData(dia, `id="diaFotos" max="${hoje()}"`)}</div>
+      <div><label for="pesoDia">Peso (kg)</label><div class="linha"><input id="pesoDia" inputmode="decimal" placeholder="62,5" value="${fmt(pesoDe(dia))}"><button data-a="pesarDia" data-dia="${dia}" aria-label="Salvar peso">${icone('certo')}</button></div></div></div>
+    ${quadro(f, dia)}
+    <p class="fraco">Mesma luz, distância e posição ajudam a comparar. As fotos ficam só neste celular.</p>
+    ${temPar ? '' : comparar}
     ${datas.map(d => `<h2>${comPeso(d)}</h2>${quadro(f, d)}`).join('')}
     ${soltas.length ? `<h2>Sem ângulo</h2><p class="fraco">Toque na foto para escolher o ângulo.</p>
       <div class="grade">${soltas.map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${selo(x.data)}${br(x.data)}</button>`).join('')}</div>` : ''}`;
@@ -152,28 +203,37 @@ async function telaFotos() {
 const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${br(x.data)}</option>`).join('');
 
 function grafico(p) {
-  if (p.length < 2) return '';
-  const v = p.map(x => x.kg), min = Math.min(...v) - 1, max = Math.max(...v) + 1;
-  const pts = p.map((x, i) => `${10 + i * 300 / (p.length - 1)},${110 - (x.kg - min) / (max - min) * 100}`).join(' ');
-  return `<svg viewBox="0 0 320 120" role="img" aria-label="Gráfico de peso"><polyline points="${pts}" fill="none" stroke="#b6f23c" stroke-width="3" stroke-linejoin="round"/></svg>`;
+  if (p.length < 2) return '<p class="fraco">Anote o peso em mais um dia para ver o gráfico.</p>';
+  const u = p.slice(-20), v = u.map(x => x.kg), min = Math.min(...v), max = Math.max(...v);
+  const dia = s => Date.parse(s), t0 = dia(u[0].data), t1 = dia(u.at(-1).data);
+  const xy = u.map(x => [12 + (dia(x.data) - t0) / (t1 - t0 || 1) * 296, max === min ? 60 : 94 - (x.kg - min) / (max - min) * 72]);
+  const pts = xy.map(c => c.map(n => n.toFixed(1)).join(',')).join(' ');
+  return `<svg class="grafico" viewBox="0 0 320 124" role="img" aria-label="Peso de ${fmt(u[0].kg)} a ${fmt(u.at(-1).kg)} kg">
+    <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f24e" stop-opacity=".28"/><stop offset="1" stop-color="#c6f24e" stop-opacity="0"/></linearGradient></defs>
+    <path d="M12 22H308M12 94H308" class="grade-g"/><polygon points="12,104 ${pts} 308,104" fill="url(#area)"/>
+    <polyline points="${pts}" fill="none" stroke="#c6f24e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#c6f24e"/>`).join('')}
+    <text x="12" y="14">${min === max ? '' : `máx ${fmt(max)} kg`}</text><text x="12" y="106">${min === max ? '' : `mín ${fmt(min)} kg`}</text>
+    <text x="12" y="119">${br(u[0].data).slice(0, 5)}</text><text x="308" y="119" text-anchor="end">${br(u.at(-1).data).slice(0, 5)}</text></svg>`;
 }
 
 function telaObjetivos() {
-  const p = dados.pesos, atual = p.at(-1);
+  const p = dados.pesos, atual = p.at(-1), dif = p.length > 1 ? Math.round((atual.kg - p[0].kg) * 10) / 10 : 0;
   return `<header><small>METAS</small><h1>Objetivos</h1></header>
+    <div class="cartao">${atual ? `<div class="linha"><div><span class="num">${fmt(atual.kg)}</span> <small>kg em ${br(atual.data)}</small></div>
+        ${p.length > 1 ? `<span class="tag">${dif > 0 ? '+' : ''}${fmt(dif)} kg</span>` : ''}</div>` : '<b>Meu peso</b>'}${grafico(p)}
+      <div class="linha"><input id="peso" inputmode="decimal" placeholder="Peso de hoje (kg)" aria-label="Peso de hoje em kg"><button data-a="pesar">Anotar</button></div></div>
+    <h2>Minhas metas</h2>
     ${dados.metas.map(m => {
       const pct = m.alvo === m.inicio ? 100 : Math.max(0, Math.min(100, (m.atual - m.inicio) / (m.alvo - m.inicio) * 100));
-      return `<div class="cartao"><div class="linha"><div class="cresce"><b>${esc(m.nome)}</b><br><small>${m.atual} de ${m.alvo} ${esc(m.un)} · começou com ${m.inicio}</small></div>
-        <button class="mini" data-a="meta" data-id="${m.id}">Atualizar</button></div><div class="barra"><i style="width:${pct}%"></i></div></div>`;
-    }).join('') || '<p class="fraco">Ex.: peso, braço, supino.</p>'}
-    <button class="principal largo" data-a="meta">+ Novo objetivo</button>
-    <h2>Meu peso</h2>
-    <div class="cartao">${atual ? `<b>${atual.kg} kg</b> <small>em ${br(atual.data)}</small>` : '<small>Nenhum peso anotado.</small>'}${grafico(p)}
-      <div class="linha"><input id="peso" inputmode="decimal" placeholder="Peso de hoje (kg)"><button data-a="pesar">Anotar</button></div></div>
-    <h2>Backup</h2>
-    <p class="fraco">Salve de vez em quando: se apagar o app ou trocar de celular, é o que recupera seus dados.</p>
-    <button class="largo" data-a="exportar">Exportar backup</button>
-    <label class="botao largo">Restaurar backup<input id="restaurar" type="file" accept=".json,application/json" hidden></label>`;
+      return `<button class="cartao meta" data-a="meta" data-id="${m.id}"><span class="linha"><b>${esc(m.nome)}</b><span class="tag">${Math.round(pct)}%</span></span>
+        <small>${fmt(m.atual)} de ${fmt(m.alvo)} ${esc(m.un)} · começou com ${fmt(m.inicio)}</small><span class="barra"><i style="width:${pct}%"></i></span></button>`;
+    }).join('') || vazioCom('alvo', 'Nenhuma meta', 'Ex.: peso, braço ou carga no supino.')}
+    <button class="largo" data-a="meta">${icone('mais')} Novo objetivo</button>
+    <h2>Seus dados</h2>
+    <div class="lista"><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>Guarde em Arquivos. Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
+      <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
+    <p class="versao">Gymaster · versão 12</p>`;
 }
 
 async function desenhar() {
@@ -183,66 +243,102 @@ async function desenhar() {
 
 let relogio;
 function descansar() {
-  const fim = Date.now() + 90000, el = $('#descanso');
+  let fim = Date.now() + 90000, total = 90000;
+  const el = $('#descanso');
   clearInterval(relogio); el.hidden = false;
+  el.innerHTML = '<div class="linha"><span></span><div><button class="mini" data-d="mais">+15 s</button> <button class="mini" data-d="pular">Pular</button></div></div><div class="barra"><i></i></div>';
+  const texto = $('span', el), barra = $('i', el);
   const passo = () => {
-    const s = Math.ceil((fim - Date.now()) / 1000);
-    el.textContent = s > 0 ? `Descanso: ${s} s (toque para fechar)` : 'Bora! Próxima série';
-    if (s <= 0) clearInterval(relogio);
+    const resta = Math.max(0, fim - Date.now());
+    texto.textContent = resta ? `Descanso ${Math.floor(resta / 60000)}:${String(Math.ceil(resta / 1000) % 60).padStart(2, '0')}` : 'Bora! Próxima série';
+    barra.style.width = `${resta / total * 100}%`;
+    if (!resta) clearInterval(relogio);
   };
-  passo(); relogio = setInterval(passo, 500);
-  el.onclick = () => { clearInterval(relogio); el.hidden = true; };
+  passo(); relogio = setInterval(passo, 250);
+  el.onclick = e => {
+    const b = e.target.closest('[data-d]');
+    if (b?.dataset.d === 'mais' && fim > Date.now()) { fim += 15000; total += 15000; passo(); }
+    else if (b?.dataset.d === 'pular' || fim <= Date.now()) { clearInterval(relogio); el.hidden = true; }
+  };
 }
 
+const treinoAberto = () => dados.treinos.find(t => t.id === aberto);
 const acoes = {
   fechar: () => janela.close(),
   voltar: () => { aberto = null; },
   abrirTreino: d => { aberto = d.id; scrollTo(0, 0); },
-  novoTreino: () => {
-    const nome = prompt('Nome do treino:', `Treino ${String.fromCharCode(65 + dados.treinos.length % 26)}`)?.trim();
-    if (nome) { aberto = novoId(); dados.treinos.push({ id: aberto, nome, itens: [] }); }
+  novoTreino: async () => {
+    const nome = await perguntar('Novo treino', `Treino ${String.fromCharCode(65 + dados.treinos.length % 26)}`, ['Peito e tríceps', 'Costas e bíceps', 'Pernas', 'Ombros']);
+    if (nome) { aberto = novoId(); dados.treinos.push({ id: aberto, nome, itens: [] }); scrollTo(0, 0); }
   },
-  apagarTreino: () => { if (confirm('Apagar este treino?')) { dados.treinos = dados.treinos.filter(t => t.id !== aberto); aberto = null; } },
+  menuTreino: () => abrir(`${topo(treinoAberto().nome)}<button class="largo" data-a="renomearTreino">Renomear</button><button class="perigo largo" data-a="apagarTreino">${icone('lixo')} Apagar treino</button>`),
+  renomearTreino: async () => {
+    janela.close();
+    const nome = await perguntar('Renomear treino', treinoAberto().nome);
+    if (nome) treinoAberto().nome = nome;
+  },
+  apagarTreino: async () => {
+    janela.close();
+    if (await confirmar(`Apagar "${treinoAberto().nome}"?`, 'O histórico de cargas continua guardado.', 'Apagar treino')) { dados.treinos = dados.treinos.filter(t => t.id !== aberto); aberto = null; }
+  },
   como: d => {
     const p = PASTAS[d.n];
-    abrir(`${topo(d.n)}
+    if (d.g) { rolagem = janela.scrollTop; buscaAntes = $('#busca', janela)?.value || ''; }
+    abrir(`<div class="fixo">${topo(d.n, d.g)}</div>
       ${p ? `<div class="demo"><img src="${BASE}${p}/0.jpg" alt="Posição inicial" crossorigin="anonymous"><img src="${BASE}${p}/1.jpg" alt="Posição final" crossorigin="anonymous"></div>
-        <p class="fraco">As fotos alternam entre o começo e o fim do movimento.</p>` : `<div class="vazio">${icone('halter')}<p>Sem foto para este exercício.</p></div>`}
-      <small>${esc(grupoDe(d.n))}</small>
+        ` : ''}
+      <span class="tag">${esc(grupoDe(d.n))}</span>
       <div class="passos">${mapaMuscular(d.n)}</div>
       ${INSTRUCOES[d.n] ? `<div class="passos">${['Posição inicial', 'Movimento', 'Evite'].map((titulo, i) => `<h3>${titulo}</h3><p>${INSTRUCOES[d.n][i]}</p>`).join('')}
-        <small>Solte o ar na parte de força e puxe o ar na volta. Comece com pouca carga, peça para um instrutor conferir sua execução e pare se sentir dor.</small></div>` : ''}
-      ${d.g ? `<button class="principal largo" data-a="grupo" data-g="${d.g}">Voltar aos exercícios</button>` : ''}`, false);
+        <p class="fraco">Solte o ar na parte de força e puxe o ar na volta. Comece com pouca carga, peça para um instrutor conferir sua execução e pare se sentir dor.</p></div>` : ''}`);
+    janela.classList.add('alta');
   },
-  escolher: () => escolher('Peito'),
-  grupo: d => escolher(d.g),
-  alternar: d => {
-    const t = dados.treinos.find(t => t.id === aberto), i = t.itens.findIndex(x => x.nome === d.n);
-    if (i >= 0) t.itens.splice(i, 1); else t.itens.push({ nome: d.n, series: '3', reps: d.g === 'Cardio' ? 'tempo livre' : '8–12' });
-    const y = janela.scrollTop, x = $('.chips', janela).scrollLeft; escolher(d.g); $('.chips', janela).scrollLeft = x; janela.scrollTop = y;
+  escolher: () => { rolagem = 0; escolher(grupoDe(treinoAberto().itens[0]?.nome) || 'Peito'); },
+  grupo: d => { const voltando = !$('.catalogo', janela); escolher(d.g);
+    if (voltando) {
+      $('#busca', janela).value = buscaAntes;
+      if (buscaAntes) $('.catalogo', janela).innerHTML = cartoes(d.g, buscaAntes.trim());
+      janela.scrollTop = rolagem;
+    } },
+  alternar: (d, b) => {
+    const t = treinoAberto(), i = t.itens.findIndex(x => x.nome === d.n), tem = i < 0;
+    if (tem) t.itens.push({ nome: d.n, series: '3', reps: d.g === 'Cardio' ? 'tempo livre' : '8–12' }); else t.itens.splice(i, 1);
+    // Atualiza só o cartão, sem perder a rolagem
+    b.setAttribute('aria-pressed', tem); b.innerHTML = tem ? `${icone('certo')} No treino` : `${icone('mais')} Adicionar`;
+    b.closest('.item').classList.toggle('marcado', tem);
+    $('.rodape button', janela).textContent = `Concluir (${t.itens.length})`;
   },
   criarMeu: d => {
     const nome = $('#meu').value.trim();
     if (!nome) return;
     if (!lista()[d.g].includes(nome)) dados.meus.push({ nome, grupo: d.g });
-    escolher(d.g);
+    if (!treinoAberto().itens.some(i => i.nome === nome)) treinoAberto().itens.push({ nome, series: '3', reps: '8–12' });
+    escolher(d.g); aviso('Exercício criado e adicionado ao treino');
   },
   editarItem: d => {
-    const it = dados.treinos.find(t => t.id === aberto).itens[d.i];
-    abrir(`<h2>${esc(it.nome)}</h2><label>Séries</label><input id="series" value="${esc(it.series)}">
-      <label>Repetições</label><input id="reps" value="${esc(it.reps)}">
+    const it = treinoAberto().itens[d.i];
+    abrir(`${topo(it.nome)}<div class="duas"><div><label for="series">Séries</label><input id="series" inputmode="numeric" value="${esc(it.series)}"></div>
+      <div><label for="reps">Repetições</label><input id="reps" value="${esc(it.reps)}"></div></div>
       <button class="principal largo" data-a="salvarItem" data-i="${d.i}">Salvar</button>
-      <button class="largo" data-a="tirarItem" data-i="${d.i}">Tirar do treino</button>`);
+      <button class="largo" data-a="como" data-n="${esc(it.nome)}">${icone('info')} Como fazer</button>
+      <button class="perigo largo" data-a="tirarItem" data-i="${d.i}">Tirar do treino</button>`);
   },
-  salvarItem: d => { Object.assign(dados.treinos.find(t => t.id === aberto).itens[d.i], { series: $('#series').value, reps: $('#reps').value }); janela.close(); },
-  tirarItem: d => { dados.treinos.find(t => t.id === aberto).itens.splice(d.i, 1); janela.close(); },
+  salvarItem: d => { Object.assign(treinoAberto().itens[d.i], { series: $('#series').value, reps: $('#reps').value }); janela.close(); },
+  tirarItem: async d => {
+    janela.close();
+    if (await confirmar('Tirar do treino?', treinoAberto().itens[d.i].nome, 'Tirar')) treinoAberto().itens.splice(d.i, 1);
+  },
   registrar: d => {
-    const nome = dados.treinos.find(t => t.id === aberto).itens[d.i].nome, u = ultimo(nome);
-    abrir(`<h2>${esc(nome)}</h2><label>Carga usada hoje (kg, pode deixar vazio)</label>
-      <input id="carga" inputmode="decimal" value="${u?.carga ?? ''}">
+    const nome = treinoAberto().itens[d.i].nome, u = ultimo(nome);
+    const hist = dados.registros.filter(r => r.nome === nome).slice(-6).reverse();
+    abrir(`${topo(nome)}<label for="carga" class="centro">Carga de hoje em kg (pode ficar vazio)</label>
+      <div class="passo"><button data-a="somar" data-v="-2.5" aria-label="Menos 2,5 kg">${icone('menos')}</button>
+        <input id="carga" inputmode="decimal" value="${fmt(u?.carga)}" placeholder="0">
+        <button data-a="somar" data-v="2.5" aria-label="Mais 2,5 kg">${icone('mais')}</button></div>
       <button class="principal largo" data-a="salvarCarga" data-n="${esc(nome)}">Marcar como feito</button>
-      ${dados.registros.filter(r => r.nome === nome).slice(-8).reverse().map(r => `<small>${br(r.data)}: ${r.carga ?? '–'} kg</small><br>`).join('')}`);
+      ${hist.length ? `<div class="historico">${hist.map(r => `<div class="linha"><small>${br(r.data)}</small><b>${r.carga == null ? '–' : fmt(r.carga) + ' kg'}</b></div>`).join('')}</div>` : ''}`);
   },
+  somar: d => { $('#carga').value = fmt(Math.round(Math.max(0, (num($('#carga').value) ?? 0) + Number(d.v)) * 100) / 100); },
   salvarCarga: d => {
     dados.registros = dados.registros.filter(r => !(r.nome === d.n && r.data === hoje()));
     dados.registros.push({ nome: d.n, data: hoje(), carga: num($('#carga').value) });
@@ -251,39 +347,42 @@ const acoes = {
   descansar,
   verFoto: async d => {
     const x = await fotos('readonly', s => s.get(d.id));
-    abrir(`<div class="moldura"><img src="${x.img}" alt="foto">${selo(x.data)}</div><label>Data</label>${campoData(x.data, `id="dataFoto" data-id="${x.id}"`)}
+    abrir(`${topo('Foto')}<div class="moldura"><img src="${x.img}" alt="foto">${selo(x.data)}</div><label>Data</label>${campoData(x.data, `id="dataFoto" data-id="${x.id}"`)}
       <label>Ângulo</label><select id="anguloFoto" data-id="${x.id}"><option value="">Sem ângulo</option>${Object.entries(ANGULOS).map(([k, nome]) => `<option value="${k}" ${x.angulo === k ? 'selected' : ''}>${nome}</option>`).join('')}</select>
-      <button class="largo" data-a="apagarFoto" data-id="${x.id}">Apagar foto</button>`);
+      <button class="perigo largo" data-a="apagarFoto" data-id="${x.id}">${icone('lixo')} Apagar foto</button>`);
   },
-  apagarFoto: async d => { if (confirm('Apagar esta foto?')) { await fotos('readwrite', s => s.delete(d.id)); janela.close(); } },
+  apagarFoto: async d => { if (await confirmar('Apagar esta foto?', 'Não dá para desfazer.', 'Apagar foto')) { await fotos('readwrite', s => s.delete(d.id)); janela.close(); } },
   camera: d => abrirCamera(d.k, d.dia),
   angulo: d => { anguloVer = d.k; },
   meta: d => {
     const m = dados.metas.find(m => m.id === d.id) || { nome: '', un: 'kg', inicio: '', atual: '', alvo: '' };
-    abrir(`<h2>Objetivo</h2><label>Nome</label><input id="mNome" value="${esc(m.nome)}" placeholder="Ex.: Braço">
-      <div class="tres"><div><label>Começo</label><input id="mInicio" inputmode="decimal" value="${m.inicio}"></div>
-      <div><label>Hoje</label><input id="mAtual" inputmode="decimal" value="${m.atual}"></div>
-      <div><label>Meta</label><input id="mAlvo" inputmode="decimal" value="${m.alvo}"></div></div>
+    abrir(`${topo(d.id ? 'Editar objetivo' : 'Novo objetivo')}<label>Nome</label><input id="mNome" value="${esc(m.nome)}" placeholder="Ex.: Braço">
+      <div class="tres"><div><label>Começo</label><input id="mInicio" inputmode="decimal" value="${fmt(m.inicio)}"></div>
+      <div><label>Hoje</label><input id="mAtual" inputmode="decimal" value="${fmt(m.atual)}"></div>
+      <div><label>Meta</label><input id="mAlvo" inputmode="decimal" value="${fmt(m.alvo)}"></div></div>
       <label>Unidade</label><input id="mUn" value="${esc(m.un)}">
       <button class="principal largo" data-a="salvarMeta" data-id="${d.id || ''}">Salvar</button>
-      ${d.id ? `<button class="largo" data-a="apagarMeta" data-id="${d.id}">Apagar</button>` : ''}`);
+      ${d.id ? `<button class="perigo largo" data-a="apagarMeta" data-id="${d.id}">Apagar objetivo</button>` : ''}`);
   },
   salvarMeta: d => {
     const inicio = num($('#mInicio').value), alvo = num($('#mAlvo').value), atual = num($('#mAtual').value) ?? inicio, nome = $('#mNome').value.trim();
-    if (!nome || inicio === null || alvo === null) return alert('Preencha o nome, o começo e a meta.');
+    if (!nome || inicio === null || alvo === null) return aviso('Preencha o nome, o começo e a meta.');
     const m = { id: d.id || novoId(), nome, inicio, atual, alvo, un: $('#mUn').value };
     const i = dados.metas.findIndex(x => x.id === d.id);
     if (i >= 0) dados.metas[i] = m; else dados.metas.push(m);
     janela.close();
   },
-  apagarMeta: d => { dados.metas = dados.metas.filter(m => m.id !== d.id); janela.close(); },
+  apagarMeta: async d => {
+    janela.close();
+    if (await confirmar('Apagar objetivo?', 'Não dá para desfazer.', 'Apagar')) dados.metas = dados.metas.filter(m => m.id !== d.id);
+  },
   pesarDia: d => anotarPeso(d.dia, $('#pesoDia').value),
   pesar: () => {
     anotarPeso(hoje(), $('#peso').value);
   },
   exportar: async () => {
     const arq = new File([JSON.stringify({ dados, fotos: await todasFotos() })], `gymaster-backup-${hoje()}.json`, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [arq] })) return navigator.share({ files: [arq] }).catch(() => {});
+    if (navigator.canShare?.({ files: [arq] })) return navigator.share({ files: [arq] }).catch(e => { if (e.name !== 'AbortError') aviso('Backup NÃO foi salvo: ' + e.message); });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(arq), download: arq.name });
     a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
@@ -293,10 +392,14 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
   if (b.dataset.aba) { aba = b.dataset.aba; aberto = null; scrollTo(0, 0); }
-  else if (acoes[b.dataset.a]) await acoes[b.dataset.a](b.dataset);
+  else if (acoes[b.dataset.a]) await acoes[b.dataset.a](b.dataset, b);
   else return;
-  salvar(); desenhar();
+  salvar();
+  // Passos dentro de uma janela aberta não precisam redesenhar a tela de trás
+  if (!['alternar', 'somar', 'como', 'grupo'].includes(b.dataset.a)) desenhar();
 });
+// Ao fechar a janela, a tela de trás reflete o que mudou
+janela.addEventListener('close', () => desenhar());
 
 async function reduzir(arquivo) {
   const url = URL.createObjectURL(arquivo), img = new Image();
@@ -332,14 +435,13 @@ document.addEventListener('change', async e => {
       const x = await fotos('readonly', s => s.get(el.dataset.id));
       await fotos('readwrite', s => s.put({ ...x, angulo: el.value }));
     } else if (el.id === 'restaurar' && el.files[0]) {
-      const b = JSON.parse(await el.files[0].text());
-      if (!b.dados || !Array.isArray(b.fotos)) throw new Error('arquivo não é um backup do Gymaster');
-      if (!confirm('Substituir os dados atuais pelos do backup?')) return;
-      await fotos('readwrite', s => { const r = s.clear(); b.fotos.filter(f => f.img?.startsWith('data:image/jpeg;base64,') && !/["<>]/.test(f.img + f.id + f.data)).forEach(f => s.put(f)); return r; });
+      const b = lerBackup(await el.files[0].text());
+      if (!await confirmar('Substituir tudo pelo backup?', `Ele tem ${b.fotos.length} foto(s) e ${b.dados.treinos.length} treino(s). O que está no app agora será apagado.${b.ignoradas ? ` ${b.ignoradas} foto(s) com defeito não serão restauradas.` : ''}`, 'Substituir')) { el.value = ''; return; }
+      await fotos('readwrite', s => { const r = s.clear(); b.fotos.forEach(f => s.put(f)); return r; });
       dados = { ...vazio(), ...b.dados }; salvar();
     } else return;
     desenhar();
-  } catch (erro) { alert('Não deu certo: ' + erro.message); }
+  } catch (erro) { aviso('Não deu certo: ' + erro.message); }
 });
 
 document.querySelectorAll('nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icone(b.dataset.i)));

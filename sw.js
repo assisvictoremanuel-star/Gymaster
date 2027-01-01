@@ -1,8 +1,10 @@
 // Busca na rede primeiro (pega atualizações) e usa a cópia salva sem internet
-const CACHE = 'gymaster-11';
-const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'exercicios.js', 'app.js', 'musculos.js', 'instrucoes.js', 'camera.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png'];
+const CACHE = 'gymaster-12';
+const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'exercicios.js', 'app.js', 'seguranca.js', 'musculos.js', 'instrucoes.js', 'camera.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil(caches.keys()
+  .then(k => Promise.all(k.filter(x => /^gymaster-\d+$/.test(x) && x !== CACHE).map(x => caches.delete(x))))
+  .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   // Fotos dos exercícios: depois de vistas uma vez, ficam guardadas para usar sem internet
   if (e.request.url.startsWith('https://raw.githubusercontent.com/yuhonas/free-exercise-db/')) {
@@ -13,8 +15,10 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then(r => {
+  const ac = new AbortController(), prazo = setTimeout(() => ac.abort(), 4000);
+  e.respondWith(fetch(e.request, { cache: 'no-cache', signal: ac.signal }).then(r => {
+    clearTimeout(prazo);
     if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
     return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+  }).catch(() => caches.open(CACHE).then(c => c.match(e.request, { ignoreSearch: true }))));
 });
