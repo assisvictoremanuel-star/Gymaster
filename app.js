@@ -22,7 +22,15 @@ const ICONES = {
 const icone = n => desenho(ICONES[n]);
 
 // Fotos dos exercícios: carregadas do free-exercise-db, não ficam neste repositório
-const BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/a304abf2afcf2d2e89db658431f2a1ae52b5ebf1/exercises/';
+// jsDelivr primeiro: o GitHub recusa (erro 429) quem pede muitas imagens em pouco tempo
+const VERSAO_FOTOS = 'a304abf2afcf2d2e89db658431f2a1ae52b5ebf1';
+const BASE = `https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@${VERSAO_FOTOS}/exercises/`;
+const RESERVA = `https://raw.githubusercontent.com/yuhonas/free-exercise-db/${VERSAO_FOTOS}/exercises/`;
+// Se uma fonte falhar, tenta a outra uma vez
+document.addEventListener('error', e => {
+  const i = e.target;
+  if (i.tagName === 'IMG' && i.src.startsWith(BASE)) i.src = RESERVA + i.src.slice(BASE.length);
+}, true);
 const PASTAS = Object.fromEntries(Object.values(EXERCICIOS).flat());
 const foto = (nome, classe = 'mini-foto') => PASTAS[nome]
   ? `<img class="${classe}" src="${BASE}${PASTAS[nome]}/${nome === 'Prancha' ? 1 : 0}.jpg" alt="" loading="lazy" crossorigin="anonymous">`
@@ -311,7 +319,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 16</p>`;
+    <p class="versao">Gymaster · versão 17</p>`;
 }
 
 async function desenhar() {
