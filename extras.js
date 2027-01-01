@@ -84,13 +84,28 @@ function encerrarTreino() {
   dados.sessoes.forEach(s => { if (s.ativo) { s.ativo = false; s.fim = Date.now(); } });
 }
 function cartaoCronometro(t) {
+  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar" data-a="iniciarTreino">${icone('relogio')} Iniciar treino</button>` : '';
+}
+// Faixa com o tempo do treino, presa no topo
+function barraTreino() {
   const s = emAndamento();
-  if (s?.treino !== t.id) return t.itens.length ? `<button class="principal largo iniciar" data-a="iniciarTreino">${icone('relogio')} Iniciar treino</button>` : '';
+  if (!s) return '';
   const passou = Date.now() - s.inicio;
-  return `<div class="cartao cronometro"><div class="linha"><div><small>Treino em andamento</small><b id="cronometro">${relogioTexto(passou)}</b>${s.meta ? `<small>de ${s.meta} minutos</small>` : ''}</div>
+  return `<div class="cronometro"><div class="linha"><div><small>Treino${s.meta ? ` de ${s.meta} min` : ''}</small><b id="cronometro" data-crono>${relogioTexto(passou)}</b></div>
     <button class="mini" data-a="finalizarTreino">Finalizar</button></div>
     ${s.meta ? `<div class="barra"><i id="cronometro-barra" style="width:${Math.min(100, passou / (s.meta * 6e4) * 100)}%"></i></div>` : ''}</div>`;
 }
+// Dentro das janelas: tempo do treino e descanso ficam presos no topo
+const faixa = Object.assign(document.createElement('div'), { className: 'faixa' });
+function ajustarFaixa() {
+  if (!janela.open) { faixa.remove(); document.querySelector('nav').before(descansoEl); return; }
+  const s = emAndamento();
+  faixa.innerHTML = s ? `<p>Treino <b data-crono>${relogioTexto(Date.now() - s.inicio)}</b></p>` : '';
+  faixa.append(descansoEl);
+  const fixo = janela.querySelector('.fixo');
+  if (fixo) fixo.append(faixa); else janela.querySelector('.alca').after(faixa);
+}
+janela.addEventListener('close', ajustarFaixa);
 let ultimoPasso = 0;
 setInterval(() => {
   const s = emAndamento(), el = $('#cronometro');
@@ -99,8 +114,8 @@ setInterval(() => {
   // Avisa só no instante em que o tempo escolhido é atingido
   if (alvo && ultimoPasso && ultimoPasso < alvo && passou >= alvo) { bipar(0); aviso(`Você completou ${s.meta} minutos de treino`); }
   ultimoPasso = passou;
-  if (el && s.treino === aberto) {
-    el.textContent = relogioTexto(passou);
+  document.querySelectorAll('[data-crono]').forEach(c => { c.textContent = relogioTexto(passou); });
+  if (el) {
     const barra = $('#cronometro-barra');
     if (barra) barra.style.width = `${Math.min(100, passou / alvo * 100)}%`;
   }
@@ -282,7 +297,10 @@ Object.assign(acoes, {
     ultimoPasso = 1;
     janela.close();
   },
-  finalizarTreino: () => { encerrarTreino(); mostrarResumo(); },
+  finalizarTreino: () => {
+    aba = 'treino'; aberto = emAndamento().treino;
+    encerrarTreino(); mostrarResumo();
+  },
   cartaoTreino: () => {
     const t = treinoAberto(), r = resumoDe(t);
     compartilharCartao(t.nome, [[r.series, 'séries'], [milhar(r.volume) + ' kg', 'levantados'], [r.minutos ? r.minutos + ' min' : r.feitos, r.minutos ? 'de treino' : 'exercícios']],

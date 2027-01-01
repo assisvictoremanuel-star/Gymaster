@@ -176,5 +176,10 @@ input[type=range]{accent-color:var(--cor);padding:0;background:none;border:0}
 .chave::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--texto);transition:transform .2s}
 [aria-checked=true] .chave{background:var(--cor)}[aria-checked=true] .chave::after{transform:translateX(18px);background:var(--escuro)}
 .iniciar{margin:0 0 16px}
-.cronometro{box-shadow:inset 0 0 0 1px var(--cor);margin-bottom:16px}.cronometro b{display:block;font:800 40px/1.1 var(--num);color:var(--cor)}
 a.botao{text-decoration:none}
+.cronometro{position:sticky;top:calc(env(safe-area-inset-top) + 6px);z-index:4;background:var(--s1);border-radius:var(--r3);padding:8px 12px 10px;box-shadow:inset 0 0 0 1px var(--cor),0 8px 20px #000a;margin-bottom:16px}
+.cronometro b{display:block;font:800 28px/1.1 var(--num);color:var(--cor)}.cronometro .barra{margin-top:6px}
+.faixa{position:sticky;top:0;z-index:3;background:var(--s1)}
+.faixa p{font-size:13px;color:var(--t2);text-align:center;padding:6px 0}.faixa p b{font:800 18px var(--num);color:var(--cor)}
+.fixo .faixa{position:static}
+.faixa #descanso{position:static;margin:4px 0 8px}

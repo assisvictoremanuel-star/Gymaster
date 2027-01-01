@@ -58,6 +58,7 @@ let aba = 'treino', aberto = null;
 function abrir(html) {
   janela.innerHTML = `<div class="alca"></div>${html}`;
   if (!janela.open) janela.showModal();
+  ajustarFaixa();
   janela.scrollTop = 0; janela.focus();
 }
 const pergunta = $('#pergunta');
@@ -323,7 +324,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 21</p>`;
+    <p class="versao">Gymaster · versão 22</p>`;
 }
 
 async function desenhar() {
@@ -331,17 +332,19 @@ async function desenhar() {
   if ((await fotos('readonly', s => s.count())) > 0) localStorage.setItem('gymaster-tem-foto', '1'); else localStorage.removeItem('gymaster-tem-foto');
   const onde = aba + (aberto || '');
   if (tela.dataset.onde !== onde) { tela.dataset.onde = onde; tela.classList.remove('entra'); void tela.offsetWidth; tela.classList.add('entra'); }
-  tela.innerHTML = aba === 'treino' ? telaTreinos() : aba === 'fotos' ? await telaFotos() : telaObjetivos();
+  tela.innerHTML = barraTreino() + (aba === 'treino' ? telaTreinos() : aba === 'fotos' ? await telaFotos() : telaObjetivos());
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
   telaAcesa();
 }
 
 let relogio;
+// O descanso muda de lugar: dentro da janela aberta ou no rodapé da tela
+const descansoEl = $('#descanso');
 function descansar(segundos) {
   const ms = (typeof segundos === 'number' ? segundos : 90) * 1000;
   let fim = Date.now() + ms, total = ms;
   agendarSom(ms);
-  const el = $('#descanso');
+  const el = descansoEl;
   clearInterval(relogio); el.hidden = false;
   el.innerHTML = '<div class="linha"><span></span><div><button class="mini" data-d="mais">+15 s</button> <button class="mini" data-d="pular">Pular</button></div></div><div class="barra"><i></i></div>';
   const texto = $('span', el), barra = $('i', el);
@@ -480,14 +483,19 @@ const acoes = {
       const kg = num($('.s-kg', l).value), reps = num($('.s-reps', l).value);
       return { kg: kg != null && kg >= 0 ? kg : null, reps: reps != null && reps >= 0 ? Math.round(reps) : null };
     }).filter(s => s.kg != null || s.reps != null);
-    if (!series.length && $('#series-lista', janela)) return aviso('Anote pelo menos uma série');
+    const comSeries = !!$('#series-lista', janela), jaEraRecorde = recorde(nome);
+    if (!series.length && comSeries) return aviso('Anote pelo menos uma série');
     const cargas = series.map(s => s.kg).filter(k => k != null);
     dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
     dados.registros.push({ nome, data: hoje(), carga: cargas.length ? Math.max(...cargas) : null, series });
     sessao(aberto).fim = Date.now();
-    janela.close();
-    if (recorde(nome)) aviso('Recorde de carga em ' + nome);
-    if (treinoAberto().itens.every(completo)) { encerrarTreino(); mostrarResumo(); } else descansar(item.descanso || 90);
+    if (!jaEraRecorde && recorde(nome)) aviso('Recorde de carga em ' + nome);
+    if (treinoAberto().itens.every(completo)) { encerrarTreino(); mostrarResumo(); return; }
+    if (!comSeries) { janela.close(); return; }
+    const onde = janela.scrollTop;
+    acoes.registrar(d);
+    descansar(item.descanso || 90);
+    janela.scrollTop = onde;
   },
   descansar,
   verFoto: async d => {
