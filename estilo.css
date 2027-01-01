@@ -50,7 +50,7 @@ span.sem{display:grid;place-items:center;color:var(--fraco);background:var(--fun
 .compara{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .compara select{font-size:16px;padding:8px}
 .compara img{width:100%;border-radius:16px;display:block;margin-bottom:8px}
-dialog>img{width:100%;border-radius:16px;display:block}
+.moldura img{width:100%;border-radius:16px;display:block}
 .barra{height:8px;background:var(--linha);border-radius:4px;overflow:hidden;margin-top:10px}.barra i{display:block;height:100%;background:var(--cor);border-radius:4px}
 .cartao svg:not(.ic){width:100%;height:auto;margin:8px 0}
 nav{position:fixed;bottom:calc(env(safe-area-inset-bottom) + 10px);left:12px;right:12px;max-width:576px;margin:auto;display:flex;gap:4px;padding:6px;background:#1b1f27e6;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid var(--linha);border-radius:26px}
@@ -76,3 +76,5 @@ button.cheia{border-style:solid}button.cheia span{position:absolute;left:8px;bot
 .cam-opcoes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
 .disparo{width:72px;height:72px;border-radius:50%;background:#fff;border:5px solid #000;box-shadow:0 0 0 3px #fff;padding:0}.disparo:disabled{opacity:.35}
 [hidden]{display:none!important}
+.moldura,.grade button{position:relative}.moldura{margin-bottom:8px}.moldura img{margin:0}
+.selo{position:absolute;top:8px;left:8px;z-index:1;font-style:normal;font-size:11px;font-weight:700;line-height:1;background:#000b;color:#fff;border-radius:99px;padding:4px 8px;pointer-events:none}

@@ -111,6 +111,8 @@ let anguloVer = 'frente', diaFotos = null;
 
 const pesoDe = dia => dados.pesos.find(p => p.data === dia)?.kg;
 const comPeso = dia => br(dia) + (pesoDe(dia) ? ` · ${String(pesoDe(dia)).replace('.', ',')} kg` : '');
+// Etiqueta com o peso do dia, no canto da foto
+const selo = (dia, id = '') => `<i class="selo" ${id ? `id="${id}"` : ''} ${pesoDe(dia) ? '' : 'hidden'}>${pesoDe(dia) ? String(pesoDe(dia)).replace('.', ',') + ' kg' : ''}</i>`;
 function anotarPeso(dia, valor) {
   const kg = num(valor);
   if (kg === null || kg <= 0) return;
@@ -120,7 +122,7 @@ function anotarPeso(dia, valor) {
 // Os quatro espaços de um dia: com foto, abre; vazio, adiciona
 const quadro = (f, dia) => `<div class="angulos">${Object.entries(ANGULOS).map(([k, nome]) => {
   const x = f.findLast(x => x.data === dia && x.angulo === k);
-  return x ? `<button class="vaga cheia" data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="${nome}, ${br(dia)}"><span>${nome}</span></button>`
+  return x ? `<button class="vaga cheia" data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="${nome}, ${br(dia)}">${selo(dia)}<span>${nome}</span></button>`
     : `<button class="vaga" data-a="camera" data-k="${k}" data-dia="${dia}">${icone('camera')}<span>${nome}</span></button>`;
 }).join('')}</div>`;
 
@@ -138,14 +140,14 @@ async function telaFotos() {
     ${f.some(x => ANGULOS[x.angulo]) ? `<h2>Antes e depois</h2>
       <div class="chips">${Object.entries(ANGULOS).map(([k, nome]) => `<button class="mini ${k === anguloVer ? 'marcado' : ''}" data-a="angulo" data-k="${k}">${nome}</button>`).join('')}</div>
       ${doAngulo.length > 1 ? `<div class="compara">
-        <div><img id="img0" src="${a.img}" alt="antes"><select data-c="0">${opcoes(doAngulo, a.id)}</select></div>
-        <div><img id="img1" src="${z.img}" alt="depois"><select data-c="1">${opcoes(doAngulo, z.id)}</select></div></div>`
+        <div><div class="moldura"><img id="img0" src="${a.img}" alt="antes">${selo(a.data, 'selo0')}</div><select data-c="0">${opcoes(doAngulo, a.id)}</select></div>
+        <div><div class="moldura"><img id="img1" src="${z.img}" alt="depois">${selo(z.data, 'selo1')}</div><select data-c="1">${opcoes(doAngulo, z.id)}</select></div></div>`
         : '<p class="fraco">Precisa de duas fotos deste ângulo, em dias diferentes ou não, para comparar.</p>'}` : ''}
     ${datas.map(d => `<h2>${comPeso(d)}</h2>${quadro(f, d)}`).join('')}
     ${soltas.length ? `<h2>Sem ângulo</h2><p class="fraco">Toque na foto para escolher o ângulo.</p>
-      <div class="grade">${soltas.map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${br(x.data)}</button>`).join('')}</div>` : ''}`;
+      <div class="grade">${soltas.map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${selo(x.data)}${br(x.data)}</button>`).join('')}</div>` : ''}`;
 }
-const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${comPeso(x.data)}</option>`).join('');
+const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${br(x.data)}</option>`).join('');
 
 function grafico(p) {
   if (p.length < 2) return '';
@@ -244,7 +246,7 @@ const acoes = {
   descansar,
   verFoto: async d => {
     const x = await fotos('readonly', s => s.get(d.id));
-    abrir(`<img src="${x.img}" alt="foto"><label>Data</label><input type="date" id="dataFoto" data-id="${x.id}" value="${x.data}">
+    abrir(`<div class="moldura"><img src="${x.img}" alt="foto">${selo(x.data)}</div><label>Data</label><input type="date" id="dataFoto" data-id="${x.id}" value="${x.data}">
       <label>Ângulo</label><select id="anguloFoto" data-id="${x.id}"><option value="">Sem ângulo</option>${Object.entries(ANGULOS).map(([k, nome]) => `<option value="${k}" ${x.angulo === k ? 'selected' : ''}>${nome}</option>`).join('')}</select>
       <button class="largo" data-a="apagarFoto" data-id="${x.id}">Apagar foto</button>`);
   },
@@ -310,7 +312,9 @@ document.addEventListener('change', async e => {
       navigator.storage?.persist?.();
       fecharCamera();
     } else if (el.dataset.c) {
-      $('#img' + el.dataset.c).src = (await fotos('readonly', s => s.get(el.value))).img; return;
+      const x = await fotos('readonly', s => s.get(el.value));
+      $('#img' + el.dataset.c).src = x.img;
+      $('#selo' + el.dataset.c).outerHTML = selo(x.data, 'selo' + el.dataset.c); return;
     } else if (el.id === 'dataFoto' && el.value) {
       const x = await fotos('readonly', s => s.get(el.dataset.id));
       await fotos('readwrite', s => s.put({ ...x, data: el.value }));
