@@ -112,8 +112,8 @@ let anguloVer = 'frente', diaFotos = null;
 // Os quatro espaços de um dia: com foto, abre; vazio, adiciona
 const quadro = (f, dia) => `<div class="angulos">${Object.entries(ANGULOS).map(([k, nome]) => {
   const x = f.findLast(x => x.data === dia && x.angulo === k);
-  return x ? `<button class="vaga" data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="${nome}, ${br(dia)}"><span>${nome}</span></button>`
-    : `<label class="vaga">${icone('camera')}<span>${nome}</span><input type="file" accept="image/*" data-ang="${k}" data-dia="${dia}" hidden></label>`;
+  return x ? `<button class="vaga cheia" data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="${nome}, ${br(dia)}"><span>${nome}</span></button>`
+    : `<button class="vaga" data-a="camera" data-k="${k}" data-dia="${dia}">${icone('camera')}<span>${nome}</span></button>`;
 }).join('')}</div>`;
 
 async function telaFotos() {
@@ -239,6 +239,7 @@ const acoes = {
       <button class="largo" data-a="apagarFoto" data-id="${x.id}">Apagar foto</button>`);
   },
   apagarFoto: async d => { if (confirm('Apagar esta foto?')) { await fotos('readwrite', s => s.delete(d.id)); janela.close(); } },
+  camera: d => abrirCamera(d.k, d.dia),
   angulo: d => { anguloVer = d.k; },
   meta: d => {
     const m = dados.metas.find(m => m.id === d.id) || { nome: '', un: 'kg', inicio: '', atual: '', alvo: '' };
@@ -298,6 +299,7 @@ document.addEventListener('change', async e => {
       const img = await reduzir(el.files[0]);
       await fotos('readwrite', s => s.put({ id: novoId(), data: el.dataset.dia, angulo: el.dataset.ang, img }));
       navigator.storage?.persist?.();
+      fecharCamera();
     } else if (el.dataset.c) {
       $('#img' + el.dataset.c).src = (await fotos('readonly', s => s.get(el.value))).img; return;
     } else if (el.id === 'dataFoto' && el.value) {
