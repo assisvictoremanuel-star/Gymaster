@@ -84,3 +84,5 @@ button.cheia{border-style:solid}button.cheia span{position:absolute;left:8px;bot
 .passos h3{font-size:13px;color:var(--cor);text-transform:uppercase;letter-spacing:.08em;margin:16px 0 4px}.passos p{font-size:16px;line-height:1.5}.passos small{display:block;margin-top:16px}
 button.ajuda{background:none;border:0;min-height:28px;padding:0;margin:0;color:var(--cor);font-size:13px;justify-content:flex-start;text-decoration:underline}
 .item button.ajuda{padding:0 4px}
+svg.corpo{display:block;width:100%;max-width:320px;height:auto;margin:8px auto}
+.passos p.legenda{font-size:14px;margin-top:4px}.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px}
