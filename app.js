@@ -64,7 +64,7 @@ function semana() {
 
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<header><small>GYMASTER · VERSÃO 8</small><h1>Bora treinar</h1></header>
+  if (!t) return `<header><small>GYMASTER · VERSÃO 9</small><h1>Bora treinar</h1></header>
     ${semana()}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
@@ -132,7 +132,7 @@ async function telaFotos() {
   const doAngulo = f.filter(x => x.angulo === anguloVer), a = doAngulo[0], z = doAngulo.at(-1);
   const datas = [...new Set(f.filter(x => ANGULOS[x.angulo]).map(x => x.data))].reverse().filter(d => d !== dia);
   const soltas = f.filter(x => !ANGULOS[x.angulo]);
-  return `<header><small>PROGRESSO · VERSÃO 8</small><h1>Minhas fotos</h1></header>
+  return `<header><small>PROGRESSO · VERSÃO 9</small><h1>Minhas fotos</h1></header>
     <div class="cartao"><label for="diaFotos">Data das fotos</label>${campoData(dia, `id="diaFotos" max="${hoje()}"`)}
       <label for="pesoDia">Peso neste dia (kg)</label>
       <div class="linha"><input id="pesoDia" inputmode="decimal" placeholder="Ex.: 62,5" value="${String(pesoDe(dia) ?? '').replace('.', ',')}"><button data-a="pesarDia" data-dia="${dia}">Anotar</button></div>
