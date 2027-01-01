@@ -61,8 +61,8 @@ function dialogo(html, ler) {
     pergunta.showModal();
   });
 }
-const confirmar = (titulo, texto, acao) => dialogo(`<h2>${esc(titulo)}</h2><p class="fraco">${esc(texto)}</p>
-  <button class="perigo largo" value="ok">${esc(acao)}</button><button class="largo" value="">Cancelar</button>`, () => true);
+const confirmar = (titulo, texto, acao, classe = 'perigo') => dialogo(`<h2>${esc(titulo)}</h2><p class="fraco">${esc(texto)}</p>
+  <button class="${classe} largo" value="ok">${esc(acao)}</button><button class="largo" value="">Cancelar</button>`, () => true);
 const perguntar = (titulo, valor, sugestoes = []) => dialogo(`<h2>${esc(titulo)}</h2>
   <input id="resposta" maxlength="60" value="${esc(valor)}" aria-label="${esc(titulo)}" autocomplete="off">
   <div class="chips">${sugestoes.map(s => `<button type="button" class="mini" data-p="${esc(s)}">${esc(s)}</button>`).join('')}</div>
@@ -130,6 +130,24 @@ function lembrete() {
     <div class="linha"><button class="mini principal" data-a="exportar">Fazer backup</button><button class="mini" data-a="adiar">Depois</button></div></div>`;
 }
 
+// Compartilhar treino: vai só o nome do treino, os exercícios, séries e repetições
+function codigoTreino(t) {
+  const d = { n: t.nome, i: t.itens.map(x => [x.nome, x.series, x.reps, dados.meus.find(m => m.nome === x.nome)?.grupo || '']) };
+  return `GYM1:${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d))))}:FIM`;
+}
+// O código vem de fora: passa pela mesma limpeza do backup
+function lerTreino(texto) {
+  try {
+    const b64 = texto.match(/GYM1:([A-Za-z0-9+/=\s]{1,40000}):FIM/)[1].replace(/\s/g, '');
+    const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(b64), c => c.charCodeAt(0))));
+    const itens = d.i.slice(0, 40).filter(x => Array.isArray(x) && x[0]);
+    const limpo = limparDados({ treinos: [{ nome: d.n, itens: itens.map(([nome, series, reps]) => ({ nome, series, reps })) }],
+      meus: itens.filter(x => x[3]).map(x => ({ nome: x[0], grupo: x[3] })) });
+    const t = limpo.treinos[0];
+    return t.nome && t.itens.length ? { treino: { ...t, id: novoId() }, meus: limpo.meus } : null;
+  } catch { return null; }
+}
+
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
   if (!t) return `<header>${marca}<h1>Bora treinar</h1></header>
@@ -140,7 +158,8 @@ function telaTreinos() {
         <span class="cresce"><b>${esc(t.nome)}</b><small>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}</small>
         <span class="pilha">${t.itens.slice(0, 5).map(i => foto(i.nome, 'bolinha')).join('')}</span></span>${icone('seta')}</button>`).join('')
       || vazioCom('halter', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
-    <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>`;
+    <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>
+    <button class="largo" data-a="receberTreino">Receber treino de um amigo</button>`;
   const feitos = t.itens.filter(completo).length;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
     <div class="linha"><button class="redondo" data-a="descansar" aria-label="Descanso de 90 segundos">${icone('relogio')}</button>
@@ -283,7 +302,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 14</p>`;
+    <p class="versao">Gymaster · versão 15</p>`;
 }
 
 async function desenhar() {
@@ -323,7 +342,28 @@ const acoes = {
     const nome = await perguntar('Novo treino', `Treino ${String.fromCharCode(65 + dados.treinos.length % 26)}`, ['Peito e tríceps', 'Costas e bíceps', 'Pernas', 'Ombros']);
     if (nome) { aberto = novoId(); dados.treinos.push({ id: aberto, nome, itens: [] }); scrollTo(0, 0); }
   },
-  menuTreino: () => abrir(`${topo(treinoAberto().nome)}<button class="largo" data-a="renomearTreino">Renomear</button><button class="perigo largo" data-a="apagarTreino">${icone('lixo')} Apagar treino</button>`),
+  menuTreino: () => abrir(`${topo(treinoAberto().nome)}<button class="largo" data-a="compartilharTreino">Compartilhar com amigo</button><button class="largo" data-a="renomearTreino">Renomear</button><button class="perigo largo" data-a="apagarTreino">${icone('lixo')} Apagar treino</button>`),
+  compartilharTreino: () => {
+    const t = treinoAberto();
+    janela.close();
+    if (!t.itens.length) return aviso('Adicione exercícios antes de compartilhar');
+    const texto = `Treino "${t.nome}" do Gymaster\n${t.itens.map(i => `- ${i.nome}: ${i.series} × ${i.reps}`).join('\n')}\n\nPara usar: copie esta mensagem, abra o Gymaster e toque em "Receber treino de um amigo".\n${codigoTreino(t)}`;
+    const copiar = () => navigator.clipboard.writeText(texto).then(() => aviso('Treino copiado. Cole na conversa.'), () => aviso('Não consegui copiar o treino'));
+    if (navigator.share) return navigator.share({ text: texto }).catch(e => { if (e.name !== 'AbortError') copiar(); });
+    return copiar();
+  },
+  receberTreino: async () => {
+    const texto = await dialogo(`<h2>Receber treino</h2><p class="fraco">Cole aqui a mensagem que seu amigo mandou.</p>
+      <textarea id="codigo" rows="5" required aria-label="Mensagem do treino"></textarea>
+      <button class="principal largo" value="ok">Continuar</button><button class="largo" value="" formnovalidate>Cancelar</button>`, () => $('#codigo').value);
+    if (texto === null) return;
+    const r = lerTreino(texto);
+    if (!r) return aviso('Não achei um treino nessa mensagem. Copie a mensagem inteira.');
+    if (!await confirmar(`Adicionar "${r.treino.nome}"?`, r.treino.itens.map(i => i.nome).join(', '), 'Adicionar treino', 'principal')) return;
+    dados.meus.push(...r.meus.filter(m => !grupoDe(m.nome)));
+    dados.treinos.push(r.treino);
+    aviso('Treino adicionado');
+  },
   renomearTreino: async () => {
     janela.close();
     const nome = await perguntar('Renomear treino', treinoAberto().nome);

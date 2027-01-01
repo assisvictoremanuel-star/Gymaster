@@ -155,3 +155,4 @@ body.oculto main img,body.oculto dialog img{filter:blur(40px)}
 .dica{background:var(--suave);color:var(--cor);border-radius:var(--r2);padding:10px 12px;font-size:14px;font-weight:600;margin:8px 0}
 .lembrete{box-shadow:inset 0 0 0 1px var(--cor)}.lembrete .linha{justify-content:flex-start}.lembrete .mini{min-height:44px}
 .marcar{font-variant-numeric:tabular-nums}
+textarea{width:100%;font:16px -apple-system,system-ui,sans-serif;color:inherit;background:var(--fundo);border:1px solid var(--s3);border-radius:var(--r2);padding:12px;resize:none}
