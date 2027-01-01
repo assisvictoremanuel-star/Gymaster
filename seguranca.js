@@ -7,7 +7,7 @@ const limparDados = d => {
   return {
     treinos: arr(d.treinos).map(t => ({ id: id(t.id), nome: s(t.nome), itens: arr(t.itens).map(i => ({ nome: s(i.nome), series: s(i.series), reps: s(i.reps) })) })),
     meus: arr(d.meus).filter(m => Object.hasOwn(EXERCICIOS, m.grupo)).map(m => ({ nome: s(m.nome), grupo: m.grupo })),
-    registros: arr(d.registros).map(r => ({ nome: s(r.nome), data: dt(r.data), carga: n(r.carga) })),
+    registros: arr(d.registros).map(r => ({ nome: s(r.nome), data: dt(r.data), carga: n(r.carga), series: arr(r.series).slice(0, 20).map(x => ({ kg: n(x.kg), reps: n(x.reps) })) })),
     pesos: arr(d.pesos).map(p => ({ data: dt(p.data), kg: n(p.kg) })).filter(p => p.kg > 0).sort((a, b) => a.data.localeCompare(b.data)),
     metas: arr(d.metas).map(m => ({ id: id(m.id), nome: s(m.nome), un: s(m.un), inicio: n(m.inicio) ?? 0, atual: n(m.atual) ?? 0, alvo: n(m.alvo) ?? 0 }))
   };

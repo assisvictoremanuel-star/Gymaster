@@ -80,6 +80,23 @@ const lista = () => {
   return l;
 };
 const ultimo = nome => [...dados.registros].reverse().find(r => r.nome === nome);
+const anterior = nome => [...dados.registros].reverse().find(r => r.nome === nome && r.data < hoje());
+const deHoje = nome => dados.registros.find(r => r.nome === nome && r.data === hoje());
+const alvoSeries = it => Math.min(10, Math.max(1, parseInt(it.series) || 3));
+// Quantas séries já foram anotadas hoje; registro antigo, sem séries, conta como completo
+const completo = it => { const r = deHoje(it.nome); return !!r && (!r.series?.length || r.series.length >= alvoSeries(it)); };
+const serieTexto = s => `${s.kg != null ? fmt(s.kg) + ' kg' : ''}${s.kg != null && s.reps != null ? ' × ' : ''}${s.reps != null ? s.reps + (s.kg == null ? ' reps' : '') : ''}`;
+const linhaSerie = (i, hojeS, antes) => `<div class="serie"><span>${i + 1}</span>
+  <input class="s-kg" inputmode="decimal" aria-label="Carga da série ${i + 1} em kg" placeholder="${antes?.kg != null ? fmt(antes.kg) : 'kg'}" value="${fmt(hojeS?.kg)}">
+  <input class="s-reps" inputmode="numeric" aria-label="Repetições da série ${i + 1}" placeholder="${antes?.reps ?? 'reps'}" value="${hojeS?.reps ?? ''}"></div>`;
+// Sugere subir a carga quando todas as séries bateram o máximo de repetições
+function dica(it, r) {
+  const topo = Math.max(...(String(it.reps).match(/\d+/g) || []).map(Number));
+  return isFinite(topo) && r?.series?.length >= alvoSeries(it) && r.series.every(s => s.reps >= topo)
+    ? `Você fez ${topo} repetições em todas as séries. Tente subir a carga hoje.` : '';
+}
+// Maior carga de cada dia, para o gráfico
+const evolucao = nome => dados.registros.filter(r => r.nome === nome && r.carga != null).map(r => ({ data: r.data, kg: r.carga })).sort((a, b) => a.data.localeCompare(b.data));
 
 const marca = `<span class="marca"><svg viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="7" fill="#c6f24e"/><g transform="rotate(-35 12 12)" fill="#10160a"><rect x="7" y="11" width="10" height="2"/><rect x="5.5" y="7" width="2.5" height="10" rx="1.2"/><rect x="16" y="7" width="2.5" height="10" rx="1.2"/></g></svg>GYM<b>ASTER</b></span>`;
 
@@ -99,9 +116,24 @@ function semana() {
 
 const vazioCom = (ic, titulo, texto) => `<div class="vazio"><span>${icone(ic)}</span><b>${titulo}</b><p>${texto}</p></div>`;
 
+const DIA = 864e5;
+const marcar = (chave, dias = 0) => localStorage.setItem(chave, new Date(Date.parse(hoje()) + dias * DIA).toISOString().slice(0, 10));
+// 30 dias sem backup (ou desde o começo do uso); "Depois" adia 7 dias
+function lembrete() {
+  const datas = [...dados.registros, ...dados.pesos].map(x => x.data).sort();
+  if (!datas.length && !localStorage.getItem('gymaster-tem-foto')) return '';
+  if (!localStorage.getItem('gymaster-inicio')) localStorage.setItem('gymaster-inicio', datas[0] || hoje());
+  const ultimoBackup = localStorage.getItem('gymaster-backup'), base = ultimoBackup || localStorage.getItem('gymaster-inicio');
+  const dias = Math.floor((Date.parse(hoje()) - Date.parse(base)) / DIA);
+  if (dias < 30 || (localStorage.getItem('gymaster-adiado') || '') > hoje()) return '';
+  return `<div class="cartao lembrete"><b>Faça um backup</b><p class="fraco">${ultimoBackup ? `O último foi há ${dias} dias.` : 'Você ainda não fez nenhum.'} Sem ele, fotos e treinos se perdem se o app for apagado.</p>
+    <div class="linha"><button class="mini principal" data-a="exportar">Fazer backup</button><button class="mini" data-a="adiar">Depois</button></div></div>`;
+}
+
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
   if (!t) return `<header>${marca}<h1>Bora treinar</h1></header>
+    ${lembrete()}
     ${semana()}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
@@ -109,21 +141,21 @@ function telaTreinos() {
         <span class="pilha">${t.itens.slice(0, 5).map(i => foto(i.nome, 'bolinha')).join('')}</span></span>${icone('seta')}</button>`).join('')
       || vazioCom('halter', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
     <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>`;
-  const feitos = t.itens.filter(i => ultimo(i.nome)?.data === hoje()).length;
+  const feitos = t.itens.filter(completo).length;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
     <div class="linha"><button class="redondo" data-a="descansar" aria-label="Descanso de 90 segundos">${icone('relogio')}</button>
     <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div></div>
     <header><h1>${esc(t.nome)}</h1></header>
     ${t.itens.length ? `<div class="progresso"><div class="linha"><small>${feitos === t.itens.length ? 'Treino concluído' : 'Feitos hoje'}</small><b>${feitos}/${t.itens.length}</b></div><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div></div>` : ''}
     ${t.itens.map((it, i) => {
-      const u = ultimo(it.nome), feito = u && u.data === hoje();
+      const u = ultimo(it.nome), feito = completo(it), parcial = !feito && deHoje(it.nome)?.series.length;
       return `<div class="cartao exercicio ${feito ? 'feito' : ''}">
         <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
         <div class="cresce"><b>${esc(it.nome)}</b>
           <div class="etiquetas"><button class="etiqueta" data-a="editarItem" data-i="${i}" aria-label="Editar séries">${esc(it.series)} × ${esc(it.reps)} ${icone('lapis')}</button>
           <button class="etiqueta" data-a="como" data-n="${esc(it.nome)}">${icone('info')} Como fazer</button></div>
           ${u?.carga != null ? `<small>Última carga: ${fmt(u.carga)} kg</small>` : ''}</div>
-        <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar carga' : 'Anotar'}">${feito ? icone('certo') : 'Anotar'}</button></div>`;
+        <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar séries' : 'Anotar série'}">${feito ? icone('certo') : parcial ? `${parcial}/${alvoSeries(it)}` : 'Anotar'}</button></div>`;
     }).join('') || vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
     <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>`;
 }
@@ -220,15 +252,15 @@ async function telaFotos() {
 }
 const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${br(x.data)}</option>`).join('');
 
-function grafico(p) {
-  if (p.length < 2) return '<p class="fraco">Anote o peso em mais um dia para ver o gráfico.</p>';
+function grafico(p, o = 'Peso') {
+  if (p.length < 2) return '<p class="fraco">Anote em mais um dia para ver o gráfico.</p>';
   const u = p.slice(-20), v = u.map(x => x.kg), min = Math.min(...v), max = Math.max(...v);
   const dia = s => Date.parse(s), t0 = dia(u[0].data), t1 = dia(u.at(-1).data);
   const xy = u.map(x => [12 + (dia(x.data) - t0) / (t1 - t0 || 1) * 296, max === min ? 60 : 86 - (x.kg - min) / (max - min) * 60]);
   const pts = xy.map(c => c.map(n => n.toFixed(1)).join(',')).join(' ');
-  return `<svg class="grafico" viewBox="0 0 320 124" role="img" aria-label="Peso de ${fmt(u[0].kg)} a ${fmt(u.at(-1).kg)} kg">
-    <defs><linearGradient id="area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f24e" stop-opacity=".28"/><stop offset="1" stop-color="#c6f24e" stop-opacity="0"/></linearGradient></defs>
-    <path d="M12 22H308M12 92H308" class="grade-g"/><polygon points="${xy[0][0]},92 ${pts} ${xy.at(-1)[0]},92" fill="url(#area)"/>
+  return `<svg class="grafico" viewBox="0 0 320 124" role="img" aria-label="${o} de ${fmt(u[0].kg)} a ${fmt(u.at(-1).kg)} kg">
+    <defs><linearGradient id="area-${o}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c6f24e" stop-opacity=".28"/><stop offset="1" stop-color="#c6f24e" stop-opacity="0"/></linearGradient></defs>
+    <path d="M12 22H308M12 92H308" class="grade-g"/><polygon points="${xy[0][0]},92 ${pts} ${xy.at(-1)[0]},92" fill="url(#area-${o})"/>
     <polyline points="${pts}" fill="none" stroke="#c6f24e" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
     ${xy.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="3" fill="#c6f24e"/>`).join('')}
     <text x="12" y="14">${min === max ? '' : `máx ${fmt(max)} kg`}</text><text x="12" y="105">${min === max ? '' : `mín ${fmt(min)} kg`}</text>
@@ -249,12 +281,14 @@ function telaObjetivos() {
     }).join('') || vazioCom('alvo', 'Nenhuma meta', 'Ex.: peso, braço ou carga no supino.')}
     <button class="largo" data-a="meta">${icone('mais')} Novo objetivo</button>
     <h2>Seus dados</h2>
-    <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>Guarde em Arquivos. Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
+    <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 13</p>`;
+    <p class="versao">Gymaster · versão 14</p>`;
 }
 
 async function desenhar() {
+  // Marca se há fotos, para o lembrete de backup
+  if ((await fotos('readonly', s => s.count())) > 0) localStorage.setItem('gymaster-tem-foto', '1'); else localStorage.removeItem('gymaster-tem-foto');
   tela.innerHTML = aba === 'treino' ? telaTreinos() : aba === 'fotos' ? await telaFotos() : telaObjetivos();
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
 }
@@ -347,19 +381,37 @@ const acoes = {
     if (await confirmar('Tirar do treino?', treinoAberto().itens[d.i].nome, 'Tirar')) treinoAberto().itens.splice(d.i, 1);
   },
   registrar: d => {
-    const nome = treinoAberto().itens[d.i].nome, u = ultimo(nome);
-    const hist = dados.registros.filter(r => r.nome === nome).slice(-6).reverse();
-    abrir(`${topo(nome)}<label for="carga" class="centro">Carga de hoje em kg (pode ficar vazio)</label>
-      <div class="passo"><button data-a="somar" data-v="-2.5" aria-label="Menos 2,5 kg">${icone('menos')}</button>
-        <input id="carga" inputmode="decimal" value="${fmt(u?.carga)}" placeholder="0">
-        <button data-a="somar" data-v="2.5" aria-label="Mais 2,5 kg">${icone('mais')}</button></div>
-      <button class="principal largo" data-a="salvarCarga" data-n="${esc(nome)}">Marcar como feito</button>
-      ${hist.length ? `<div class="historico">${hist.map(r => `<div class="linha"><small>${br(r.data)}</small><b>${r.carga == null ? '–' : fmt(r.carga) + ' kg'}</b></div>`).join('')}</div>` : ''}`);
+    const it = treinoAberto().itens[d.i], nome = it.nome;
+    if (grupoDe(nome) === 'Cardio') return abrir(`${topo(nome)}<button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Marcar como feito</button>`);
+    const r = deHoje(nome), a = anterior(nome), n = Math.max(alvoSeries(it), r?.series?.length || 0), graf = evolucao(nome);
+    const antes = i => a?.series?.length ? a.series[Math.min(i, a.series.length - 1)] : a?.carga != null ? { kg: a.carga } : null;
+    const texto = a ? (a.series?.length ? a.series.map(serieTexto).join(' · ') : a.carga != null ? `${fmt(a.carga)} kg` : 'feito') : '';
+    abrir(`${topo(nome)}
+      ${a ? `<p class="fraco">Da última vez (${br(a.data)}): ${texto}</p>` : '<p class="fraco">Anote a carga e as repetições de cada série.</p>'}
+      ${dica(it, a) ? `<p class="dica">${dica(it, a)}</p>` : ''}
+      <div class="serie cabeca"><span>Série</span><small>Carga (kg)</small><small>Repetições</small></div>
+      <div id="series-lista">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i))).join('')}</div>
+      <div class="linha"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
+        ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
+      <button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Salvar e descansar</button>
+      ${graf.length ? `<h3>Evolução da carga</h3>${graf.length > 1 ? grafico(graf, 'Carga') : `<p class="fraco">O gráfico aparece depois de dois dias anotados.</p>`}` : ''}`);
   },
-  somar: d => { $('#carga').value = fmt(Math.round(Math.max(0, (num($('#carga').value) ?? 0) + Number(d.v)) * 100) / 100); },
+  maisSerie: () => {
+    const l = $('#series-lista');
+    if (l.children.length < 10) l.insertAdjacentHTML('beforeend', linhaSerie(l.children.length));
+  },
+  // Preenche os campos vazios com o que está em cinza (a última vez)
+  repetir: () => janela.querySelectorAll('#series-lista input').forEach(c => { if (!c.value && num(c.placeholder) !== null) c.value = c.placeholder; }),
   salvarCarga: d => {
-    dados.registros = dados.registros.filter(r => !(r.nome === d.n && r.data === hoje()));
-    dados.registros.push({ nome: d.n, data: hoje(), carga: num($('#carga').value) });
+    const nome = treinoAberto().itens[d.i].nome;
+    const series = [...janela.querySelectorAll('#series-lista .serie')].map(l => {
+      const kg = num($('.s-kg', l).value), reps = num($('.s-reps', l).value);
+      return { kg: kg != null && kg >= 0 ? kg : null, reps: reps != null && reps >= 0 ? Math.round(reps) : null };
+    }).filter(s => s.kg != null || s.reps != null);
+    if (!series.length && $('#series-lista', janela)) return aviso('Anote pelo menos uma série');
+    const cargas = series.map(s => s.kg).filter(k => k != null);
+    dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
+    dados.registros.push({ nome, data: hoje(), carga: cargas.length ? Math.max(...cargas) : null, series });
     janela.close(); descansar();
   },
   descansar,
@@ -398,15 +450,17 @@ const acoes = {
   pesar: () => {
     anotarPeso(hoje(), $('#peso').value);
   },
+  adiar: () => marcar('gymaster-adiado', 7),
   senha: () => configurarSenha(),
   desbloquear: () => liberar(),
   esqueci: () => esqueciSenha(),
   exportar: async () => {
     if (!await liberar()) return; // o backup contém as fotos
     const arq = new File([JSON.stringify({ dados, fotos: await todasFotos() })], `gymaster-backup-${hoje()}.json`, { type: 'application/json' });
-    if (navigator.canShare?.({ files: [arq] })) return navigator.share({ files: [arq] }).catch(e => { if (e.name !== 'AbortError') aviso('Backup NÃO foi salvo: ' + e.message); });
+    const feito = () => { marcar('gymaster-backup'); aviso('Backup feito'); desenhar(); };
+    if (navigator.canShare?.({ files: [arq] })) return navigator.share({ files: [arq] }).then(feito, e => { if (e.name !== 'AbortError') aviso('Backup NÃO foi salvo: ' + e.message); });
     const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(arq), download: arq.name });
-    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); feito();
   }
 };
 
@@ -418,7 +472,7 @@ document.addEventListener('click', async e => {
   else return;
   salvar();
   // Passos dentro de uma janela aberta não precisam redesenhar a tela de trás
-  if (!['alternar', 'somar', 'como', 'grupo'].includes(b.dataset.a)) desenhar();
+  if (!['alternar', 'maisSerie', 'repetir', 'como', 'grupo'].includes(b.dataset.a)) desenhar();
 });
 // Ao fechar a janela, a tela de trás reflete o que mudou
 janela.addEventListener('close', () => desenhar());

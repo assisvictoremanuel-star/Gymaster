@@ -148,3 +148,10 @@ header small{color:var(--cor)}
 .cam-opcoes .ic{width:18px;height:18px}
 .pin{text-align:center;font:800 28px var(--num);letter-spacing:.4em}
 body.oculto main img,body.oculto dialog img{filter:blur(40px)}
+/* séries */
+.serie{display:grid;grid-template-columns:40px 1fr 1fr;gap:8px;align-items:center;margin-bottom:8px}
+.serie>span{font:800 18px var(--num);text-align:center;color:var(--t2)}.serie input{text-align:center;font:700 20px var(--num);min-width:0}
+.serie.cabeca{margin:12px 0 6px;text-align:center}.serie.cabeca span{font:600 11px -apple-system,system-ui,sans-serif;color:var(--t3)}
+.dica{background:var(--suave);color:var(--cor);border-radius:var(--r2);padding:10px 12px;font-size:14px;font-weight:600;margin:8px 0}
+.lembrete{box-shadow:inset 0 0 0 1px var(--cor)}.lembrete .linha{justify-content:flex-start}.lembrete .mini{min-height:44px}
+.marcar{font-variant-numeric:tabular-nums}
