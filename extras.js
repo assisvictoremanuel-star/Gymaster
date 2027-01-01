@@ -36,7 +36,7 @@ async function telaAcesa() {
       pedindo = true;
       trinco = await navigator.wakeLock.request('screen');
       trinco.addEventListener('release', () => { trinco = null; });
-    } else if (!quer && trinco) await trinco.release();
+    } else if (!quer && trinco) { const t = trinco; trinco = null; await t.release(); }
   } catch { /* o aparelho recusou; segue normal */ }
   pedindo = false;
 }
@@ -71,7 +71,8 @@ function mostrarResumo() {
       .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
     ${r.recordes.length ? `<p class="dica">Recorde de carga: ${r.recordes.map(esc).join(', ')}</p>` : ''}
     <button class="principal largo" data-a="cartaoTreino">${icone('enviar')} Compartilhar imagem</button>
-    <button class="largo" data-a="fechar">Fechar</button>`);
+    <button class="largo" data-a="fechar">Fechar</button>
+    <div class="passos">${mapaMuscular(t.itens.filter(i => deHoje(i.nome)).map(i => i.nome), 'Músculos trabalhados hoje')}</div>`);
 }
 
 /* ---------- treino cronometrado ---------- */

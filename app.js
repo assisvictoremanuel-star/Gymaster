@@ -16,7 +16,7 @@ const ICONES = {
   relogio: 'M12 21a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM12 9v4l3 2M9 2h6', pontos: 'M5 12h.01M12 12h.01M19 12h.01',
   lixo: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13', fechar: 'M6 6l12 12M18 6L6 18',
   info: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 11v5M12 8h.01', busca: 'M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14zM20 20l-4-4',
-  menos: 'M5 12h14', musica: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', virar: 'M4 12a8 8 0 0 1 13.5-5.8L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.500 5.800L4 15.500M4 20v-4.500h4.500',
+  menos: 'M5 12h14', cima: 'M6 15l6-6 6 6', baixo: 'M6 9l6 6 6-6', musica: 'M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z', cadeado: 'M6 11h12v9H6zM8.5 11V8a3.5 3.5 0 0 1 7 0v3', virar: 'M4 12a8 8 0 0 1 13.5-5.8L20 8.500M20 4v4.500h-4.500M20 12a8 8 0 0 1-13.500 5.800L4 15.500M4 20v-4.500h4.500',
   grade: 'M4 4h16v16H4zM4 9.300h16M4 14.700h16M9.300 4v16M14.700 4v16', imagem: 'M4 5h16v14H4zM4 16l5-5 4 4 3-3 4 4M15.500 9h.01', lapis: 'M4 20h4L19 9l-4-4L4 16zM13.500 6.500l4 4', enviar: 'M12 15V4M8 8l4-4 4 4M5 14v5h14v-5', receber: 'M12 4v11M8 11l4 4 4-4M5 14v5h14v-5'
 };
 const icone = n => desenho(ICONES[n]);
@@ -159,6 +159,12 @@ function lerTreino(texto) {
   } catch { return null; }
 }
 
+const quantos = t => `${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}${t.dias?.length ? ' · ' + t.dias.map(d => DIAS[d]).join(', ') : ''}`;
+const listaTreinos = () => dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
+    <span class="cresce"><b>${esc(t.nome)}</b><small>${quantos(t)}</small>
+    <span class="pilha">${t.itens.slice(0, 5).map(i => foto(i.nome, 'bolinha')).join('')}</span></span>${icone('seta')}</button>`).join('');
+
+// Aba Treino: escolher, iniciar e fazer. Nada é montado aqui.
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
   if (!t) return `<header>${marca}<h1>Bora treinar</h1></header>
@@ -166,17 +172,12 @@ function telaTreinos() {
     ${semana()}
     ${emAndamento() ? `<button class="principal largo" data-a="abrirTreino" data-id="${emAndamento().treino}">Voltar ao treino em andamento</button>` : ''}
     ${treinosDeHoje().filter(t => t.id !== emAndamento()?.treino).map(t => `<button class="principal largo" data-a="abrirTreino" data-id="${t.id}">Treino de hoje: ${esc(t.nome)}</button>`).join('')}
-    <h2>Meus treinos</h2>
-    ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
-        <span class="cresce"><b>${esc(t.nome)}</b><small>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}${t.dias?.length ? ' · ' + t.dias.map(d => DIAS[d]).join(', ') : ''}</small>
-        <span class="pilha">${t.itens.slice(0, 5).map(i => foto(i.nome, 'bolinha')).join('')}</span></span>${icone('seta')}</button>`).join('')
-      || vazioCom('halter', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
-    <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>
-    <button class="largo" data-a="receberTreino">Receber treino de um amigo</button>`;
+    <h2>Escolha o treino</h2>
+    ${listaTreinos() || `${vazioCom('halter', 'Nenhum treino ainda', 'Monte o primeiro na aba Montar.')}<button class="principal largo" data-a="irMontar">Montar meu treino</button>`}`;
   const feitos = t.itens.filter(completo).length;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
     <div class="linha"><a class="botao redondo" href="spotify:" aria-label="Abrir o Spotify">${icone('musica')}</a><button class="redondo" data-a="descansar" aria-label="Descanso">${icone('relogio')}</button>
-    <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div></div>
+    <button class="redondo" data-a="editarTreino" aria-label="Editar este treino">${icone('lapis')}</button></div></div>
     <header><h1>${esc(t.nome)}</h1></header>
     ${cartaoCronometro(t)}
     ${t.itens.length ? `<div class="progresso"><div class="linha"><small>${feitos === t.itens.length ? 'Treino concluído' : 'Feitos hoje'}</small><b>${feitos}/${t.itens.length}</b></div><div class="barra"><i style="width:${feitos / t.itens.length * 100}%"></i></div></div>` : ''}
@@ -184,14 +185,35 @@ function telaTreinos() {
       const u = ultimo(it.nome), feito = completo(it), parcial = !feito && deHoje(it.nome)?.series.length;
       return `<div class="cartao exercicio ${feito ? 'feito' : ''}">
         <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
-        <div class="cresce"><b>${esc(it.nome)}</b>
-          <div class="etiquetas"><button class="etiqueta" data-a="editarItem" data-i="${i}" aria-label="Editar séries">${esc(it.series)} × ${esc(it.reps)} ${icone('lapis')}</button>
-          <button class="etiqueta" data-a="como" data-n="${esc(it.nome)}">${icone('info')} Como fazer</button></div>
+        <div class="cresce"><b>${esc(it.nome)}</b><small class="plano">${esc(it.series)} × ${esc(it.reps)}</small>
+          <div class="etiquetas"><button class="etiqueta" data-a="como" data-n="${esc(it.nome)}">${icone('info')} Como fazer</button></div>
           ${u?.carga != null ? `<small>Última carga: ${fmt(u.carga)} kg</small>` : ''}${recorde(it.nome) ? ' <span class="tag">Recorde</span>' : ''}</div>
         <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar séries' : 'Anotar série'}">${feito ? icone('certo') : parcial ? `${parcial}/${alvoSeries(it)}` : 'Anotar'}</button></div>`;
-    }).join('') || vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
+    }).join('') || `${vazioCom('halter', 'Treino vazio', 'Escolha os exercícios na aba Montar.')}<button class="principal largo" data-a="editarTreino">Montar este treino</button>`}
     ${feitos ? '<button class="largo" data-a="resumo">Ver resumo do treino</button>' : ''}
-    <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>`;
+    ${t.itens.length ? '<button class="largo" data-a="musculosTreino">Músculos deste treino</button>' : ''}`;
+}
+
+// Aba Montar: criar e editar os treinos
+function telaMontar() {
+  const t = dados.treinos.find(t => t.id === aberto);
+  if (!t) return `<header><small>MONTAR</small><h1>Meus treinos</h1></header>
+    ${listaTreinos() || vazioCom('lapis', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
+    <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>
+    <button class="largo" data-a="receberTreino">Receber treino de um amigo</button>`;
+  return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
+    <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div>
+    <header><small>EDITANDO</small><h1>${esc(t.nome)}</h1></header>
+    ${t.itens.length > 1 ? '<p class="fraco">Use as setas para mudar a ordem. Toque no exercício para editar.</p>' : ''}
+    ${t.itens.map((it, i) => `<div class="cartao exercicio montagem">
+        <button class="editavel" data-a="editarItem" data-i="${i}">${foto(it.nome)}
+          <span class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)} · descanso ${it.descanso || 90} s</small></span></button>
+        <div class="ordem"><button data-a="mover" data-i="${i}" data-v="-1" aria-label="Subir ${esc(it.nome)}" ${i ? '' : 'disabled'}>${icone('cima')}</button>
+          <button data-a="mover" data-i="${i}" data-v="1" aria-label="Descer ${esc(it.nome)}" ${i < t.itens.length - 1 ? '' : 'disabled'}>${icone('baixo')}</button></div></div>`).join('')
+      || vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
+    <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>
+    ${t.itens.length ? `<button class="largo" data-a="fazerTreino">Ir treinar</button>
+    <div class="passos resumo-musculos">${mapaMuscular(t.itens.map(i => i.nome), 'Músculos deste treino')}</div>` : ''}`;
 }
 
 const topo = (titulo, voltar = '') => `<div class="linha topo">${voltar ? `<button class="redondo" data-a="grupo" data-g="${voltar}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<h2 class="cresce">${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;
@@ -331,7 +353,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 25</p>`;
+    <p class="versao">Gymaster · versão 26</p>`;
 }
 
 async function desenhar() {
@@ -339,7 +361,7 @@ async function desenhar() {
   if ((await fotos('readonly', s => s.count())) > 0) localStorage.setItem('gymaster-tem-foto', '1'); else localStorage.removeItem('gymaster-tem-foto');
   const onde = aba + (aberto || '');
   if (tela.dataset.onde !== onde) { tela.dataset.onde = onde; tela.classList.remove('entra'); void tela.offsetWidth; tela.classList.add('entra'); }
-  tela.innerHTML = barraTreino() + (aba === 'treino' ? telaTreinos() : aba === 'fotos' ? await telaFotos() : telaObjetivos());
+  tela.innerHTML = barraTreino() + (aba === 'treino' ? telaTreinos() : aba === 'montar' ? telaMontar() : aba === 'fotos' ? await telaFotos() : telaObjetivos());
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('ativa', b.dataset.aba === aba));
   telaAcesa();
   ajustarContinuar();
@@ -376,6 +398,10 @@ const acoes = {
   fechar: () => janela.close(),
   voltar: () => { aberto = null; },
   abrirTreino: d => { aberto = d.id; scrollTo(0, 0); },
+  irMontar: () => { aba = 'montar'; aberto = null; scrollTo(0, 0); },
+  editarTreino: () => { aba = 'montar'; scrollTo(0, 0); },
+  fazerTreino: () => { aba = 'treino'; scrollTo(0, 0); },
+  musculosTreino: () => abrir(`${topo(treinoAberto().nome)}<div class="passos">${mapaMuscular(treinoAberto().itens.map(i => i.nome), 'Músculos deste treino')}</div>`),
   novoTreino: async () => {
     const nome = await perguntar('Novo treino', `Treino ${String.fromCharCode(65 + dados.treinos.length % 26)}`, ['Peito e tríceps', 'Costas e bíceps', 'Pernas', 'Ombros']);
     if (nome) { aberto = novoId(); dados.treinos.push({ id: aberto, nome, itens: [] }); scrollTo(0, 0); }

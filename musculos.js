@@ -48,10 +48,12 @@ const NOMES_MUSCULOS = { neck: 'Pescoço', traps: 'Trapézio', shoulders: 'Ombro
 
 const COR_PRINCIPAL = '#ef2b2b', COR_SECUNDARIO = '#ffb6c4';
 
-function mapaMuscular(nome) {
-  const m = MUSCULOS[nome];
-  if (!m) return '';
-  const [principais, secundarios] = m;
+// Aceita um exercício ou uma lista: o resumo de um treino junta os músculos de todos
+function mapaMuscular(nomes, titulo = 'Músculos trabalhados') {
+  const achados = [].concat(nomes).map(n => MUSCULOS[n]).filter(Boolean);
+  if (!achados.length) return '';
+  const principais = [...new Set(achados.flatMap(m => m[0]))];
+  const secundarios = [...new Set(achados.flatMap(m => m[1]))].filter(k => !principais.includes(k));
   const cor = k => principais.includes(k) ? COR_PRINCIPAL : secundarios.includes(k) ? COR_SECUNDARIO : 'url(#mm-base)';
   const corpo = (musculos, neutro, fibras, x, titulo) => {
     const partes = Object.entries(musculos).map(([k, d]) => [d, cor(k)]);
@@ -64,7 +66,7 @@ function mapaMuscular(nome) {
       <text x="100" y="430" text-anchor="middle" fill="#8d96a6" font-size="15" font-weight="600" letter-spacing="2">${titulo}</text></g>`;
   };
   const lista = l => l.map(k => NOMES_MUSCULOS[k]).join(', ');
-  return `<h3>Músculos trabalhados</h3>
+  return `<h3>${titulo}</h3>
     <svg class="corpo" viewBox="0 0 360 438" role="img" aria-label="Principais: ${lista(principais)}${secundarios.length ? `. Secundários: ${lista(secundarios)}` : ''}">
       <defs><linearGradient id="mm-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#626b7b"/><stop offset="1" stop-color="#4b5362"/></linearGradient>
       <radialGradient id="mm-volume" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
