@@ -172,3 +172,6 @@ button:disabled{opacity:.3}
 .desliza{position:relative;border-radius:var(--r3);overflow:hidden}.desliza img{display:block;width:100%;aspect-ratio:3/4;object-fit:cover}.desliza img+img{position:absolute;inset:0;height:100%}
 .desliza i{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--cor)}
 input[type=range]{accent-color:var(--cor);padding:0;background:none;border:0}
+.chave{width:46px;height:28px;border-radius:99px;background:var(--s3);position:relative;flex:none}
+.chave::after{content:'';position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--texto);transition:transform .2s}
+[aria-checked=true] .chave{background:var(--cor)}[aria-checked=true] .chave::after{transform:translateX(18px);background:var(--escuro)}

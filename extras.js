@@ -268,6 +268,7 @@ Object.assign(acoes, {
     abrir(`${topo(MEDIDAS[d.k])}${s.length ? grafico(s, 'Medida', 'cm') : '<p class="fraco">Nenhuma medida anotada ainda.</p>'}
       ${[...s].reverse().map(x => `<div class="linha registro"><small>${br(x.data)}</small><b>${fmt(x.kg)} cm</b></div>`).join('')}`);
   },
+  alternarNutri: () => { dados.usaNutri = !dados.usaNutri; },
   somarDia: d => {
     const n = { ...nutriHoje() };
     n[d.k] = Math.max(0, n[d.k] + Number(d.v));

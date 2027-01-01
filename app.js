@@ -37,7 +37,7 @@ const foto = (nome, classe = 'mini-foto') => PASTAS[nome]
   : `<span class="${classe} sem">${icone('halter')}</span>`;
 const grupoDe = nome => Object.keys(EXERCICIOS).find(g => lista()[g].includes(nome)) || dados.meus.find(m => m.nome === nome)?.grupo || '';
 
-const vazio = () => ({ treinos: [], meus: [], registros: [], pesos: [], metas: [], medidas: [], nutri: [], sessoes: [], metaNutri: null });
+const vazio = () => ({ treinos: [], meus: [], registros: [], pesos: [], metas: [], medidas: [], nutri: [], sessoes: [], metaNutri: null, usaNutri: false });
 let dados = { ...vazio(), ...JSON.parse(localStorage.getItem('gymaster') || '{}') };
 const salvar = () => localStorage.setItem('gymaster', JSON.stringify(dados));
 
@@ -303,7 +303,7 @@ function telaObjetivos() {
     <div class="cartao">${atual ? `<div class="linha"><div><span class="num">${fmt(atual.kg)}</span> <small>kg em ${br(atual.data)}</small></div>
         ${p.length > 1 ? `<span class="tag">${dif > 0 ? '+' : ''}${fmt(dif)} kg</span>` : ''}</div>` : '<b>Meu peso</b>'}${grafico(p)}${ritmo()}
       <div class="linha"><input id="peso" inputmode="decimal" placeholder="Peso de hoje (kg)" aria-label="Peso de hoje em kg"><button data-a="pesar">Anotar</button></div></div>
-    ${cartaoNutri()}
+    ${dados.usaNutri ? cartaoNutri() : ''}
     ${cartaoMedidas()}
     ${musculosDaSemana()}
     <h2>Minhas metas</h2>
@@ -313,13 +313,15 @@ function telaObjetivos() {
         <small>${fmt(m.atual)} de ${fmt(m.alvo)} ${esc(m.un)} · começou com ${fmt(m.inicio)}</small><span class="barra"><i style="width:${pct}%"></i></span></button>`;
     }).join('') || vazioCom('alvo', 'Nenhuma meta', 'Ex.: peso, braço ou carga no supino.')}
     <button class="largo" data-a="meta">${icone('mais')} Novo objetivo</button>
+    <h2>Opções</h2>
+    <div class="lista"><button data-a="alternarNutri" role="switch" aria-checked="${!!dados.usaNutri}"><span class="cresce">Contador de proteína e água<small>${dados.usaNutri ? 'Ligado. Aparece em Hoje.' : 'Desligado.'}</small></span><span class="chave"></span></button></div>
     <h2>Aprender</h2>
     <button class="largo" data-a="guia">Guia do iniciante</button>
     <button class="largo" data-a="mes">Calendário de treinos</button>
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 18</p>`;
+    <p class="versao">Gymaster · versão 19</p>`;
 }
 
 async function desenhar() {
