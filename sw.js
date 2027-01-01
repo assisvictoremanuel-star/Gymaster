@@ -1,0 +1,12 @@
+// Busca na rede primeiro (pega atualizações) e usa a cópia salva sem internet
+const CACHE = 'gymaster-1';
+const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'exercicios.js', 'app.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png'];
+self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.registration.scope)) return;
+  e.respondWith(fetch(e.request).then(r => {
+    if (r.ok) { const copia = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copia)); }
+    return r;
+  }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
