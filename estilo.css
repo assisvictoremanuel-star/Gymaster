@@ -48,6 +48,7 @@ span.sem{display:grid;place-items:center;color:var(--fraco);background:var(--fun
 .grade img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:14px;display:block}
 .grade button{display:block;padding:0;background:none;border:0;color:var(--fraco);font-size:12px;font-weight:400}
 .compara{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.compara select{font-size:16px;padding:8px}
 .compara img{width:100%;border-radius:16px;display:block;margin-bottom:8px}
 dialog>img{width:100%;border-radius:16px;display:block}
 .barra{height:8px;background:var(--linha);border-radius:4px;overflow:hidden;margin-top:10px}.barra i{display:block;height:100%;background:var(--cor);border-radius:4px}

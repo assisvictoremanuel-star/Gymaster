@@ -109,6 +109,14 @@ function escolher(grupo) {
 const ANGULOS = { frente: 'Frente', costas: 'Costas', direito: 'Lado direito', esquerdo: 'Lado esquerdo' };
 let anguloVer = 'frente', diaFotos = null;
 
+const pesoDe = dia => dados.pesos.find(p => p.data === dia)?.kg;
+const comPeso = dia => br(dia) + (pesoDe(dia) ? ` · ${String(pesoDe(dia)).replace('.', ',')} kg` : '');
+function anotarPeso(dia, valor) {
+  const kg = num(valor);
+  if (kg === null || kg <= 0) return;
+  dados.pesos = [...dados.pesos.filter(p => p.data !== dia), { data: dia, kg }].sort((a, b) => a.data.localeCompare(b.data));
+}
+
 // Os quatro espaços de um dia: com foto, abre; vazio, adiciona
 const quadro = (f, dia) => `<div class="angulos">${Object.entries(ANGULOS).map(([k, nome]) => {
   const x = f.findLast(x => x.data === dia && x.angulo === k);
@@ -123,6 +131,8 @@ async function telaFotos() {
   const soltas = f.filter(x => !ANGULOS[x.angulo]);
   return `<header><small>PROGRESSO</small><h1>Minhas fotos</h1></header>
     <div class="cartao"><label for="diaFotos">Data das fotos</label><input type="date" id="diaFotos" value="${dia}" max="${hoje()}">
+      <label for="pesoDia">Peso neste dia (kg)</label>
+      <div class="linha"><input id="pesoDia" inputmode="decimal" placeholder="Ex.: 62,5" value="${String(pesoDe(dia) ?? '').replace('.', ',')}"><button data-a="pesarDia" data-dia="${dia}">Anotar</button></div>
       ${quadro(f, dia)}
       <small>Use a mesma luz, distância e posição para comparar melhor. As fotos ficam só neste celular.</small></div>
     ${f.some(x => ANGULOS[x.angulo]) ? `<h2>Antes e depois</h2>
@@ -131,11 +141,11 @@ async function telaFotos() {
         <div><img id="img0" src="${a.img}" alt="antes"><select data-c="0">${opcoes(doAngulo, a.id)}</select></div>
         <div><img id="img1" src="${z.img}" alt="depois"><select data-c="1">${opcoes(doAngulo, z.id)}</select></div></div>`
         : '<p class="fraco">Precisa de duas fotos deste ângulo, em dias diferentes ou não, para comparar.</p>'}` : ''}
-    ${datas.map(d => `<h2>${br(d)}</h2>${quadro(f, d)}`).join('')}
+    ${datas.map(d => `<h2>${comPeso(d)}</h2>${quadro(f, d)}`).join('')}
     ${soltas.length ? `<h2>Sem ângulo</h2><p class="fraco">Toque na foto para escolher o ângulo.</p>
       <div class="grade">${soltas.map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${br(x.data)}</button>`).join('')}</div>` : ''}`;
 }
-const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${br(x.data)}</option>`).join('');
+const opcoes = (f, sel) => f.map(x => `<option value="${x.id}" ${x.id === sel ? 'selected' : ''}>${comPeso(x.data)}</option>`).join('');
 
 function grafico(p) {
   if (p.length < 2) return '';
@@ -260,10 +270,9 @@ const acoes = {
     janela.close();
   },
   apagarMeta: d => { dados.metas = dados.metas.filter(m => m.id !== d.id); janela.close(); },
+  pesarDia: d => anotarPeso(d.dia, $('#pesoDia').value),
   pesar: () => {
-    const kg = num($('#peso').value);
-    if (kg === null || kg <= 0) return;
-    dados.pesos = [...dados.pesos.filter(p => p.data !== hoje()), { data: hoje(), kg }];
+    anotarPeso(hoje(), $('#peso').value);
   },
   exportar: async () => {
     const arq = new File([JSON.stringify({ dados, fotos: await todasFotos() })], `gymaster-backup-${hoje()}.json`, { type: 'application/json' });
@@ -305,6 +314,8 @@ document.addEventListener('change', async e => {
     } else if (el.id === 'dataFoto' && el.value) {
       const x = await fotos('readonly', s => s.get(el.dataset.id));
       await fotos('readwrite', s => s.put({ ...x, data: el.value }));
+    } else if (el.id === 'pesoDia') {
+      anotarPeso(diaFotos || hoje(), el.value); salvar(); return;
     } else if (el.id === 'diaFotos') {
       diaFotos = el.value && el.value < hoje() ? el.value : null;
     } else if (el.id === 'anguloFoto') {
