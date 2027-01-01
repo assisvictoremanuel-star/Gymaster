@@ -64,7 +64,7 @@ function semana() {
 
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<header><small>GYMASTER · VERSÃO 9</small><h1>Bora treinar</h1></header>
+  if (!t) return `<header><small>GYMASTER · VERSÃO 10</small><h1>Bora treinar</h1></header>
     ${semana()}
     <h2>Meus treinos</h2>
     ${dados.treinos.map(t => `<button class="cartao treino" data-a="abrirTreino" data-id="${t.id}">
@@ -81,7 +81,7 @@ function telaTreinos() {
       const u = ultimo(it.nome), feito = u && u.data === hoje();
       return `<div class="cartao exercicio ${feito ? 'feito' : ''}">
         <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Ver como fazer">${foto(it.nome)}</button>
-        <div class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · ${String(u.carga).replace('.', ',')} kg` : ''}</small>
+        <div class="cresce"><b>${esc(it.nome)}</b><button class="ajuda" data-a="como" data-n="${esc(it.nome)}">Como fazer</button><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · ${String(u.carga).replace('.', ',')} kg` : ''}</small>
         <div class="linha"><button class="mini ${feito ? 'marcado' : ''}" data-a="registrar" data-i="${i}">${feito ? icone('certo') + ' Feito' : 'Anotar'}</button>
         <button class="so" data-a="editarItem" data-i="${i}" aria-label="Editar">${icone('pontos')}</button></div></div></div>`;
     }).join('') || `<div class="vazio">${icone('halter')}<p>Nenhum exercício ainda.</p></div>`}
@@ -99,6 +99,7 @@ function escolher(grupo) {
       return `<div class="item ${tem ? 'marcado' : ''}">
         <button class="so" data-a="como" data-n="${esc(n)}" data-g="${grupo}" aria-label="Ver como fazer ${esc(n)}">${foto(n, 'capa')}</button>
         <b>${esc(n)}</b>
+        <button class="ajuda" data-a="como" data-n="${esc(n)}" data-g="${grupo}">Como fazer</button>
         <button class="mini ${tem ? 'principal' : ''}" data-a="alternar" data-g="${grupo}" data-n="${esc(n)}">${tem ? icone('certo') + ' No treino' : icone('mais') + ' Adicionar'}</button></div>`; }).join('')}</div>
     <label>Não achou? Adicione o seu em ${grupo}</label>
     <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div>`, false);
@@ -132,7 +133,7 @@ async function telaFotos() {
   const doAngulo = f.filter(x => x.angulo === anguloVer), a = doAngulo[0], z = doAngulo.at(-1);
   const datas = [...new Set(f.filter(x => ANGULOS[x.angulo]).map(x => x.data))].reverse().filter(d => d !== dia);
   const soltas = f.filter(x => !ANGULOS[x.angulo]);
-  return `<header><small>PROGRESSO · VERSÃO 9</small><h1>Minhas fotos</h1></header>
+  return `<header><small>PROGRESSO · VERSÃO 10</small><h1>Minhas fotos</h1></header>
     <div class="cartao"><label for="diaFotos">Data das fotos</label>${campoData(dia, `id="diaFotos" max="${hoje()}"`)}
       <label for="pesoDia">Peso neste dia (kg)</label>
       <div class="linha"><input id="pesoDia" inputmode="decimal" placeholder="Ex.: 62,5" value="${String(pesoDe(dia) ?? '').replace('.', ',')}"><button data-a="pesarDia" data-dia="${dia}">Anotar</button></div>
@@ -208,6 +209,8 @@ const acoes = {
       ${p ? `<div class="demo"><img src="${BASE}${p}/0.jpg" alt="Posição inicial" crossorigin="anonymous"><img src="${BASE}${p}/1.jpg" alt="Posição final" crossorigin="anonymous"></div>
         <p class="fraco">As fotos alternam entre o começo e o fim do movimento.</p>` : `<div class="vazio">${icone('halter')}<p>Sem foto para este exercício.</p></div>`}
       <small>${esc(grupoDe(d.n))}</small>
+      ${INSTRUCOES[d.n] ? `<div class="passos">${['Posição inicial', 'Movimento', 'Evite'].map((titulo, i) => `<h3>${titulo}</h3><p>${INSTRUCOES[d.n][i]}</p>`).join('')}
+        <small>Solte o ar na parte de força e puxe o ar na volta. Comece com pouca carga, peça para um instrutor conferir sua execução e pare se sentir dor.</small></div>` : ''}
       ${d.g ? `<button class="principal largo" data-a="grupo" data-g="${d.g}">Voltar aos exercícios</button>` : ''}`, false);
   },
   escolher: () => escolher('Peito'),
