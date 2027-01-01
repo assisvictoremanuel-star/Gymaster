@@ -104,6 +104,8 @@ function dica(it, r) {
   return isFinite(topo) && r?.series?.length >= alvoSeries(it) && r.series.every(s => s.reps >= topo)
     ? `Você fez ${topo} repetições em todas as séries. Tente subir a carga hoje.` : '';
 }
+// Próximo exercício do treino que ainda falta, a partir do atual (-1 = nenhum)
+const proximo = (t, i) => t.itens.map((_, k) => (i + 1 + k) % t.itens.length).find(j => j !== i && !completo(t.itens[j])) ?? -1;
 // Maior carga de cada dia, para o gráfico
 const evolucao = nome => dados.registros.filter(r => r.nome === nome && r.carga != null).map(r => ({ data: r.data, kg: r.carga })).sort((a, b) => a.data.localeCompare(b.data));
 
@@ -324,7 +326,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 23</p>`;
+    <p class="versao">Gymaster · versão 24</p>`;
 }
 
 async function desenhar() {
@@ -469,7 +471,10 @@ const acoes = {
       <div id="series-lista">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i))).join('')}</div>
       <div class="linha"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
         ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
-      <button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Salvar e descansar</button>
+      ${completo(it) && proximo(treinoAberto(), Number(d.i)) >= 0
+        ? `<button class="principal largo" data-a="registrar" data-i="${proximo(treinoAberto(), Number(d.i))}">Próximo: ${esc(treinoAberto().itens[proximo(treinoAberto(), Number(d.i))].nome)} ${icone('seta')}</button>
+          <button class="largo" data-a="salvarCarga" data-i="${d.i}">Salvar alterações</button>`
+        : `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Salvar e descansar</button>`}
       ${graf.length ? `<h3>Evolução da carga</h3>${graf.length > 1 ? grafico(graf, 'Carga') : `<p class="fraco">O gráfico aparece depois de dois dias anotados.</p>`}` : ''}`);
   },
   maisSerie: () => {

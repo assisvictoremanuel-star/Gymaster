@@ -122,13 +122,17 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- continuar a série ---------- */
-// O último exercício anotado hoje que ainda tem série faltando
+// A partir do último exercício anotado hoje: a série que falta ou o próximo exercício
 function pendente() {
   const s = dados.sessoes.filter(s => s.data === hoje() && s.exercicio).sort((a, b) => b.fim - a.fim)[0];
   const t = s && dados.treinos.find(t => t.id === s.treino), i = t ? t.itens.findIndex(x => x.nome === s.exercicio) : -1;
   if (i < 0) return null;
+  if (completo(t.itens[i])) {
+    const j = proximo(t, i);
+    return j < 0 ? null : { t, i: j, it: t.itens[j], feitas: deHoje(t.itens[j].nome)?.series?.length || 0, novo: true };
+  }
   const it = t.itens[i], feitas = deHoje(it.nome)?.series?.length;
-  return feitas && !completo(it) ? { t, i, it, feitas } : null;
+  return feitas ? { t, i, it, feitas } : null;
 }
 const continuar = Object.assign(document.createElement('button'), { className: 'continuar principal', hidden: true });
 continuar.dataset.a = 'continuar';
@@ -137,7 +141,7 @@ function ajustarContinuar() {
   const p = pendente();
   continuar.hidden = !p;
   document.body.classList.toggle('tem-continuar', !!p);
-  if (p) continuar.innerHTML = `<span class="cresce">Continuar série<small>${esc(p.it.nome)} · ${p.feitas} de ${alvoSeries(p.it)} feitas</small></span>${icone('seta')}`;
+  if (p) continuar.innerHTML = `<span class="cresce">${p.novo ? 'Próximo exercício' : 'Continuar série'}<small>${esc(p.it.nome)} · ${p.feitas} de ${alvoSeries(p.it)} feitas</small></span>${icone('seta')}`;
 }
 
 /* ---------- imagem para compartilhar (sem fotos do corpo e sem peso) ---------- */
