@@ -1,9 +1,14 @@
 # Gymaster
-Treinos, fotos de progresso e objetivos. App web para o celular.
+Gymaster é um app para quem quer começar na academia e acompanhar a própria evolução.
+
+- Monte seus treinos escolhendo os exercícios por músculo
+- Anote a carga de cada exercício e use o cronômetro de descanso
+- Guarde fotos do progresso e compare o antes e depois
+- Defina objetivos e acompanhe seu peso
+
+Suas fotos e dados ficam só no seu celular.
 
 ## Instalar no iPhone
 Abra o link no Safari, toque em **Compartilhar** e em **Adicionar à Tela de Início**.
 Use sempre pelo ícone: o app instalado guarda os dados separado do Safari.
-
-## Privacidade
-Tudo fica salvo só no aparelho. Nada é enviado para servidor. Faça backup pela aba Objetivos.
+Faça backup de vez em quando pela aba Objetivos.
