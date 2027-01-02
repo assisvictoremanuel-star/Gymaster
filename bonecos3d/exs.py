@@ -481,7 +481,7 @@ def _(c,mt): return lambda e: chao_abd(c,mix(0,24,e),mix(0,16,e),mix(2,12,e))
 @ex('abdominal-infra',['Abdominal infra','Elevação de pernas'],66,18,0,'Desça as pernas devagar, sem tocar o chão','Suba as pernas apertando a barriga')
 def _(c,mt):
     def f(e):
-        a=mix(9,86,e); q=V((0,0,DEIT+.012)); t=q+V((0,-cos(a),sen(a)))*c.perna*.985; S=ombros(c,q,-90); c.pose({'pelve':q,'incl':-90,'pesc':5,'cab':4,'braco':{'punho':(.30,S.y-.48,.05),'polo':(1,0,.2),'mao':((0,-1,-.08),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':(.10,t.y,t.z),'polo':(.02,sen(a),cos(a)),'ponta':(.05,-cos(a),sen(a)),'dorso':(0,sen(a),cos(a))}})
+        a=mix(9,86,e); q=V((0,0,DEIT+(.002 if F else .010))); t=q+V((0,-cos(a),sen(a)))*c.perna*.985; S=ombros(c,q,-90); c.pose({'pelve':q,'incl':-90,'pesc':5,'cab':4,'braco':{'punho':(.30,S.y-.48,.05),'polo':(1,0,.2),'mao':((0,-1,-.08),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':(.10,t.y,t.z),'polo':(.02,sen(a),cos(a)),'ponta':(.05,-cos(a),sen(a)),'dorso':(0,sen(a),cos(a))}})
     return f
 @ex('abdominal-bicicleta',['Abdominal bicicleta'],58,22,0,'Troque de lado sem pressa','Leve o cotovelo ao joelho contrário')
 def _(c,mt):

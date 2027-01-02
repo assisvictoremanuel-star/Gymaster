@@ -254,7 +254,7 @@ def _(c,mt):
 @ex('superman',['Superman'],60,20,0,'Desça devagar até quase tocar o chão','Levante braços e pernas juntos e segure')
 def _(c,mt):
     def f(e):
-        q=V((0,0,.165)); a=mix(1,13,e); c.pose({'pelve':q,'incl':90,'lomb':-mix(0,9,e),'tor':-mix(0,9,e),'pesc':-mix(6,10,e),'cab':-10,'braco':{'dirs':((.18,-1,mix(-.02,.30,e)),(.02,-1,mix(.02,.34,e))),'mao':((0,-1,mix(.0,.3,e)),(-.95,0,-.1)),'dedos':(6,8,4),'clav':(-12,0)},'perna':{'torn':(.13,c.perna*cos(a)*.99,q.z-.03+c.perna*sen(a)),'polo':(0,0,-1),'ponta':(0,1,-.15),'dorso':(0,-.15,-1)}})
+        q=V((0,0,.165-(.041*min(1,e*1.5) if F else .020*min(1,e*2)-.005*max(0,2*e-1)))); a=mix(1,13,e); c.pose({'pelve':q,'incl':90,'lomb':-mix(0,9,e),'tor':-mix(0,9,e),'pesc':-mix(6,10,e),'cab':-10,'braco':{'dirs':((.18,-1,mix(-.02,.30,e)),(.02,-1,mix(.02,.34,e))),'mao':((0,-1,mix(.0,.3,e)),(-.95,0,-.1)),'dedos':(6,8,4),'clav':(-12,0)},'perna':{'torn':(.13,c.perna*cos(a)*.99,q.z-.03+c.perna*sen(a)),'polo':(0,0,-1),'ponta':(0,1,-.15),'dorso':(0,-.15,-1)}})
     return f
 # ---- terra e parecidos ----
 def ate_o_chao(altura,a,b,zb=.207): # altura(x) cai quando x cresce: acha o x que encosta as anilhas no chão

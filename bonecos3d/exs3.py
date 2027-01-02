@@ -155,12 +155,12 @@ def _(c,mt):
 @ex('triceps-corpo',['Tríceps no peso do corpo'],62,12,1,'Desça a cabeça até abaixo das mãos','Estique os braços, com o corpo reto',incha=.011)
 def _(c,mt):
     L=c.perna+c.torax; a1=math.asin(.98/L); Sy=.78-L*math.cos(a1); Sz=.20+.98; zb=.98; yb=Sy-math.sqrt((ALC(c)*.985)**2-(Sz-zb)**2); cil((-.6,yb,zb),(.6,yb,zb),.0155,mt['aco'],32); [(cil((g*.58,yb,0),(g*.58,yb,zb+.12),.03,mt['ferro']),cil((g*.58,yb-.35,.03),(g*.58,yb+.35,.03),.03,mt['ferro'])) for g in (-1,1)]
-    def f(e): a=mix(21,math.degrees(a1),e); t=V((.09,.78,.20)); p=t+V((0,-cos(a),sen(a)))*c.perna*.998; p.x=0; c.pose({'pelve':p,'incl':90-a,'pesc':mix(4,-6,e),'cab':mix(6,-6,e),'braco':{'pega':(.20,yb,zb),'polegar':DENTRO,'polo':(.25,-.8,-.9)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
+    def f(e): a=mix(38,math.degrees(a1)+1,e); t=V((.09,.78,.20)); p=t+V((0,-cos(a),sen(a)))*c.perna*.998; p.x=0; c.pose({'pelve':p,'incl':90-a,'pesc':mix(4,-6,e),'cab':mix(6,-6,e),'braco':{'pega':(.20,yb,zb),'polegar':DENTRO,'polo':(.25,-.8,-.9)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
     return f
 @ex('triceps-ajoelhado',['Tríceps ajoelhado na polia'],60,14,0,'Volte devagar, sem tirar o cotovelo do banco','Estique os braços, soltando o ar',incha=.011)
 def _(c,mt):
-    q,pn=ajoelha(c); T=Torre(mt,(0,1.15),(0,-1,0),zp=1.75); P=Puxador(mt,'reta',.22); i=52; S=ombros(c,q,i); d1=V((-.02,-.80,-.60)).normalized(); E=S+d1*.28; zt=E.z-.05; yc=E.y-.03; caixa((0,yc,zt-.0375),(1.0,.30,.075),mt['estofo'],ch=.025); [(cil((g*.38,yc,zt-.07),(g*.38,yc,.03),.028,mt['ferro']),cil((g*.38,yc-.17,.03),(g*.38,yc+.17,.03),.026,mt['ferro'])) for g in (-1,1)]
-    def f(e): g=mix(128,8,e); c.pose({'pelve':q,'incl':i,'pesc':-8,'cab':-6,'braco':{'dirs':(tuple(d1),(-.05,-cos(g),sen(g))),'polegar':DENTRO},'perna':pn}); T.vai(P.vai(c,T.pol))
+    q,pn=ajoelha(c); T=Torre(mt,(0,1.15),(0,-1,0),zp=1.75); P=Puxador(mt,'reta',.22); i=76; S=ombros(c,q,i); d1=V((-.02,-.96,-.22)).normalized(); E=S+d1*.28; zt=E.z-.05; yc=E.y-.03; caixa((0,yc,zt-.0375),(1.0,.30,.075),mt['estofo'],ch=.025); [(cil((g*.38,yc,zt-.07),(g*.38,yc,.03),.028,mt['ferro']),cil((g*.38,yc-.17,.03),(g*.38,yc+.17,.03),.026,mt['ferro'])) for g in (-1,1)]
+    def f(e): g=mix(97,11,e); c.pose({'pelve':q,'incl':i,'pesc':0,'cab':6,'braco':{'dirs':(tuple(d1),(-.05,-cos(g),sen(g))),'polegar':DENTRO},'perna':pn}); T.vai(P.vai(c,T.pol))
     return f
 # ======== OMBROS ========
 @ex('crucifixo-inverso-maquina',['Crucifixo inverso'],138,18,0,'Volte devagar, sem soltar o peso','Abra os braços, juntando as escápulas')

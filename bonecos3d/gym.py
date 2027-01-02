@@ -103,7 +103,7 @@ def deita(c,q,th,braco,perna=None,**k): c.pose({'pelve':q,'incl':-90+th,'lomb':4
 def senta(c,q,braco,incl=0,perna=None,**k): c.pose({'pelve':q,'incl':incl,'braco':braco,'perna':perna or {'torn':(.17,q[1]-.44,c.calc),'polo':(.2,-1,1),'ponta':(.25,-1,0)},**k})
 NEUTRO=lambda:{'dirs':((LX,0,-1),(.06,-.12,-1)),'polegar':FRENTE}
 # ---- montagem ----
-PES_SOLTOS='abdominal-infra abdominal-bicicleta abdominal-canivete barra-fixa barra-fixa-peso barra-fixa-supinada barra-fixa-v barra-fixa-nuca dead-bug mesa-flexora ponte-unilateral elevacao-joelhos-barra'.split() # pés no ar
+PES_SOLTOS='abdominal-infra abdominal-bicicleta abdominal-canivete barra-fixa barra-fixa-peso barra-fixa-supinada barra-fixa-v barra-fixa-nuca dead-bug mesa-flexora ponte-unilateral elevacao-joelhos-barra coice extensao-reversa crucifixo-inverso-unilateral'.split() # pés no ar
 def monta(id):
     x=EX[id]; PECAS.clear(); MOVEIS.clear(); s=nova(); p,q_=x['mus'] or MUS[x['nomes'][0]]; c=Corpo(p,q_,{k:x['incha'] for k in p}); c.solto=26 if id in PES_SOLTOS else 0; mt=materiais(); r=x['f'](c,mt); q0,curva=r if isinstance(r,tuple) else (r,None)
     def q(e): lib3d.FASE[0]=(1-math.cos(2*math.pi*e))/2 if x.get('ciclo') else e; q0(e); k=curva(e) if curva else e; c.forca(mix(.15,1,k))
