@@ -16,7 +16,7 @@ const limparDados = d => {
     metaNutri: d.metaNutri && typeof d.metaNutri === 'object' ? { prot: n(d.metaNutri.prot) ?? 0, agua: n(d.metaNutri.agua) ?? 0 } : null,
     usaNutri: d.usaNutri === true,
     perfil: d.perfil && typeof d.perfil === 'object' ? { nome: s(d.perfil.nome).slice(0, 30), nascimento: /^\d{4}-\d\d-\d\d$/.test(d.perfil.nascimento) ? d.perfil.nascimento : '', altura: n(d.perfil.altura),
-      objetivo: ['massa', 'gordura', 'forca', 'saude'].includes(d.perfil.objetivo) ? d.perfil.objetivo : '' } : {},
+      objetivo: ['massa', 'gordura', 'forca', 'saude'].includes(d.perfil.objetivo) ? d.perfil.objetivo : '', sexo: ['h', 'm'].includes(d.perfil.sexo) ? d.perfil.sexo : '' } : {},
     pesos: arr(d.pesos).map(p => ({ data: dt(p.data), kg: n(p.kg) })).filter(p => p.kg > 0).sort((a, b) => a.data.localeCompare(b.data)),
     metas: arr(d.metas).map(m => ({ id: id(m.id), nome: s(m.nome), un: s(m.un), inicio: n(m.inicio) ?? 0, atual: n(m.atual) ?? 0, alvo: n(m.alvo) ?? 0 }))
   };

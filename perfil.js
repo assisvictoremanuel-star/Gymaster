@@ -59,8 +59,8 @@ function telaPerfil() {
   const massa = imc(pesoAtual(), p.altura, idade(p.nascimento));
   const linhas = [['Idade', idade(p.nascimento) != null ? `${idade(p.nascimento)} anos` : ''], ['Altura', p.altura ? `${fmt((p.altura / 100).toFixed(2))} m` : ''], ['Peso', pesoAtual() ? `${fmt(pesoAtual())} kg` : ''],
     ['IMC', massa ? [fmt(massa.v.toFixed(1)), massa.faixa].filter(Boolean).join(' · ') : p.altura ? 'Falta o peso' : pesoAtual() && p.nome ? 'Falta a altura' : ''],
-    ['Objetivo', OBJETIVOS[p.objetivo] || ''], ['Treina aqui desde', dados.registros.length ? br(dados.registros.reduce((m, r) => r.data < m ? r.data : m, hoje())) : '']].filter(l => l[1]);
-  const temFicha = p.nome || p.nascimento || p.altura || p.objetivo;
+    ['Sexo', { h: 'Homem', m: 'Mulher' }[p.sexo] || ''], ['Objetivo', OBJETIVOS[p.objetivo] || ''], ['Treina aqui desde', dados.registros.length ? br(dados.registros.reduce((m, r) => r.data < m ? r.data : m, hoje())) : '']].filter(l => l[1]);
+  const temFicha = p.nome || p.nascimento || p.altura || p.objetivo || p.sexo;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>${temFicha ? `<button class="redondo" data-a="editarPerfil" aria-label="Editar ficha">${icone('lapis')}</button>` : ''}</div>
     <header class="cabeca-perfil">${retrato(n, 'grande')}<div class="cresce"><h1 class="${(p.nome || '').length > 14 ? 'longo' : ''}">${esc(p.nome || 'Meu perfil')}</h1><p><b>Nível ${n.nivel}</b> · ${n.nome}</p><p>${n.faltam === 1 ? 'Falta 1 série' : `Faltam ${n.faltam} séries`} para o nível ${n.nivel + 1}</p></div></header>
     ${temFicha ? '' : '<button class="principal largo" data-a="editarPerfil">Fazer minha ficha</button>'}
@@ -84,6 +84,7 @@ Object.assign(acoes, {
       <div class="duas"><div><label for="pNasc">Nascimento</label><div class="data"><span>${p.nascimento ? br(p.nascimento) : 'Escolher'}</span><input id="pNasc" type="date" max="${hoje()}" value="${p.nascimento || ''}"></div></div>
       <div><label for="pAltura">Altura (cm)</label><input id="pAltura" inputmode="decimal" maxlength="5" value="${p.altura || ''}" placeholder="175"></div></div>
       <label for="pPeso">Peso de hoje (kg)</label><input id="pPeso" inputmode="decimal" maxlength="5" value="${fmt(pesoDe(hoje()))}" placeholder="${pesoAtual() ? fmt(pesoAtual()) : '70'}">
+      <div class="linha rotulo-campo"><span>Sexo</span></div>${pilulas('pSexo', [['', ''], ['h', 'Homem'], ['m', 'Mulher']], p.sexo || '', 'Sexo')}<p class="fraco nota">O boneco dos exercícios segue esta escolha.</p>
       <div class="linha rotulo-campo"><span>Objetivo</span></div>${pilulas('pObjetivo', [['', ''], ...Object.entries(OBJETIVOS)], p.objetivo || '', 'Objetivo')}
       <div class="rodape"><button class="principal largo" data-a="salvarPerfil">Salvar</button></div>`);
   },
@@ -93,7 +94,7 @@ Object.assign(acoes, {
     if (altura && altura < 3) altura = Math.round(altura * 100);
     if ($('#pAltura').value && !(altura >= 80 && altura <= 250)) return aviso('Confira a altura. Exemplo: 175');
     if (!anotarPeso(hoje(), $('#pPeso').value)) return;
-    dados.perfil = { nome: $('#pNome').value.trim(), nascimento: $('#pNasc').value > hoje() ? '' : $('#pNasc').value, altura: altura ? Math.round(altura) : null, objetivo: $('#pObjetivo').value };
+    dados.perfil = { nome: $('#pNome').value.trim(), nascimento: $('#pNasc').value > hoje() ? '' : $('#pNasc').value, altura: altura ? Math.round(altura) : null, objetivo: $('#pObjetivo').value, sexo: $('#pSexo').value };
     janela.close();
   }
 });

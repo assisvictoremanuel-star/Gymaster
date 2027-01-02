@@ -457,7 +457,7 @@ function telaTreinos() {
         const igual = a?.series?.[ja], passo = cardio ? 'Cardio' : `Série ${ja + 1} de ${alvoSeries(it)}${s && igual && igual.kg === s.kg && igual.reps === s.reps ? ' · igual à última vez' : ''}`, pronta = s?.reps != null && !cardio && (!conselho || a.carga == null);
         const corpo = comecou ? `<button class="so" data-a="musculosTreino" aria-label="Músculos deste treino">${miniCorpo([], corProgresso(t.itens, 4))}</button>` : '';
         return `<div class="exercicio exec atual">
-        <div class="cena"><button class="so vitrine" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
+        <div class="cena"><button class="so vitrine" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${animacaoDe(it.nome) ? bonecoDe(it.nome, false) : foto(it.nome)}</button>
           <div class="legenda-foto"><b class="nome-atual">${esc(it.nome)}</b><p class="alvo"><span>${esc(metaTexto(it))}</span>${selo}</p></div></div>
         ${conselho ? `<p class="dica">${conselho}</p>` : ''}
         ${pronta ? `<div class="proxima"><button class="so marcar valores" data-a="registrar" data-i="${i}" aria-label="${passo}: ${serieTexto(s)}. Toque para mudar"><small>${passo}</small><span>${s.kg != null ? `<b>${fmt(s.kg)}</b> kg <i>×</i> ` : ''}<b>${s.reps}</b>${s.kg != null ? '' : ' reps'}${icone('lapis')}</span></button>${corpo}</div>
@@ -710,7 +710,7 @@ function telaObjetivos() {
     ${dados.metas.length ? '' : '<button class="largo" data-a="meta">Nova meta</button>'}
     ${cartaoMedidas()}
     ${musculosDaSemana()}
-    <p class="versao">Gymaster · versão 39</p>`;
+    <p class="versao">Gymaster · versão 40</p><p class="versao credito">Bonecos: corpo MakeHuman (CC0) e músculos Z-Anatomy / BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
@@ -859,9 +859,9 @@ const acoes = {
     const ins = INSTRUCOES[d.n];
     // Com foto, os botões flutuam sobre ela e o nome vem logo abaixo
     abrir(`<div class="fixo ${p ? 'sobre' : ''}">${p ? `<div class="linha topo">${d.g ? `<button class="redondo" data-a="grupo" data-g="${d.g}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<b class="cresce" aria-hidden="true">${esc(d.n)}</b><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>` : topo(d.n, d.g)}</div>
-      ${p ? `<div class="demo" data-ver="auto"><img src="${BASE}${p}/0.jpg" alt="Posição inicial" crossorigin="anonymous"><img src="${BASE}${p}/1.jpg" alt="Posição final" crossorigin="anonymous">
+      ${p ? `<div class="demo ${animacaoDe(d.n) ? 'com-boneco' : ''}" data-ver="auto">${animacaoDe(d.n) ? bonecoDe(d.n) : `<img src="${BASE}${p}/0.jpg" alt="Posição inicial" crossorigin="anonymous"><img src="${BASE}${p}/1.jpg" alt="Posição final" crossorigin="anonymous">`}
         <div class="fases" role="group" aria-label="O que mostrar na foto">${[['auto', `${icone('tocar')} Movimento`], ['0', 'Início'], ['1', 'Fim']].map(([v, n]) => `<button data-fase="${v}" aria-pressed="${v === 'auto'}">${n}</button>`).join('')}</div></div>
-      <h2 class="nome-ex">${esc(d.n)}</h2>` : ''}
+      ${escolherBoneco(d.n)}<h2 class="nome-ex">${esc(d.n)}</h2>` : ''}
       <p class="sub-ex">${esc([grupoDe(d.n), Object.hasOwn(EQUIPAMENTO, d.n) ? EQUIPAMENTO[d.n] : 'Criado por você'].filter(Boolean).join(' · '))}</p>
       ${feitos.length ? `<div class="placar"><span><b>${feitos.length}</b> ${feitos.length === 1 ? 'treino' : 'treinos'}</span>${cargas.length ? `<span><b>${fmt(Math.max(...cargas))}</b> kg de recorde</span>` : ''}</div>
         <dl class="ficha historico">${[...feitos].sort((a, b) => b.data.localeCompare(a.data)).slice(0, 5).map(r => `<div><dt>${new Date(r.data + 'T12:00').toLocaleDateString('pt-BR')}</dt><dd>${r.series?.length ? seriesTexto(r.series) : r.carga != null ? `${fmt(r.carga)} kg` : 'Feito'}</dd></div>`).join('')}</dl>` : ''}

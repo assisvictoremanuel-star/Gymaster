@@ -1,13 +1,13 @@
 // Busca na rede primeiro (pega atualizações) e usa a cópia salva sem internet
-const CACHE = 'gymaster-39';
-const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'exercicios.js', 'app.js', 'extras.js', 'perfil.js', 'senha.js', 'seguranca.js', 'musculos.js', 'instrucoes.js', 'camera.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png'];
+const CACHE = 'gymaster-40';
+const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'exercicios.js', 'app.js', 'extras.js', 'perfil.js', 'animacoes.js', 'senha.js', 'seguranca.js', 'musculos.js', 'instrucoes.js', 'camera.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(k => Promise.all(k.filter(x => /^gymaster-\d+$/.test(x) && x !== CACHE).map(x => caches.delete(x))))
   .then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   // Fotos dos exercícios: depois de vistas uma vez, ficam guardadas para usar sem internet
-  if (/^https:\/\/(cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com)\/yuhonas\/free-exercise-db[@/]/.test(e.request.url)) {
+  if (/^https:\/\/(cdn\.jsdelivr\.net\/gh|raw\.githubusercontent\.com)\/yuhonas\/free-exercise-db[@/]/.test(e.request.url) || e.request.url.startsWith(self.registration.scope + 'anim/')) {
     e.respondWith(caches.open('gymaster-fotos').then(async c => (await c.match(e.request, { ignoreVary: true })) || fetch(e.request).then(r => {
       if (r.ok) c.put(e.request, r.clone());
       return r;

@@ -476,7 +476,7 @@ function desfazerTrocasVencidas() {
 
 /* ---------- fotos dos treinos sem internet ---------- */
 let fotosPedidas = '', fotosGuardadas = [0, 0];
-const urlsDosTreinos = () => [...new Set(dados.treinos.flatMap(t => t.itens.map(i => i.nome)).filter(n => Object.hasOwn(PASTAS, n)).flatMap(n => [0, 1].map(k => `${BASE}${PASTAS[n]}/${k}.jpg`)))];
+const urlsDosTreinos = () => [...new Set(dados.treinos.flatMap(t => t.itens.map(i => i.nome)).filter(n => Object.hasOwn(PASTAS, n)).flatMap(n => [...[0, 1].map(k => `${BASE}${PASTAS[n]}/${k}.jpg`), ...(animacaoDe(n) ? [new URL(arquivoAnimacao(animacaoDe(n)), location.href).href] : [])]))];
 async function guardarFotos() {
   if (!window.caches) return;
   const urls = urlsDosTreinos(), chave = urls.join();
