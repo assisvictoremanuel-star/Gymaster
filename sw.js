@@ -1,5 +1,5 @@
 // Busca na rede primeiro (pega atualizações) e usa a cópia salva sem internet
-const CACHE = 'gymaster-28';
+const CACHE = 'gymaster-29';
 const ARQUIVOS = ['./', 'index.html', 'estilo.css', 'exercicios.js', 'app.js', 'extras.js', 'senha.js', 'seguranca.js', 'musculos.js', 'instrucoes.js', 'camera.js', 'manifest.webmanifest', 'icone-180.png', 'icone-512.png'];
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(ARQUIVOS.map(a => new Request(a, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys()

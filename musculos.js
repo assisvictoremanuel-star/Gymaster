@@ -46,7 +46,18 @@ const FIBRAS_COSTAS = 'M97 72C90 80 82 82 72 83M97 88C93 90 90 93 88 97M55 92C54
 
 const NOMES_MUSCULOS = { neck: 'Pescoço', traps: 'Trapézio', shoulders: 'Ombros', chest: 'Peito', biceps: 'Bíceps', triceps: 'Tríceps', forearms: 'Antebraços', abdominals: 'Abdômen', abductors: 'Abdutores', adductors: 'Adutores', quadriceps: 'Quadríceps', hamstrings: 'Posteriores de coxa', glutes: 'Glúteos', calves: 'Panturrilhas', lats: 'Dorsais', 'middle back': 'Meio das costas', 'lower back': 'Lombar' };
 
-const COR_PRINCIPAL = '#ef2b2b', COR_SECUNDARIO = '#ffb6c4';
+const COR_PRINCIPAL = '#ffab2e', COR_SECUNDARIO = '#8f6a35';
+
+// Boneco pequeno para cartões e listas: só cores chapadas, sem degradês nem texto
+function miniCorpo(nomes) {
+  const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
+  const p = new Set(achados.flatMap(m => m[0])), s = new Set(achados.flatMap(m => m[1]));
+  const lado = (musculos, neutro, x) => {
+    const metade = `<path d="${SILHUETA}" fill="#3a403b"/><path d="${neutro}" fill="#4a514b"/>${Object.entries(musculos).map(([k, d]) => `<path d="${d}" fill="${p.has(k) ? COR_PRINCIPAL : s.has(k) ? COR_SECUNDARIO : '#5a625b'}"/>`).join('')}`;
+    return `<g transform="translate(${x})">${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}<path d="${CABECA}" fill="#4a514b"/></g><path d="${CABECA}" fill="#4a514b"/></g>`;
+  };
+  return `<svg class="mini-corpo" viewBox="0 0 360 412" aria-hidden="true">${lado(FRENTE, NEUTRO_FRENTE, -10)}${lado(COSTAS, NEUTRO_COSTAS, 170)}</svg>`;
+}
 
 // Aceita um exercício ou uma lista: o resumo de um treino junta os músculos de todos
 function mapaMuscular(nomes, titulo = 'Músculos trabalhados') {
@@ -67,16 +78,16 @@ function desenhoCorpo(corDe, descricao) {
   const cor = k => corDe(k) || 'url(#mm-base)';
   const corpo = (musculos, neutro, fibras, x, titulo) => {
     const partes = Object.entries(musculos).map(([k, d]) => [d, cor(k)]);
-    const metade = `<path d="${SILHUETA}" fill="#2b313d"/>
-      <g stroke="#171b22" stroke-width="1" stroke-linejoin="round"><path d="${neutro}" fill="#3a4150"/>${partes.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('')}</g>
+    const metade = `<path d="${SILHUETA}" fill="#2a2f2b"/>
+      <g stroke="#121513" stroke-width="1" stroke-linejoin="round"><path d="${neutro}" fill="#3a403b"/>${partes.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('')}</g>
       <path d="${partes.map(p => p[0]).join('')}" fill="url(#mm-volume)"/>
       <path d="${fibras}" fill="none" stroke="#0b0d10" stroke-opacity=".22" stroke-width=".9" stroke-linecap="round"/>`;
     return `<g transform="translate(${x})">${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}</g>
-      <g fill="#3a4150" stroke="#3a4150" stroke-width=".8"><path d="${CABECA}"/><path d="${CABECA}" transform="matrix(-1 0 0 1 200 0)"/></g>
-      <text x="100" y="430" text-anchor="middle" fill="#8d96a6" font-size="15" font-weight="600" letter-spacing="2">${titulo}</text></g>`;
+      <g fill="#3a403b" stroke="#3a403b" stroke-width=".8"><path d="${CABECA}"/><path d="${CABECA}" transform="matrix(-1 0 0 1 200 0)"/></g>
+      <text x="100" y="430" text-anchor="middle" fill="#8b9289" font-size="15" font-weight="600" letter-spacing="2">${titulo}</text></g>`;
   };
   return `<svg class="corpo" viewBox="0 0 360 438" role="img" aria-label="${descricao}">
-      <defs><linearGradient id="mm-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#626b7b"/><stop offset="1" stop-color="#4b5362"/></linearGradient>
+      <defs><linearGradient id="mm-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#697169"/><stop offset="1" stop-color="#4d554e"/></linearGradient>
       <radialGradient id="mm-volume" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
       ${corpo(FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, -10, 'FRENTE')}${corpo(COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 170, 'COSTAS')}</svg>`;
 }

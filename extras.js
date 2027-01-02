@@ -85,7 +85,7 @@ function encerrarTreino() {
   dados.sessoes.forEach(s => { if (s.ativo) { s.ativo = false; s.fim = Date.now(); } });
 }
 function cartaoCronometro(t) {
-  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar" data-a="iniciarTreino">${icone('relogio')} Iniciar treino</button>` : '';
+  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar" data-a="iniciarTreino">${icone('tocar')} Iniciar treino</button>` : '';
 }
 // Faixa com o tempo do treino, presa no topo
 function barraTreino() {
@@ -123,7 +123,7 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- corpo vivo e níveis ---------- */
-const ESTADOS = { recuperando: ['#ff4d4d', 'Recuperando', 'treinou hoje ou ontem'], pronto: ['#c6f24e', 'Pronto', 'há 2 a 6 dias'], esquecido: [null, 'Esquecido', 'há 7 dias ou mais, ou nunca'] };
+const ESTADOS = { recuperando: ['#ffab2e', 'Recuperando', 'treinou hoje ou ontem'], pronto: ['#c6f24e', 'Pronto', 'há 2 a 6 dias'], esquecido: [null, 'Esquecido', 'há 7 dias ou mais, ou nunca'] };
 // Estado e pontos de cada músculo, calculados do que já foi anotado
 function corpoAtual() {
   const m = Object.fromEntries(Object.keys(NOMES_MUSCULOS).map(k => [k, { xp: 0, ultimo: '' }])), maiores = {};
@@ -148,7 +148,7 @@ function corpoAtual() {
   return m;
 }
 const figuraViva = m => desenhoCorpo(k => m[k] && ESTADOS[m[k].estado][0], 'Músculos: ' + Object.entries(m).filter(([, x]) => x.estado !== 'esquecido').map(([k, x]) => `${NOMES_MUSCULOS[k]} ${ESTADOS[x.estado][1]}`).join(', '));
-const legendaViva = () => `<div class="legendas">${Object.values(ESTADOS).map(([cor, nome]) => `<span><i style="background:${cor || '#626b7b'}"></i>${nome}</span>`).join('')}</div>`;
+const legendaViva = () => `<div class="legendas">${Object.values(ESTADOS).map(([cor, nome]) => `<span><i style="background:${cor || '#697169'}"></i>${nome}</span>`).join('')}</div>`;
 // O treino que mais pega músculos descansados ou esquecidos
 function sugestao(m) {
   const notas = dados.treinos.filter(t => t.itens.length).map(t => {
@@ -162,13 +162,15 @@ function sugestao(m) {
   if (melhor.pontos <= 0) return { texto: 'Os músculos dos seus treinos ainda estão se recuperando. Hoje vale descansar.' };
   return { t: melhor.t, texto: `Sugestão: <b>${esc(melhor.t.nome)}</b>, para ${melhor.livres.slice(0, 3).map(k => NOMES_MUSCULOS[k].toLowerCase()).join(', ')}.` };
 }
+// Com treino marcado para hoje, a sugestão vira só uma alternativa
+const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? s.texto.replace('Sugestão:', 'Outra opção:') : s.texto;
 function cartaoCorpo() {
   const m = corpoAtual(), s = sugestao(m);
   const top = Object.entries(m).filter(([, x]) => x.xp).sort((a, b) => b[1].xp - a[1].xp).slice(0, 3);
-  return `<h2>Seu corpo</h2><button class="cartao vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">
+  return `<h2>Seu corpo</h2><button class="vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">
     ${figuraViva(m)}${legendaViva()}
-    <span class="niveis-topo">${top.length ? top.map(([k, x]) => `<span class="tag">${NOMES_MUSCULOS[k]} · nível ${x.nivel}</span>`).join('') : '<small>Anote um treino para o corpo acender.</small>'}</span>
-    <span class="sugestao">${s.texto}</span></button>`;
+    <span class="niveis-topo">${top.length ? top.map(([k, x]) => `<span><small>${NOMES_MUSCULOS[k]}</small><b>Nível ${x.nivel}</b><span class="barra"><i style="width:${x.pct}%"></i></span></span>`).join('') : '<small class="cresce centro">Anote um treino para o corpo acender.</small>'}</span>
+    <span class="sugestao">${textoSugestao(s)}</span></button>`;
 }
 const niveis = () => Object.fromEntries(Object.entries(corpoAtual()).map(([k, x]) => [k, x.nivel]));
 
@@ -199,7 +201,7 @@ function ajustarContinuar() {
 function compartilharCartao(titulo, linhas, destaques = []) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d'), fonte = (p, w = 800) => x.font = `${w} ${p}px -apple-system, system-ui, sans-serif`;
-  x.fillStyle = '#0a0b0e'; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = '#0e100f'; x.fillRect(0, 0, 1080, 1350);
   x.fillStyle = '#c6f24e'; x.fillRect(80, 90, 120, 12);
   fonte(38); x.fillText('GYMASTER', 80, 170);
   x.fillStyle = '#f4f6f8'; fonte(76); x.fillText(titulo, 80, 280, 920);
@@ -245,9 +247,11 @@ function musculosDaSemana() {
   const desde = inicioSemana(), total = Object.fromEntries(Object.keys(EXERCICIOS).filter(g => g !== 'Cardio').map(g => [g, 0]));
   dados.registros.filter(r => r.data >= desde).forEach(r => { const g = grupoDe(r.nome); if (g in total) total[g] += r.series?.length || 1; });
   const maior = Math.max(10, ...Object.values(total));
-  return `<h2>Séries nesta semana</h2><div class="cartao">${Object.entries(total).map(([g, n]) =>
+  const feitos = Object.entries(total).filter(([, n]) => n), zerados = Object.keys(total).filter(g => !total[g]);
+  return `<h2>Séries nesta semana</h2>${feitos.map(([g, n]) =>
     `<div class="grupo"><span>${g}</span><span class="barra"><i style="width:${n / maior * 100}%"></i></span><b>${n}</b></div>`).join('')}
-    <p class="fraco">Conta o grupo principal de cada exercício. Uma referência comum é de 10 a 20 séries por grupo na semana; no começo, menos já funciona.</p></div>`;
+    <p class="fraco">${feitos.length ? `Sem séries: ${zerados.join(', ').toLowerCase() || 'nenhum grupo'}.` : 'Nenhuma série anotada nesta semana.'}</p>
+    <p class="fraco">Conta o grupo principal de cada exercício. Uma referência comum é de 10 a 20 séries por grupo na semana; no começo, menos já funciona.</p>`;
 }
 
 /* ---------- medidas do corpo ---------- */
@@ -256,7 +260,7 @@ const serieMedida = k => dados.medidas.filter(m => m[k] != null).map(m => ({ dat
 function cartaoMedidas() {
   return `<h2>Medidas do corpo</h2><div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
     const s = serieMedida(k), dif = s.length > 1 ? Math.round((s.at(-1).kg - s[0].kg) * 10) / 10 : 0;
-    return `<button class="cartao" data-a="verMedida" data-k="${k}"><small>${nome}</small><b>${s.length ? fmt(s.at(-1).kg) + ' cm' : '–'}</b><small>${s.length > 1 ? `${dif > 0 ? '+' : ''}${fmt(dif)} cm` : '&nbsp;'}</small></button>`;
+    return `<button data-a="verMedida" data-k="${k}"><small>${nome}</small><b>${s.length ? fmt(s.at(-1).kg) + ' cm' : '–'}</b><small>${s.length > 1 ? `${dif > 0 ? '+' : ''}${fmt(dif)} cm` : '&nbsp;'}</small></button>`;
   }).join('')}</div><button class="largo" data-a="medir">${icone('mais')} Anotar medidas</button>`;
 }
 
@@ -365,7 +369,7 @@ Object.assign(acoes, {
     const m = corpoAtual(), s = sugestao(m);
     const ordem = Object.entries(m).sort((a, b) => b[1].xp - a[1].xp);
     abrir(`${topo('Seu corpo')}<div class="passos">${figuraViva(m)}</div>${legendaViva()}
-      <p class="dica">${s.texto}</p>
+      <p class="dica">${textoSugestao(s)}</p>
       ${s.t ? `<button class="principal largo" data-a="treinarSugestao" data-id="${s.t.id}">Abrir ${esc(s.t.nome)}</button>` : ''}
       <h3>Níveis</h3>${ordem.map(([k, x]) => `<div class="nivel"><div class="linha"><b>${NOMES_MUSCULOS[k]}</b><span class="tag">Nível ${x.nivel}</span></div>
         <span class="barra"><i style="width:${x.pct}%"></i></span>
