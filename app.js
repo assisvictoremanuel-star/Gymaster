@@ -99,9 +99,39 @@ const alvoSeries = it => Math.min(10, Math.max(1, parseInt(it.series) || 3));
 // Quantas séries já foram anotadas hoje; registro antigo, sem séries, conta como completo
 const completo = it => { const r = deHoje(it.nome); return !!r && (!r.series?.length || r.series.length >= alvoSeries(it)); };
 const serieTexto = s => `${s.kg != null ? fmt(s.kg) + ' kg' : ''}${s.kg != null && s.reps != null ? ' × ' : ''}${s.reps != null ? s.reps + (s.kg == null ? ' reps' : '') : ''}`;
-const linhaSerie = (i, hojeS, antes) => `<div class="serie ${hojeS ? 'salva' : ''}"><span>${i + 1}</span>
-  <input class="s-kg" inputmode="decimal" aria-label="Carga da série ${i + 1} em kg" placeholder="${antes?.kg != null ? fmt(antes.kg) : 'kg'}" value="${fmt(hojeS?.kg)}">
-  <input class="s-reps" inputmode="numeric" aria-label="Repetições da série ${i + 1}" placeholder="${antes?.reps ?? 'reps'}" value="${hojeS?.reps ?? ''}"></div>`;
+// "antes" é a série da última vez; "sug" é o valor mostrado em cinza, aceito com um toque em Salvar
+const campoSerie = (i, c, un, passo, valor, sug) => `<div class="campo"><button class="redondo" data-a="soma" data-c="${c}" data-v="-${passo}" aria-label="Diminuir ${un === 'kg' ? 'carga' : 'repetições'}">${icone('menos')}</button>
+    <label><input class="${c}" inputmode="${un === 'kg' ? 'decimal' : 'numeric'}" maxlength="6" autocomplete="off" aria-label="${un === 'kg' ? `Carga da série ${i + 1} em kg` : `Repetições da série ${i + 1}`}" placeholder="${sug != null ? fmt(sug) : '–'}" value="${fmt(valor)}"><span>${un}</span></label>
+    <button class="redondo" data-a="soma" data-c="${c}" data-v="${passo}" aria-label="Aumentar ${un === 'kg' ? 'carga' : 'repetições'}">${icone('mais')}</button></div>`;
+const linhaSerie = (i, hojeS, antes, sug = antes, meta = '') => `<div class="serie ${hojeS ? 'salva' : ''}" data-k="${antes?.kg ?? ''}" data-r="${antes?.reps ?? ''}"><span class="n-serie">${hojeS ? icone('certo') : i + 1}</span>
+  <div class="s-topo"><b>Série ${i + 1}</b><small>${serieTexto(antes || {}) ? `Última vez ${serieTexto(antes)}` : esc(meta)}</small><em></em></div>
+  ${campoSerie(i, 's-kg', 'kg', 2.5, hojeS?.kg, sug?.kg)}${campoSerie(i, 's-reps', 'reps', 1, hojeS?.reps, sug?.reps)}<span class="s-abrir">${icone('lapis')}</span></div>`;
+// Lê uma série; na que está aberta, campo vazio vale a sugestão em cinza (série já salva e apagada não volta)
+function lerSerie(l, sugerir = true) {
+  const ler = c => { const e = $(c, l); return num(e.value) ?? (sugerir && l.matches('.ativa:not(.salva)') ? num(e.placeholder) : null); };
+  const kg = ler('.s-kg'), reps = ler('.s-reps');
+  return { kg: kg != null && kg >= 0 ? kg : null, reps: reps != null && reps >= 0 ? Math.round(reps) : null };
+}
+function ajustarSeries() {
+  janela.querySelectorAll('#series-lista input').forEach(c => { const n = (c.value || c.placeholder).length; c.style.setProperty('--n', Math.max(1, n)); c.classList.toggle('longo', n > 4); });
+  const l = $('#series-lista .ativa', janela), txt = $('#serie-resumo');
+  if (!l) { if (txt) txt.textContent = ''; return; }
+  const s = lerSerie(l), k = num(l.dataset.k), rp = num(l.dataset.r), i = [...l.parentNode.children].indexOf(l) + 1;
+  const dif = s.kg != null && k != null && s.kg !== k ? [s.kg - k, 'kg'] : s.reps != null && rp != null && s.reps !== rp ? [s.reps - rp, 'reps'] : null;
+  const em = $('em', l); em.textContent = dif ? `${dif[0] > 0 ? '+' : '−'}${fmt(Math.round(Math.abs(dif[0]) * 100) / 100)} ${dif[1]}` : ''; em.className = dif?.[0] > 0 ? 'subiu' : '';
+  if (txt) txt.textContent = serieTexto(s) ? `Série ${i}: ${serieTexto(s)}` : `Série ${i}: informe carga e repetições`;
+}
+function abrirSerie(l) {
+  if (!l || l.classList.contains('ativa')) return;
+  janela.querySelectorAll('#series-lista .ativa').forEach(y => y.classList.remove('ativa'));
+  l.classList.add('ativa');
+  // Com tudo anotado, mexer em uma série destaca "Salvar alterações"
+  if (!$('.serie:not(.salva):not(.ativa)', l.parentNode)) l.parentNode.classList.add('editou');
+  ajustarSeries();
+}
+janela.addEventListener('click', e => abrirSerie(e.target.closest('.serie')));
+janela.addEventListener('focusin', e => { if (e.target.matches('.serie input')) { abrirSerie(e.target.closest('.serie')); e.target.select(); } });
+janela.addEventListener('input', e => { if (e.target.matches('.serie input')) ajustarSeries(); });
 // Sugere subir a carga quando todas as séries bateram o máximo de repetições
 function dica(it, r) {
   const topo = Math.max(...(String(it.reps).match(/\d+/g) || []).map(Number));
@@ -239,19 +269,26 @@ function telaTreinos() {
     ${lembrete()}`;
   }
   const feitos = t.itens.filter(completo).length, atual = t.itens.findIndex(x => !completo(x));
+  const comecou = emAndamento()?.treino === t.id || t.itens.some(x => deHoje(x.nome)), total = t.itens.reduce((n, x) => n + alvoSeries(x), 0);
+  const minutos = Math.max(5, Math.round(t.itens.reduce((n, x) => n + alvoSeries(x) * (45 + (x.descanso || 90)), 0) / 300) * 5);
+  const parte = x => completo(x) ? 1 : (deHoje(x.nome)?.series?.length || 0) / alvoSeries(x);
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
     <div class="linha"><a class="botao redondo" href="spotify:" aria-label="Abrir o Spotify">${icone('musica')}</a><button class="redondo" data-a="descansar" aria-label="Descanso">${icone('relogio')}</button>
     <button class="redondo" data-a="editarTreino" aria-label="Editar este treino">${icone('lapis')}</button></div></div>
-    <header class="cabeca-treino"><h1>${esc(t.nome)}</h1>${miniCorpo(t.itens.map(i => i.nome))}</header>
+    <header class="cabeca-treino cabeca-exec ${comecou ? 'compacta' : ''} ${t.nome.length > 24 ? 'comprido' : ''}"><div class="cresce"><h1>${esc(t.nome)}</h1>${t.itens.length && !comecou ? `<p>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}, ${total} ${total === 1 ? 'série' : 'séries'}<br>Cerca de ${minutos} min</p>` : ''}</div>${comecou ? '' : miniCorpo(t.itens.map(i => i.nome))}${comecou && t.itens.length ? `<span class="conta" role="img" aria-label="${feitos} de ${t.itens.length} exercícios feitos"><b>${feitos}</b>/${t.itens.length}</span>` : ''}</header>
+    ${comecou && t.itens.length ? `<div class="progresso"><div class="segs">${t.itens.map(x => `<i class="${completo(x) ? 'ok' : ''}" style="--p:${Math.round(parte(x) * 100)}%"></i>`).join('')}</div></div>` : ''}
     ${cartaoCronometro(t)}
-    ${t.itens.length ? `<div class="progresso"><div class="linha"><small>${feitos === t.itens.length ? 'Treino concluído' : 'Feitos hoje'}</small><b>${feitos}/${t.itens.length}</b></div><div class="segs">${t.itens.map(x => `<i class="${completo(x) ? 'ok' : ''}"></i>`).join('')}</div></div>` : ''}
     ${t.itens.map((it, i) => {
-      const u = ultimo(it.nome), feito = completo(it), parcial = !feito && deHoje(it.nome)?.series.length;
-      return `<div class="cartao exercicio ${feito ? 'feito' : i === atual ? 'atual' : ''}">
+      const a = anterior(it.nome), h = deHoje(it.nome), feito = completo(it), parcial = !feito && h?.series.length, melhor = r => r?.carga != null ? `${fmt(r.carga)} kg` : '';
+      const botao = `<button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar séries' : 'Anotar série'}">${feito ? icone('certo') : parcial ? `${parcial}/${alvoSeries(it)}` : i === atual ? 'Anotar série 1' : 'Anotar'}</button>`;
+      const selo = recorde(it.nome) ? '<span class="tag recorde">Recorde</span>' : '';
+      if (i === atual) return `<div class="cartao exercicio exec atual ${parcial ? 'parcial' : ''} ${it.nome.length > 40 ? 'comprido' : ''}">
+        <div class="vitrine"><button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}<span class="ajuda">${icone('info')} Como fazer</span></button><b>${esc(it.nome)}</b></div>
+        <div class="alvo"><span><b>${esc(it.series)} × ${esc(it.reps)}</b><small>Meta</small></span>${melhor(a) ? `<span><b>${melhor(a)}</b><small>Última vez</small></span>` : ''}${selo}</div>${botao}</div>`;
+      const n = h?.series?.length, sub = feito ? [n ? `${n} ${n === 1 ? 'série' : 'séries'}` : 'Feito', melhor(h)] : [`${esc(it.series)} × ${esc(it.reps)}`, melhor(a) && `última ${melhor(a)}`];
+      return `<div class="cartao exercicio exec ${feito ? 'feito' : ''}">
         <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
-        <div class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}${u?.carga != null ? ` · última ${fmt(u.carga)} kg` : ''}</small>
-          ${recorde(it.nome) ? '<span class="tag">Recorde</span> ' : ''}${feito ? '' : `<button class="link" data-a="como" data-n="${esc(it.nome)}">${icone('info')} Como fazer</button>`}</div>
-        <button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar séries' : 'Anotar série'}">${feito ? icone('certo') : parcial ? `${parcial}/${alvoSeries(it)}` : 'Anotar'}</button></div>`;
+        <div class="cresce"><b>${esc(it.nome)}</b><small>${sub.filter(Boolean).join(' · ')}</small>${selo}</div>${botao}</div>`;
     }).join('') || `${vazioCom('halter', 'Treino vazio', 'Escolha os exercícios na aba Montar.')}<button class="principal largo" data-a="editarTreino">Montar este treino</button>`}
     ${feitos ? '<button class="largo" data-a="resumo">Ver resumo do treino</button>' : ''}
     ${t.itens.length ? '<button class="largo" data-a="musculosTreino">Músculos deste treino</button>' : ''}`;
@@ -429,14 +466,15 @@ function descansar(segundos) {
   agendarSom(ms);
   const el = descansoEl;
   clearInterval(relogio); el.hidden = false;
-  el.innerHTML = '<div class="linha"><span></span><div><button class="mini" data-d="mais">+15 s</button> <button class="mini" data-d="pular">Pular</button></div></div><div class="barra"><i></i></div>';
+  el.innerHTML = '<i></i><div class="linha"><p><small>Descanso</small><span></span></p><div><button class="mini" data-d="mais">+15 s</button> <button class="mini" data-d="pular">Pular</button></div></div>';
+  el.classList.remove('acabou');
   const texto = $('span', el), barra = $('i', el);
   const passo = () => {
     const resta = Math.max(0, fim - Date.now());
     const s = Math.ceil(resta / 1000);
-    texto.textContent = resta ? `Descanso ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Bora! Próxima série';
+    texto.textContent = resta ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : 'Próxima série';
     barra.style.width = `${resta / total * 100}%`;
-    if (!resta) clearInterval(relogio);
+    if (!resta) { clearInterval(relogio); el.classList.add('acabou'); $('small', el).textContent = 'Descanso completo'; $('[data-d=pular]', el).textContent = 'Fechar'; }
   };
   passo(); relogio = setInterval(passo, 250);
   el.onclick = e => {
@@ -547,36 +585,47 @@ const acoes = {
     if (grupoDe(nome) === 'Cardio') return abrir(`${topo(nome)}<button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Marcar como feito</button>`);
     const r = deHoje(nome), a = anterior(nome), n = Math.max(alvoSeries(it), r?.series?.length || 0), graf = evolucao(nome);
     const antes = i => a?.series?.length ? a.series[Math.min(i, a.series.length - 1)] : a?.carga != null ? { kg: a.carga } : null;
-    const prox = proximo(treinoAberto(), Number(d.i));
-    const texto = a ? (a.series?.length ? a.series.map(serieTexto).join(' · ') : a.carga != null ? `${fmt(a.carga)} kg` : 'feito') : '';
-    abrir(`${topo(nome)}
-      <div class="linha resumo-ex">${foto(nome, 'bolinha')}<p class="fraco cresce">${a ? `Da última vez (${br(a.data)}): ${texto}` : 'Anote a carga e as repetições de cada série.'}</p></div>
+    // Se hoje a carga já mudou em relação à última vez, a série seguinte parte da carga de hoje
+    const sug = i => { const h = r?.series?.[i - 1], x = antes(i); return !h ? x : { kg: !x || h.kg !== antes(i - 1)?.kg ? h.kg : x.kg, reps: x?.reps ?? h.reps }; };
+    const prox = proximo(treinoAberto(), Number(d.i)), desc = it.descanso || 90, meta = `Meta: ${it.series} × ${it.reps}`;
+    const texto = a ? (a.series?.length ? a.series.map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') : a.carga != null ? `${fmt(a.carga)} kg` : 'feito') : '';
+    abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small>${esc(it.series)} × ${esc(it.reps)} · descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
       ${dica(it, a) ? `<p class="dica">${dica(it, a)}</p>` : ''}
-      <div class="serie cabeca"><span>Série</span><small>Carga (kg)</small><small>Repetições</small></div>
-      <div id="series-lista">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i))).join('')}</div>
-      <div class="linha"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
+      <div id="series-lista" data-reps="${parseInt(it.reps) || 10}" data-meta="${esc(meta)}">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i), sug(i), meta)).join('')}</div>
+      <div class="linha acoes-serie"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
         ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
+      ${a ? `<p class="fraco">Da última vez (${br(a.data)}): ${texto}</p>` : ''}
       ${graf.length ? `<h3>Evolução da carga</h3>${graf.length > 1 ? grafico(graf, 'Carga') : `<p class="fraco">O gráfico aparece depois de dois dias anotados.</p>`}` : ''}
       <div class="rodape">${completo(it) && prox >= 0
-        ? `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}" data-p="${prox}">Próximo: ${esc(treinoAberto().itens[prox].nome)} ${icone('seta')}</button>
+        ? `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}" data-p="${prox}"><span>Próximo: ${esc(treinoAberto().itens[prox].nome)}</span> ${icone('seta')}</button>
           <button class="largo" data-a="salvarCarga" data-i="${d.i}">Salvar alterações</button>`
-        : `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Salvar e descansar</button>`}</div>`);
-    $('#series-lista .serie:not(.salva)', janela)?.classList.add('proxima');
+        : `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}"><span>Salvar e descansar<small id="serie-resumo"></small></span></button>`}</div>`);
+    $('#series-lista .serie:not(.salva)', janela)?.classList.add('ativa');
+    ajustarSeries();
+  },
+  // Botões − e +: partem do valor digitado, da sugestão ou do alvo do treino
+  soma: (d, b) => {
+    const l = b.closest('.serie'), c = $('.' + d.c, l), v = num(c.value) ?? num(c.placeholder), passo = Number(d.v);
+    c.value = fmt(v === null && d.c === 's-reps' ? Number(l.parentNode.dataset.reps) : Math.round(Math.max(0, (v ?? 0) + passo) * 100) / 100);
+    ajustarSeries();
   },
   maisSerie: () => {
     const l = $('#series-lista');
-    if (l.children.length < 10) l.insertAdjacentHTML('beforeend', linhaSerie(l.children.length));
+    if (l.children.length >= 10) return;
+    l.insertAdjacentHTML('beforeend', linhaSerie(l.children.length, null, null, lerSerie(l.lastElementChild), l.dataset.meta));
+    if (!$('.serie:not(.salva):not(:last-child)', l)) abrirSerie(l.lastElementChild);
+    ajustarSeries();
   },
   // Preenche os campos vazios com o que está em cinza (a última vez)
-  repetir: () => janela.querySelectorAll('#series-lista input').forEach(c => { if (!c.value && num(c.placeholder) !== null) c.value = c.placeholder; }),
+  repetir: () => {
+    janela.querySelectorAll('#series-lista .serie').forEach(l => [['.s-kg', 'k'], ['.s-reps', 'r']].forEach(([c, k]) => { if (!$(c, l).value && l.dataset[k]) $(c, l).value = fmt(l.dataset[k]); }));
+    ajustarSeries();
+  },
   salvarCarga: d => {
     const item = treinoAberto().itens[d.i], nome = item.nome;
-    const series = [...janela.querySelectorAll('#series-lista .serie')].map(l => {
-      const kg = num($('.s-kg', l).value), reps = num($('.s-reps', l).value);
-      return { kg: kg != null && kg >= 0 ? kg : null, reps: reps != null && reps >= 0 ? Math.round(reps) : null };
-    }).filter(s => s.kg != null || s.reps != null);
+    const series = [...janela.querySelectorAll('#series-lista .serie')].map(l => lerSerie(l, d.p === undefined)).filter(s => s.kg != null || s.reps != null);
     const comSeries = !!$('#series-lista', janela), jaEraRecorde = recorde(nome), antes = niveis();
-    if (!series.length && comSeries) return aviso('Anote pelo menos uma série');
+    if (!series.length && comSeries) return aviso('Informe a carga e as repetições');
     const cargas = series.map(s => s.kg).filter(k => k != null);
     dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
     dados.registros.push({ nome, data: hoje(), carga: cargas.length ? Math.max(...cargas) : null, series });
@@ -592,6 +641,7 @@ const acoes = {
     acoes.registrar(d);
     descansar(item.descanso || 90);
     janela.scrollTop = onde;
+    $('#series-lista .ativa', janela)?.scrollIntoView({ block: 'nearest' });
   },
   descansar,
   verFoto: async d => {
@@ -643,7 +693,7 @@ document.addEventListener('click', async e => {
   else return;
   salvar();
   // Passos dentro de uma janela aberta não precisam redesenhar a tela de trás
-  if (!['alternar', 'maisSerie', 'repetir', 'como', 'grupo', 'equip'].includes(b.dataset.a)) desenhar();
+  if (!['alternar', 'maisSerie', 'repetir', 'soma', 'como', 'grupo', 'equip'].includes(b.dataset.a)) desenhar();
 });
 // Ao fechar a janela, a tela de trás reflete o que mudou
 janela.addEventListener('close', () => desenhar());

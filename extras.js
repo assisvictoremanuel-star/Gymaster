@@ -61,18 +61,23 @@ function numeros(registros) {
 }
 function resumoDe(t) {
   const regs = t.itens.map(i => deHoje(i.nome)).filter(Boolean), s = dados.sessoes.find(s => s.data === hoje() && s.treino === t.id);
-  return { ...numeros(regs), feitos: regs.length, minutos: s?.fim ? Math.max(1, Math.round((s.fim - s.inicio) / 6e4)) : 0,
+  return { ...numeros(regs), feitos: regs.length, minutos: s?.fim || s?.ativo ? Math.max(1, Math.round(((s.ativo ? Date.now() : s.fim) - s.inicio) / 6e4)) : 0,
     recordes: t.itens.filter(i => recorde(i.nome)).map(i => i.nome) };
 }
 function mostrarResumo() {
-  const t = treinoAberto(), r = resumoDe(t);
+  const t = treinoAberto(), r = resumoDe(t), feitos = t.itens.filter(i => deHoje(i.nome)), total = t.itens.every(completo);
+  // Compara com a última vez só quando todos os exercícios feitos têm séries anotadas antes
+  const antes = feitos.every(i => anterior(i.nome)?.series?.length) ? numeros(feitos.map(i => anterior(i.nome))).volume : 0;
+  const dif = antes && r.volume ? Math.round((r.volume / antes - 1) * 100) : 0, plural = (n, um, varios) => n === 1 ? um : varios;
   abrir(`${topo('Resumo do treino')}
-    <div class="numeros">${[[r.minutos || '–', 'minutos'], [r.series, 'séries'], [milhar(r.volume), 'kg levantados'], [r.feitos, 'exercícios']]
-      .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
-    ${r.recordes.length ? `<p class="dica">Recorde de carga: ${r.recordes.map(esc).join(', ')}</p>` : ''}
-    <button class="principal largo" data-a="cartaoTreino">${icone('enviar')} Compartilhar imagem</button>
-    <button class="largo" data-a="fechar">Fechar</button>
-    <div class="passos">${mapaMuscular(t.itens.filter(i => deHoje(i.nome)).map(i => i.nome), 'Músculos trabalhados hoje')}</div>`);
+    <div class="numeros numeros-treino">${[[r.minutos || '–', plural(r.minutos, 'minuto', 'minutos')], [r.series, plural(r.series, 'série', 'séries')], [r.feitos, plural(r.feitos, 'exercício', 'exercícios')]]
+      .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}
+      <div class="volume"><span class="cresce"><small class="qual">${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</small><b>${milhar(r.volume)}</b><small>kg levantados</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${dif > 0 ? '+' : '−'}${Math.abs(dif)}% que na última vez</em>` : ''}</span>${miniCorpo(feitos.map(i => i.nome))}</div></div>
+    ${r.recordes.length ? `<div class="recordes"><h3>${plural(r.recordes.length, 'Recorde de carga', 'Recordes de carga')}</h3>${r.recordes.map(n => `<div class="linha"><span class="cresce">${esc(n)}</span><b><s>${fmt(maiorAntes(n, hoje()))}</s> → ${fmt(deHoje(n).carga)} kg</b></div>`).join('')}</div>` : ''}
+    ${feitos.length ? `<h3>O que você fez</h3><div class="feitos-lista">${feitos.map(i => `<div class="linha">${foto(i.nome, 'bolinha')}<div class="cresce"><b>${esc(i.nome)}</b><small>${(deHoje(i.nome).series || []).map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') || 'Feito'}</small></div></div>`).join('')}</div>` : ''}
+    <div class="passos">${mapaMuscular(feitos.map(i => i.nome), 'Músculos trabalhados hoje')}</div>
+    <div class="rodape rodape-fim"><button class="principal largo" data-a="cartaoTreino">${icone('enviar')} Compartilhar imagem</button>
+    <button class="largo" data-a="fechar">Fechar</button></div>`);
 }
 
 /* ---------- treino cronometrado ---------- */
@@ -85,14 +90,14 @@ function encerrarTreino() {
   dados.sessoes.forEach(s => { if (s.ativo) { s.ativo = false; s.fim = Date.now(); } });
 }
 function cartaoCronometro(t) {
-  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar" data-a="iniciarTreino">${icone('tocar')} Iniciar treino</button>` : '';
+  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar ${t.itens.some(x => deHoje(x.nome)) ? 'discreto' : ''}" data-a="iniciarTreino">${icone('tocar')} Iniciar treino</button>` : '';
 }
 // Faixa com o tempo do treino, presa no topo
 function barraTreino() {
   const s = emAndamento();
   if (!s) return '';
   const passou = Date.now() - s.inicio;
-  return `<div class="cronometro"><div class="linha"><div><small>Treino${s.meta ? ` de ${s.meta} min` : ''}</small><b id="cronometro" data-crono>${relogioTexto(passou)}</b></div>
+  return `<div class="cronometro"><div class="linha"><div><b id="cronometro" data-crono>${relogioTexto(passou)}</b><small>${s.meta ? `de ${s.meta} min` : 'de treino'}</small></div>
     <button class="mini" data-a="finalizarTreino">Finalizar</button></div>
     ${s.meta ? `<div class="barra"><i id="cronometro-barra" style="width:${Math.min(100, passou / (s.meta * 6e4) * 100)}%"></i></div>` : ''}</div>`;
 }
@@ -197,7 +202,7 @@ function ajustarContinuar() {
   const p = pendente();
   continuar.hidden = !p;
   document.body.classList.toggle('tem-continuar', !!p);
-  if (p) continuar.innerHTML = `<span class="cresce">${p.novo ? 'Próximo exercício' : 'Continuar série'}<small>${esc(p.it.nome)} · ${p.feitas} de ${alvoSeries(p.it)} feitas</small></span>${icone('seta')}`;
+  if (p) continuar.innerHTML = `<span class="cresce">${p.novo ? 'Próximo exercício' : 'Continuar série'}<small>${esc(p.it.nome)}${p.feitas ? ` · ${p.feitas} de ${alvoSeries(p.it)} feitas` : ''}</small></span>${icone('seta')}`;
 }
 
 /* ---------- imagem para compartilhar (sem fotos do corpo e sem peso) ---------- */
