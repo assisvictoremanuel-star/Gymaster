@@ -35,7 +35,7 @@ def _(c,mt): return voar(c,mt,32)
 def _(c,mt):
     q=V((0,0,.503 if not F else .520)); banco(mt,q,0); h=halter(mt,.07,.15)
     def f(e):
-        a=mix(35,88,e); d=V((-.15 if F else -.22,cos(a),sen(a))); d2=V((-.30 if F else -.36,cos(a-6),sen(a-6))); deita(c,q,0,{'dirs':(d,d2),'mao':(d2,(-.5,-sen(a),cos(a))),'dedos':(25,35,10)}); m=meio(c); h.location=m-V((0,cos(a),sen(a)))*(.118 if F else .105); gira(h,(0,cos(a),sen(a)))
+        a0=mix(50 if F else 25,87,e); a=mix(12 if F else -3,86,e); d=V((-.13 if F else -.19,cos(a0),sen(a0))); d2=V((-.30 if F else -.37,cos(a-5),sen(a-5))); deita(c,q,0,{'dirs':(d,d2),'mao':(d2,(-.5,-sen(a),cos(a))),'dedos':(25,35,10)}); m=meio(c); h.location=m-V((0,cos(a),sen(a)))*(.118 if F else .105); gira(h,(0,cos(a),sen(a)))
     return f
 @ex('flexao',['Flexão de braços'],62,16,1,'Desça com o corpo reto','Empurre o chão, soltando o ar')
 def _(c,mt):
