@@ -421,7 +421,7 @@ body:has(.corrida):has(>#descanso:not([hidden]):not(.acabou)) main{padding-botto
 @media (max-width:359px){.fim h2{font-size:var(--f28);line-height:calc(33*var(--e))}.palco-resumo .recorte{max-height:17vh}#janela:has(.fim) .palco{margin:12px -8px 0}#janela:has(.fim) .kg-total b{font-size:var(--f44);line-height:calc(48*var(--e))}}
 
 /* ---------- bonecos ---------- */
-.com-boneco{aspect-ratio:1/1.1;max-height:62dvh;background:#000}.com-boneco .boneco{height:auto;aspect-ratio:1}.boneco{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.boneco.pronto{opacity:1}
+.com-boneco{width:calc(100% + 40px);aspect-ratio:1/1.1;max-height:62dvh;background:#000}.com-boneco .boneco{height:auto;aspect-ratio:1}.boneco{display:block;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .25s}.boneco.pronto{opacity:1}
 .com-boneco::after{content:'';position:absolute;inset:auto 0 0;height:130px;background:linear-gradient(#0000,var(--s1));pointer-events:none}.com-boneco .fases{z-index:2}
 .frase{position:absolute;z-index:2;left:20px;right:20px;bottom:66px;text-align:center;font-size:var(--f15);line-height:calc(20*var(--e));font-weight:600;color:var(--t2)}.frase[data-fase=forca]{color:var(--cor)}
 .vitrine .boneco{height:clamp(220px,42dvh,390px)}

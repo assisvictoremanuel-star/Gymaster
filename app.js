@@ -700,7 +700,7 @@ function telaObjetivos() {
     ${dados.metas.length ? '' : '<button class="largo" data-a="meta">Nova meta</button>'}
     ${cartaoMedidas()}
     ${musculosDaSemana()}
-    <p class="versao">Gymaster · versão 42</p><p class="versao credito">Bonecos: corpo MakeHuman (CC0) e músculos Z-Anatomy / BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
+    <p class="versao">Gymaster · versão 43</p><p class="versao credito">Bonecos: corpo MakeHuman (CC0) e músculos Z-Anatomy / BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem

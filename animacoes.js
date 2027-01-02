@@ -350,7 +350,8 @@ function desenharBonecos(agora) {
     const posicoes = Math.round(f.naturalHeight / (f.naturalWidth / COLUNAS)) * COLUNAS, p = e * (posicoes - (a.ciclo ? 0 : 1)), chave = f.src + p.toFixed(2);
     if (c.feito === chave) return;
     c.feito = chave;
-    const x = c.getContext('2d'), k = f.naturalWidth / COLUNAS, um = n => x.drawImage(f, n % COLUNAS * k, Math.floor(n / COLUNAS) * k, k, k, 0, 0, LADO, LADO), base = Math.floor(p),
+    const x = c.getContext('2d'), k = f.naturalWidth / COLUNAS, // 4 pontos para dentro: a borda tem restos do quadro vizinho
+      um = n => x.drawImage(f, n % COLUNAS * k + 4, Math.floor(n / COLUNAS) * k + 4, k - 8, k - 8, 0, 0, LADO, LADO), base = Math.floor(p),
       // Entre dois quadros, a passagem é rápida, para não aparecer imagem dupla
       junto = Math.min(1, Math.max(0, (p - base - .3) / .4));
     x.globalAlpha = 1; um((junto < 1 ? base : base + 1) % posicoes);
