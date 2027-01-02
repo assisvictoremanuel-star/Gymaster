@@ -170,7 +170,7 @@ def _(c,mt):
     return f
 def de_brucos(c,mt,th,obj,x0,x1,pol,polo,puxa=.30,z=.50,tras=.03,br=None,alto=0): # peito apoiado no banco inclinado
     enc=V((0,-cos(th),sen(th))); fr=V((0,-sen(th),-cos(th))); q=V((0,.12,z)); p=q+enc*(.30-alto/2)+fr*(.168+.0375); caixa(p,(.28,.80-alto,.075),mt['estofo'],(-th,0,0),.025); caixa(p+fr*.05,(.2,.72-alto,.03),mt['ferro'],(-th,0,0),.006); cil(p+fr*.05,(0,p.y,.03),.03,mt['ferro']); cil((0,p.y-.35,.03),(0,q.y+.25,.03),.03,mt['ferro']); [cil((-.24,y,.03),(.24,y,.03),.026,mt['ferro']) for y in (p.y-.35,q.y+.25)]
-    pn={'torn':(.17,q.y+math.sqrt((c.perna*.985)**2-(q.z-.16)**2),.16),'polo':(.2,-.6,-1),'ponta':(.05,-.55,-.8),'dorso':(0,-.8,.55)}
+    zp=.182 if F else .196; pn={'torn':(.17,q.y+math.sqrt((c.perna*.985)**2-(q.z-zp)**2),zp),'polo':(.2,-.6,-1),'ponta':(.05,-.55,-.8),'dorso':(0,-.8,.55)}
     def f(e):
         S=ombros(c,q,90-th); z0=S.z-math.sqrt((ALC(c)*.985)**2-(x0-.209)**2); c.pose({'pelve':q,'incl':90-th,'pesc':-8,'cab':-10,'braco':br(e) if br else {'pega':(mix(x0,x1,e),mix(S.y-.01,S.y+.13,e) if puxa else S.y,mix(z0,z0+puxa,e)),'polegar':pol,'polo':polo,'clav':(0,mix(-6,8,e))},'perna':pn}); obj(c)
     return f
@@ -187,7 +187,7 @@ def _(c,mt):
 def _(c,mt):
     zb=.92; suporte2(mt,.62,zb); L=c.torax+c.perna
     def f(e):
-        zo=mix(zb-(.55 if F else .565),zb-.235,e); t=V((.10,-1.18,.11)); a=math.asin((zo-t.z)/L); q=t+V((0,math.cos(a),math.sin(a)))*c.perna*.998; q.x=0; S=ombros(c,q,-90+math.degrees(a)); YB=0.0; dy=YB-S.y+mix(.0,.10,e)
+        zo=mix(zb-(.55 if F else .565),zb-.235,e); t=V((.10,-1.18,.063 if F else .077)); a=math.asin((zo-t.z)/L); q=t+V((0,math.cos(a),math.sin(a)))*c.perna*.998; q.x=0; S=ombros(c,q,-90+math.degrees(a)); YB=0.0; dy=YB-S.y+mix(.0,.10,e)
         c.pose({'pelve':q+V((0,0,0)),'incl':-90+math.degrees(a),'pesc':6,'braco':{'pega':(.36,YBARRA(c),zb),'polegar':DENTRO,'polo':(.9,-.4,-.7)},'perna':{'torn':tuple(t),'polo':(.05,-.2,1),'ponta':(.1,-.45,.9),'dorso':(0,.9,.45)}})
     return f
 YBARRA=lambda c:-1.18+math.sqrt((c.torax+c.perna)**2-.34**2)-.055

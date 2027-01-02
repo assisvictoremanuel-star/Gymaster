@@ -265,9 +265,9 @@ def _(c,mt):
     return f
 @ex('prancha-lateral',['Prancha lateral'],16,12,0,'Desça o quadril devagar','Suba o quadril até o corpo ficar reto')
 def _(c,mt):
-    u=(c.J['ForeArm_R']-c.J['UpperArm_R']).length; zs=.072+u*.99; Fp=V((.72,0,.128)); est={}
+    u=(c.J['ForeArm_R']-c.J['UpperArm_R']).length; zs=.053+u*.99; Fp=V((.72,0,.109)); est={}
     def f(e):
-        zq=mix(.245,.385 if not F else .39,s_(e)); ph=math.asin((zq-Fp.z)/(c.perna*.94)); q=V((Fp.x-c.perna*.94*math.cos(ph),0,zq)); pn={'L':{'torn':(Fp.x,-.03,Fp.z+.055),'polo':(0,-1,.1),'ponta':(.15,-1,0),'dorso':(-1,-.15,.1)},'R':{'torn':(-Fp.x,.03,Fp.z-.058),'polo':(0,-1,.1),'ponta':(-.15,-1,0),'dorso':(-1,-.15,.1)}}; th=20
+        zq=mix(.226,.366 if not F else .371,s_(e)); ph=math.asin((zq-Fp.z)/(c.perna*.94)); q=V((Fp.x-c.perna*.94*math.cos(ph),0,zq)); pn={'L':{'torn':(Fp.x,-.03,Fp.z+.055),'polo':(0,-1,.1),'ponta':(.15,-1,0),'dorso':(-1,-.15,.1)},'R':{'torn':(-Fp.x,.03,Fp.z-.058),'polo':(0,-1,.1),'ponta':(-.15,-1,0),'dorso':(-1,-.15,.1)}}; th=20
         for _ in range(9):
             ba=Matrix.Rotation(rad(-90+th),3,'Y'); b={'pelve':q,'base':ba,'perna':pn,'lado':0}; c.pose({**b,'braco':{'L':{'punho':(.05,-.05,zq+.16),'polo':(0,.3,1),'mao':((1,-.2,-.5),(0,-1,0))},'R':NEUTRO()}}); er=zs-c.fim['SR'].z; th+=math.degrees(er/c.torax)*.9
         S=c.fim['SR']; c.pose({**b,'braco':{'L':{'punho':(q.x-.02,-.10,zq+.185),'polo':(-.4,.2,1),'mao':((.7,.1,-.55),(.3,-1,0)),'dedos':(18,24,6)},'R':{'dirs':((.02,0,-1),(.10,-1,-.02)),'mao':((.1,-1,-.02),(-1,0,0.05)),'dedos':(6,8,5)}}})
