@@ -304,10 +304,15 @@ def _(c,mt):
     f0=pendura(c,mt,.44,DENTRO,(.9,0,-.9)); zb=2.30
     def f(e): zo=mix(zb-math.sqrt((ALC(c)*.985)**2-(.44-.209)**2),zb-.17,e); i=mix(0,10,e); q=V((0,mix(.02,-.03,su(e,0,.5)),0)); o=ombros(c,q,i); q.z=zo-o.z; c.pose({'pelve':q,'incl':i,'pesc':mix(0,14,e),'cab':mix(0,8,e),'braco':{'pega':(.44,0,zb),'polegar':DENTRO,'polo':(.9,-.1,-.9),'clav':(mix(-16,0,e),0)},'perna':{'torn':(.07,q.y+.34,q.z-.72),'polo':(.1,-1,0),'ponta':(.05,.3,-1),'dorso':(0,-1,-.3)}})
     return f
-@ex('barra-fixa-peso',['Barra fixa com peso'],150,6,0,'Desça devagar até esticar os braços','Suba até o queixo passar da barra')
+@ex('barra-fixa-peso',['Barra fixa com peso'],112,6,0,'Desça devagar até esticar os braços','Suba até o queixo passar da barra')
 def _(c,mt):
     f0=pendura(c,mt,.34,DENTRO,(.9,.1,-.6)); d=movel(); disco(.0001,.13,.035,d,mt); k=[vara(.006,mt['cabo']) for _ in 'LR']
+    f0(0); bpy.context.view_layer.update(); q=c.H['Pelvis']; o=c.ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); m=o.to_mesh(); M=o.matrix_world # cinto medido na cintura
+    L=[M@v.co-q for v in m.vertices]; h=.095; L=[v for v in L if abs(v.z-h)<.02 and math.hypot(v.x,v.y)<.24]; o.to_mesh_clear(); N=32; r=[max([math.hypot(v.x,v.y+.0) for v in L if abs((math.atan2(v.y,v.x)-2*math.pi*a/N+math.pi)%(2*math.pi)-math.pi)<math.pi/N*1.3],default=0) for a in range(N)]
+    I=c.R['Pelvis'].inverted(); pts=[I@V(((r[a]+.006)*math.cos(2*math.pi*a/N),(r[a]+.006)*math.sin(2*math.pi*a/N),h)) for a in range(N)]; cinto=[[vara(.010,mt['borracha2']) for _ in range(3)] for _ in range(N)]
     def f(e):
-        f0(e); q=c.H['Pelvis']; p=q+V((0,-.14,-.52)); d.location=p
-        for g,x in zip((1,-1),k): estica(x,q+V((g*.13,-.05,.06)),p+V((0,0,.05)))
+        f0(e); q=c.H['Pelvis']; R=c.R['Pelvis']; p=q+V((0,-.20,-.50)); d.location=p; W=[q+R@x for x in pts]; u=R@V((0,0,1))
+        for a in range(N):
+            for s,g in zip(cinto[a],(-.012,0,.012)): A,B=W[a]+u*g,W[(a+1)%N]+u*g; x=(B-A)*.08; estica(s,A-x,B+x)
+        for a,x in zip((N*3//4+3,N*3//4-3),k): estica(x,W[a],p+V((0,0,.12)))
     return f
