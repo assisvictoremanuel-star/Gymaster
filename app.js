@@ -352,7 +352,7 @@ function telaObjetivos() {
       <button data-a="alternarNutri" role="switch" aria-checked="${!!dados.usaNutri}">${icone('alvo')}<span class="cresce">Contador de proteína e água<small>${dados.usaNutri ? 'Ligado. Aparece em Hoje.' : 'Desligado.'}</small></span><span class="chave"></span></button>
       <button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 29</p>`;
+    <p class="versao">Gymaster · versão 30</p>`;
 }
 
 async function desenhar() {
@@ -504,7 +504,7 @@ const acoes = {
         ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
       ${graf.length ? `<h3>Evolução da carga</h3>${graf.length > 1 ? grafico(graf, 'Carga') : `<p class="fraco">O gráfico aparece depois de dois dias anotados.</p>`}` : ''}
       <div class="rodape">${completo(it) && prox >= 0
-        ? `<button class="principal largo" data-a="registrar" data-i="${prox}">Próximo: ${esc(treinoAberto().itens[prox].nome)} ${icone('seta')}</button>
+        ? `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}" data-p="${prox}">Próximo: ${esc(treinoAberto().itens[prox].nome)} ${icone('seta')}</button>
           <button class="largo" data-a="salvarCarga" data-i="${d.i}">Salvar alterações</button>`
         : `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}">Salvar e descansar</button>`}</div>`);
     $('#series-lista .serie:not(.salva)', janela)?.classList.add('proxima');
@@ -531,6 +531,8 @@ const acoes = {
     const novidades = [!jaEraRecorde && recorde(nome) ? 'Recorde de carga em ' + nome : '', ...subiu.slice(0, 2)].filter(Boolean);
     if (novidades.length) aviso(novidades.join('. '));
     if (treinoAberto().itens.every(completo)) { encerrarTreino(); mostrarResumo(); return; }
+    // Botão "Próximo": salva o que foi corrigido antes de abrir o seguinte
+    if (d.p !== undefined) { acoes.registrar({ i: d.p }); return; }
     if (!comSeries) { janela.close(); return; }
     const onde = janela.scrollTop;
     acoes.registrar(d);
