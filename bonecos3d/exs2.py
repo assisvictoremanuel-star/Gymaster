@@ -200,10 +200,10 @@ def _prep(c): _Y[0]=YBARRA(c)
 _f=EX['remada-invertida']['f']; EX['remada-invertida']['f']=lambda c,mt:(_prep(c),_f(c,mt))[1]
 @ex('remada-alta-maquina',['Remada alta na máquina'],125,16,0,'Volte devagar até esticar os braços','Puxe para baixo e para trás, soltando o ar')
 def _(c,mt):
-    q=V((0,0,.56)); z=q.z-(.1 if F else .085); caixa((0,.03,z-.0375),(.33,.36,.075),mt['estofo'],ch=.025); cil((0,.02,z-.07),(0,.02,.03),.035,mt['ferro']); caixa((0,-.215,.88),(.24,.07,.26),mt['estofo'],ch=.025); cil((0,-.24,.88),(0,-.80,.88),.028,mt['ferro']); cil((0,-.80,0),(0,-.80,1.95),.035,mt['ferro']); cil((0,.2,.03),(0,-.95,.03),.035,mt['ferro']); cil((-.3,-.95,.03),(.3,-.95,.03),.03,mt['ferro']); S=ombros(c,q,0); p0,p1=(.28,S.y-.34,S.z+.43),(.30,S.y-.11,S.z-.03); ce=V((0,-.80,1.95)); lv=Lev(mt,ce,.30); hs=movel(); D_=[movel() for _ in 'LR']; [disco(0.0001+g*.0,.16,.045,d,mt) for g,d in zip((1,-1),D_)]
+    q=V((0,0,.56)); S=ombros(c,q,0); z=q.z-(.1 if F else .085); caixa((0,.03,z-.0375),(.33,.36,.075),mt['estofo'],ch=.025); cil((0,.02,z-.07),(0,.02,.03),.035,mt['ferro']); caixa((0,-.215,.88),(.24,.07,.26),mt['estofo'],ch=.025); cil((0,-.24,.88),(0,S.y-.78,.88),.028,mt['ferro']); cil((0,.2,.03),(0,-.95,.03),.035,mt['ferro']); cil((-.3,-.95,.03),(.3,-.95,.03),.03,mt['ferro']); p0,p1=(.28,S.y-.34,S.z+.43),(.30,S.y-.11,S.z-.03); ce=V((0,S.y-.78,S.z-.08)); cil((0,ce.y,0),(0,ce.y,ce.z+.05),.035,mt['ferro']); lv=Lev(mt,ce,.30); cb=[vara(.021,mt['placaA']) for _ in 'LR']; cx=[vara(.02,mt['ferro']) for _ in 'LR']; hs=movel(); D_=[movel() for _ in 'LR']; [disco(0.0001+g*.0,.16,.045,d,mt) for g,d in zip((1,-1),D_)]
     def f(e):
-        t=e; G=V((mix(p0[0],p1[0],t),mix(p0[1],p1[1],t),mix(p0[2],p1[2],t))); r0=(V(p0)-V((p0[0],ce.y,ce.z))).length; d=V((0,G.y-ce.y,G.z-ce.z)).normalized()*r0; G=V((G.x,ce.y+d.y,ce.z+d.z)); senta(c,q,{'pega':G,'polegar':DENTRO,'polo':(.5,.5,-1),'clav':(mix(-10,2,e),0)},incl=3); lv.vai(c,-.10 if 0 else .07)
-        for g,o in zip((1,-1),D_): o.location=V((g*.36,ce.y,ce.z))+V((0,-d.y,-d.z)).normalized()*.0+V((0,d.y,d.z))*.62
+        a0=math.atan2(p0[2]-ce.z,p0[1]-ce.y); a1=math.atan2(p1[2]-ce.z,p1[1]-ce.y); a=mix(a0,a1,e); r0=mix(math.hypot(p0[1]-ce.y,p0[2]-ce.z),math.hypot(p1[1]-ce.y,p1[2]-ce.z),e); d=V((0,math.cos(a),math.sin(a)))*r0; G=V((mix(p0[0],p1[0],e),ce.y+d.y,ce.z+d.z)); senta(c,q,{'pega':G,'polegar':DENTRO,'polo':(.5,.5,-1),'clav':(mix(-10,2,e),0)},incl=3); lv.vai(c,-.10 if 0 else .07)
+        for g,o,b1,b2 in zip((1,-1),D_,cb,cx): z2=ce-d*.42; o.location=V((g*.36,z2.y,z2.z)); estica(b1,(g*.30,ce.y,ce.z),(g*.30,z2.y,z2.z)); estica(b2,(g*.285,z2.y,z2.z),(g*.40,z2.y,z2.z))
     return f
 def um_braco(c,mt,T,P,pose,q,i): # remada de um braço só na polia
     def f(e): pose(e); T.vai(P.vai(c,T.pol,'L'))
@@ -284,7 +284,7 @@ def _(c,mt):
 @ex('terra-polia',['Terra na polia'],66,12,0,'Desça com as costas retas','Estenda quadril e joelhos até ficar em pé')
 def _(c,mt):
     T=Torre(mt,(0,-.80),(0,1,0),zp=.14,h=1.9); P=Puxador(mt,'reta',.28)
-    def f(e): q=quadril(c,mix(14,2,e),mix(62,4,e)); i=incl_para(c,q,mix(-.20,-.02,e)); S=ombros(c,q,i); y=mix(-.25,-.155,e); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(.20,y,S.z-math.sqrt((ALC(c)*.985)**2-(y-S.y)**2)),'polegar':DENTRO,'polo':(.3,1,0)},'perna':pe(c,.13)}); T.vai(P.vai(c,T.pol))
+    def f(e): q=quadril(c,mix(14,2,e),mix(62,4,e)); i=incl_para(c,q,mix(-.20 if F else -.15,-.02,e)); S=ombros(c,q,i); y=mix(-.25,-.155,e); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(.20,y,S.z-math.sqrt((ALC(c)*.985)**2-(y-S.y)**2)),'polegar':DENTRO,'polo':(.3,1,0)},'perna':pe(c,.13)}); T.vai(P.vai(c,T.pol))
     return f
 # ---- barra fixa ----
 @ex('barra-fixa-v',['Barra fixa pegada V'],150,6,0,'Desça devagar até esticar os braços','Puxe até o peito chegar perto das mãos')
