@@ -70,13 +70,13 @@ function mostrarResumo() {
   const antes = feitos.every(i => anterior(i.nome)?.series?.length) ? numeros(feitos.map(i => anterior(i.nome))).volume : 0;
   const dif = antes && r.volume ? Math.round((r.volume / antes - 1) * 100) : 0, plural = (n, um, varios) => n === 1 ? um : varios;
   abrir(`${topo('Resumo do treino')}
+    <div class="kg-total"><p>${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</p><b>${milhar(r.volume)}</b><small>kg levantados</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
     <div class="numeros numeros-treino">${[[r.minutos || '–', plural(r.minutos, 'minuto', 'minutos')], [r.series, plural(r.series, 'série', 'séries')], [r.feitos, plural(r.feitos, 'exercício', 'exercícios')]]
-      .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}
-      <div class="kg-total">${recorte(feitos.map(i => i.nome), true)}<span class="cresce"><small class="qual">${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</small><b>${milhar(r.volume)}</b><small>kg levantados</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${dif > 0 ? '+' : '−'}${Math.abs(dif)}% que na última vez</em>` : ''}</span></div></div>
+      .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
+    <div class="palco">${recorte(feitos.map(i => i.nome), true)}</div>${legendaMusculos(feitos.map(i => i.nome))}
     ${r.recordes.length ? `<div class="recordes"><h3>${plural(r.recordes.length, 'Recorde de carga', 'Recordes de carga')}</h3>${r.recordes.map(n => `<div class="linha"><span class="cresce">${esc(n)}</span><b><s>${fmt(maiorAntes(n, hoje()))}</s> → ${fmt(deHoje(n).carga)} kg</b></div>`).join('')}</div>` : ''}
     ${feitos.length ? `<h3>O que você fez</h3><div class="feitos-lista">${feitos.map(i => `<div class="linha">${foto(i.nome, 'bolinha')}<div class="cresce"><b>${esc(i.nome)}</b><small>${(deHoje(i.nome).series || []).map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') || 'Feito'}</small></div></div>`).join('')}</div>` : ''}
-    <div class="passos">${mapaMuscular(feitos.map(i => i.nome), 'Músculos trabalhados hoje')}</div>
-    <div class="rodape rodape-fim"><button class="principal largo" data-a="cartaoTreino">${icone('enviar')} Compartilhar imagem</button>
+    <div class="rodape rodape-fim"><button class="principal largo" data-a="cartaoTreino">Compartilhar</button>
     <button class="largo" data-a="fechar">Fechar</button></div>`);
 }
 
@@ -91,7 +91,7 @@ function encerrarTreino() {
   clearInterval(relogio); pararSom(); descansoEl.hidden = true;
 }
 function cartaoCronometro(t) {
-  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar ${t.itens.some(x => deHoje(x.nome)) ? 'discreto' : ''}" data-a="iniciarTreino">${icone('tocar')} Iniciar treino</button>` : '';
+  return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar ${t.itens.some(x => deHoje(x.nome)) ? 'discreto' : ''}" data-a="iniciarTreino">Iniciar treino</button>` : '';
 }
 // Faixa com o tempo do treino, presa no topo
 function barraTreino() {
@@ -107,7 +107,7 @@ const faixa = Object.assign(document.createElement('div'), { className: 'faixa' 
 function ajustarFaixa() {
   if (!janela.open) { faixa.remove(); document.querySelector('nav').before(descansoEl); return; }
   const s = emAndamento();
-  faixa.innerHTML = s ? `<p>Treino <b data-crono>${relogioTexto(Date.now() - s.inicio)}</b></p>` : '';
+  faixa.innerHTML = s && !$('.kg-total', janela) ? `<p>Treino <b data-crono>${relogioTexto(Date.now() - s.inicio)}</b></p>` : '';
   // Ajustes, metas e fotos não têm nada a ver com o descanso
   if (aba === 'treino') faixa.append(descansoEl); else document.querySelector('nav').before(descansoEl);
   const fixo = janela.querySelector('.fixo');
@@ -130,7 +130,8 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- corpo vivo e níveis ---------- */
-const ESTADOS = { recuperando: ['#ffab2e', 'Recuperando', 'treinou hoje ou ontem'], pronto: ['#c6f24e', 'Pronto', 'há 2 a 6 dias'], esquecido: [null, 'Para treinar', 'há 7 dias ou mais, ou nunca'] };
+// Uma cor só: acende quando treina, vai apagando com os dias
+const ESTADOS = { recuperando: [COR_PRINCIPAL, 'Em recuperação', 'treinou hoje ou ontem'], pronto: [COR_SECUNDARIO, 'Descansado', 'há 2 a 6 dias'], esquecido: [null, 'Sem treino recente', 'há 7 dias ou mais, ou nunca'] };
 // Estado e pontos de cada músculo, calculados do que já foi anotado
 function corpoAtual() {
   const m = Object.fromEntries(Object.keys(NOMES_MUSCULOS).map(k => [k, { xp: 0, ultimo: '' }])), maiores = {};
@@ -155,7 +156,7 @@ function corpoAtual() {
   return m;
 }
 const figuraViva = m => desenhoCorpo(k => m[k] && ESTADOS[m[k].estado][0], 'Músculos: ' + Object.entries(m).filter(([, x]) => x.estado !== 'esquecido').map(([k, x]) => `${NOMES_MUSCULOS[k]} ${ESTADOS[x.estado][1]}`).join(', '));
-const legendaViva = () => `<div class="legendas">${Object.values(ESTADOS).map(([cor, nome]) => `<span><i style="background:${cor || '#697169'}"></i>${nome}</span>`).join('')}</div>`;
+const legendaViva = () => `<div class="legendas">${Object.values(ESTADOS).map(([cor, nome]) => `<span><i style="background:${cor || COR_BASE}"></i>${nome}</span>`).join('')}</div>`;
 // O treino que mais pega músculos descansados ou esquecidos
 function sugestao(m) {
   const notas = dados.treinos.filter(t => t.itens.length).map(t => {
@@ -170,17 +171,13 @@ function sugestao(m) {
   return { t: melhor.t, texto: `Sugestão: <b>${esc(melhor.t.nome)}</b>, para ${melhor.livres.slice(0, 3).map(k => NOMES_MUSCULOS[k].toLowerCase()).join(', ')}.` };
 }
 // Com treino marcado para hoje, a sugestão vira só uma alternativa
-const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? s.texto.replace('Sugestão:', 'Outra opção:') : s.texto;
+const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? s.texto.replace('Sugestão:', 'Se preferir:') : s.texto;
 function cartaoCorpo() {
   const m = corpoAtual(), s = sugestao(m);
-  const top = Object.entries(m).filter(([, x]) => x.xp).sort((a, b) => b[1].xp - a[1].xp).slice(0, 3);
-  const conta = e => Object.values(m).filter(x => x.estado === e).length;
-  const anel = (k, x) => `<span class="patamar"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle class="anda" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="${Math.max(2, x.pct)} 100"/><text x="32" y="33">${x.nivel}</text></svg><span><b>${NOMES_MUSCULOS[k]}</b><small>Nível ${x.nivel}</small></span></span>`;
-  return `<h2>Seu corpo</h2><button class="vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">
-    ${figuraViva(m)}
-    <span class="estados">${Object.entries(ESTADOS).map(([e, [cor, nome]]) => `<span><b>${conta(e)}</b><small><i style="background:${cor || '#697169'}"></i>${e === 'esquecido' ? 'Para treinar' : nome}</small></span>`).join('')}</span>
-    ${top.length ? `<span class="patamares">${top.map(([k, x]) => anel(k, x)).join('')}</span>` : '<small class="centro">Anote um treino para o corpo acender.</small>'}
-    <span class="sugestao"><span class="cresce">${textoSugestao(s)}</span>${icone('seta')}</span></button>`;
+  const todos = Object.values(m), livres = todos.filter(x => x.estado !== 'recuperando').length, treinou = todos.some(x => x.xp);
+  return `<h2>Seu corpo</h2><button class="vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">${figuraViva(m)}
+    <span class="cresce"><span class="sugestao">${treinou || !dados.treinos.length ? textoSugestao(s) : 'Anote um treino para o corpo acender.'}</span>
+    ${treinou ? `<small>${livres === todos.length ? 'Todos os músculos descansados' : `${todos.length - livres} de ${todos.length} músculos em recuperação`}</small>` : ''}</span>${icone('seta')}</button>`;
 }
 const niveis = () => Object.fromEntries(Object.entries(corpoAtual()).map(([k, x]) => [k, x.nivel]));
 
@@ -213,46 +210,41 @@ function compartilharCartao({ titulo, sub = '', nomes = [], total, numeros: bloc
   const x = c.getContext('2d'), fonte = (p, w = 800) => x.font = `${w} ${p}px -apple-system, system-ui, sans-serif`;
   const escreve = (texto, px, py, cor, tam, peso, max = 920, alinha = 'left') => { x.fillStyle = cor; fonte(tam, peso); x.textAlign = alinha; x.fillText(String(texto), px, py, max); };
   const caixa = (px, py, l, a, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect ? x.roundRect(px, py, l, a, 32) : x.rect(px, py, l, a); x.fill(); };
-  x.fillStyle = '#0e100f'; x.fillRect(0, 0, 1080, 1350);
-  x.fillStyle = '#c6f24e'; x.fillRect(492, 64, 96, 10);
-  escreve('GYMASTER', 540, 130, '#c6f24e', 38, 800, 920, 'center');
-  escreve(titulo, 540, 226, '#f3f1ea', 76, 800, 920, 'center');
-  if (sub) escreve(sub, 540, 280, '#b3b8b0', 34, 600, 920, 'center');
+  x.fillStyle = '#000'; x.fillRect(0, 0, 1080, 1350);
+  escreve('Gymaster', 540, 116, '#a3a3a3', 34, 600, 920, 'center');
+  escreve(titulo, 540, 226, '#fafafa', 76, 800, 920, 'center');
+  if (sub) escreve(sub, 540, 280, '#a3a3a3', 34, 600, 920, 'center');
   // O boneco de frente e de costas, com os músculos trabalhados acesos
   const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
   const principais = new Set(achados.flatMap(m => m[0])), apoio = new Set(achados.flatMap(m => m[1]));
-  const halo = x.createRadialGradient(540, 590, 30, 540, 590, 430);
-  halo.addColorStop(0, '#ffab2e30'); halo.addColorStop(1, '#ffab2e00');
-  x.fillStyle = halo; x.fillRect(0, 0, 1080, 1350);
-  [[FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, 258], [COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 534]].forEach(([musculos, neutro, fibras, px]) => {
+  [[FRENTE, NEUTRO_FRENTE, 258], [COSTAS, NEUTRO_COSTAS, 534]].forEach(([musculos, neutro, px]) => {
     x.save(); x.translate(px, 300); x.scale(1.44, 1.44);
     for (const espelho of [false, true]) {
       x.save();
       if (espelho) x.transform(-1, 0, 0, 1, 200, 0);
       const pinta = (d, cor) => { x.fillStyle = cor; x.fill(new Path2D(d)); };
-      pinta(SILHUETA, '#262b27');
-      x.strokeStyle = '#0e100f'; x.lineWidth = 1;
-      pinta(neutro, '#3a403b');
-      for (const [k, d] of Object.entries(musculos)) { pinta(d, principais.has(k) ? COR_PRINCIPAL : apoio.has(k) ? COR_SECUNDARIO : '#59615a'); x.stroke(new Path2D(d)); }
-      x.strokeStyle = '#0b0d1055'; x.stroke(new Path2D(fibras));
-      pinta(CABECA, '#434a44');
+      pinta(SILHUETA, COR_SILHUETA);
+      x.strokeStyle = '#000'; x.lineWidth = 1;
+      pinta(neutro, COR_NEUTRA);
+      for (const [k, d] of Object.entries(musculos)) { pinta(d, principais.has(k) ? COR_PRINCIPAL : apoio.has(k) ? COR_SECUNDARIO : COR_BASE); x.stroke(new Path2D(d)); }
+      pinta(CABECA, COR_NEUTRA);
       x.restore();
     }
     x.restore();
   });
-  escreve(total, 540, 1042, '#c6f24e', 170, 800, 920, 'center');
-  escreve('kg levantados', 540, 1092, '#b3b8b0', 36, 600, 920, 'center');
+  escreve(total, 540, 1042, '#fafafa', 170, 800, 920, 'center');
+  escreve('kg levantados', 540, 1092, '#a3a3a3', 36, 600, 920, 'center');
   const largura = (920 - 20 * (blocos.length - 1)) / blocos.length;
   blocos.forEach(([v, n], i) => {
     const px = 80 + i * (largura + 20);
-    caixa(px, 1116, largura, 128, '#212522');
-    escreve(v, px + largura / 2, 1184, '#f3f1ea', 60, 800, largura - 20, 'center');
-    escreve(n, px + largura / 2, 1222, '#b3b8b0', 28, 600, largura - 20, 'center');
+    caixa(px, 1116, largura, 128, '#121212');
+    escreve(v, px + largura / 2, 1184, '#fafafa', 60, 800, largura - 20, 'center');
+    escreve(n, px + largura / 2, 1222, '#a3a3a3', 28, 600, largura - 20, 'center');
   });
   recordes.slice(0, 2).forEach(([nome, antes, agora], i) => {
     const py = 1288 + i * 44;
-    escreve(`Recorde: ${nome}`, 80, py, '#ffab2e', 32, 700, 640);
-    escreve(`${antes} → ${agora} kg`, 1000, py, '#f3f1ea', 32, 800, 250, 'right');
+    escreve(`Recorde: ${nome}`, 80, py, '#c6f24e', 32, 700, 640);
+    escreve(`${antes} → ${agora} kg`, 1000, py, '#fafafa', 32, 800, 250, 'right');
   });
   const bin = atob(c.toDataURL('image/png').split(',')[1]);
   entregar(new File([Uint8Array.from(bin, ch => ch.charCodeAt(0))], 'gymaster.png', { type: 'image/png' }), () => aviso('Imagem pronta'));
@@ -281,7 +273,7 @@ function verMes() {
       return `<span class="${treinados.has(iso) ? 'feito' : ''} ${iso === hoje() ? 'hoje' : ''}">${i + 1}</span>`;
     }).join('')}</div>
     <div class="numeros">${[[treinados.size, treinados.size === 1 ? 'dia treinado' : 'dias treinados'], [n.series, n.series === 1 ? 'série' : 'séries']].map(([v, t]) => `<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
-    <button class="largo" data-a="cartaoMes">${icone('enviar')} Compartilhar imagem do mês</button>`);
+    <button class="largo" data-a="cartaoMes">Compartilhar imagem do mês</button>`);
 }
 
 /* ---------- séries por grupo na semana ---------- */
@@ -290,7 +282,7 @@ function musculosDaSemana() {
   dados.registros.filter(r => r.data >= desde).forEach(r => { const g = grupoDe(r.nome); if (g in total) total[g] += r.series?.length || 1; });
   const maior = Math.max(20, ...Object.values(total));
   const feitos = Object.entries(total).filter(([, n]) => n), zerados = Object.keys(total).filter(g => !total[g]);
-  return `<h2>Séries nesta semana</h2><div class="cartao volume" style="--de:${1000 / maior}%;--ate:${2000 / maior}%">${feitos.map(([g, n]) =>
+  return `<h2>Séries nesta semana</h2><div class="volume" style="--de:${1000 / maior}%;--ate:${2000 / maior}%">${feitos.map(([g, n]) =>
     `<div class="grupo"><span>${g}</span><span class="barra"><i style="width:${n / maior * 100}%"></i></span><b>${n}</b></div>`).join('')}
     <p class="escala">${feitos.length ? '<i></i>' : ''}Referência: 10 a 20 séries por grupo</p>
     <p class="fraco">${feitos.length ? `Sem séries: ${zerados.join(', ').toLowerCase() || 'nenhum grupo'}.` : 'Nenhuma série anotada nesta semana.'}</p></div>`;
@@ -306,10 +298,10 @@ function tracinho(s) {
   return `<svg class="tracinho" viewBox="0 0 58 30" aria-hidden="true"><polyline points="${p.map(c => c.join(',')).join(' ')}"/><circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="3.5"/></svg>`;
 }
 function cartaoMedidas() {
-  return `<h2>Medidas do corpo</h2><div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
+  return `<h2>Medidas</h2><div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
     const s = serieMedida(k), dif = s.length > 1 ? Math.round((s.at(-1).kg - s[0].kg) * 10) / 10 : 0;
-    return `<button data-a="verMedida" data-k="${k}"><small>${nome}</small><b>${s.length ? `${fmt(s.at(-1).kg)} <span>cm</span>` : '–'}</b><small>${s.length > 1 ? `${dif > 0 ? '+' : ''}${fmt(dif)} cm` : s.length ? 'Primeira medida' : 'Sem medida'}</small>${tracinho(s)}</button>`;
-  }).join('')}</div><button class="largo" data-a="medir">${icone('mais')} Anotar medidas</button>`;
+    return `<button data-a="verMedida" data-k="${k}"><span class="cresce">${nome}</span>${tracinho(s)}<small>${s.length > 1 ? `${dif > 0 ? '+' : dif < 0 ? '−' : ''}${fmt(Math.abs(dif))}` : ''}</small><b>${s.length ? `${fmt(s.at(-1).kg)} <span>cm</span>` : '–'}</b></button>`;
+  }).join('')}</div><button class="largo" data-a="medir">Anotar medidas</button>`;
 }
 
 /* ---------- proteína e água ---------- */
@@ -321,8 +313,8 @@ function cartaoNutri() {
   const linha = (k, nome, un, passos) => `<div class="linha"><b>${nome}</b><small>${milhar(n[k])} de ${milhar(m[k])} ${un}</small></div>
     <div class="barra"><i style="width:${Math.min(100, n[k] / m[k] * 100)}%"></i></div>
     <div class="passo">${passos.map(v => `<button class="mini" data-a="somarDia" data-k="${k}" data-v="${v}">${v > 0 ? '+' : '−'}${Math.abs(v)} ${un}</button>`).join('')}</div>`;
-  return `<h2>Hoje</h2><div class="cartao">${linha('prot', 'Proteína', 'g', [-10, 10, 30])}${linha('agua', 'Água', 'ml', [-250, 250, 500])}
-    <button class="mini" data-a="metasDia">${icone('lapis')} Mudar metas</button></div>`;
+  return `<h2>Hoje</h2><div class="nutri">${linha('prot', 'Proteína', 'g', [-10, 10, 30])}${linha('agua', 'Água', 'ml', [-250, 250, 500])}
+    <button class="mini" data-a="metasDia">Mudar metas</button></div>`;
 }
 
 /* ---------- ritmo do peso ---------- */
@@ -396,7 +388,7 @@ function alternativas(nome) {
 }
 const linhaTroca = (it, i) => it.original
   ? `<button class="link troca" data-a="desfazerTroca" data-i="${i}">No lugar de ${esc(it.original)}. Desfazer</button>`
-  : `<button class="link troca" data-a="ocupado" data-i="${i}">${icone('virar')} Aparelho ocupado?</button>`;
+  : `<button class="link troca" data-a="ocupado" data-i="${i}">Aparelho ocupado?</button>`;
 // A troca vale só no dia
 function desfazerTrocasVencidas() {
   let mudou = false;
@@ -426,7 +418,7 @@ async function guardarFotos() {
   const el = $('#fotos-offline');
   if (el) el.textContent = textoFotos();
 }
-const textoFotos = () => { const [ok, n] = fotosGuardadas; return !n ? 'Monte um treino para guardar as fotos.' : ok >= n ? 'Fotos dos seus treinos guardadas: funcionam sem internet.' : `Fotos guardadas: ${ok} de ${n}. Abra com internet para completar.`; };
+const textoFotos = () => { const [ok, n] = fotosGuardadas; return !n ? 'Monte um treino para guardar as fotos.' : ok >= n ? 'As fotos dos seus exercícios abrem sem internet.' : `Fotos guardadas: ${ok} de ${n}. Abra com internet para completar.`; };
 addEventListener('online', () => guardarFotos());
 
 Object.assign(acoes, {
@@ -474,7 +466,7 @@ Object.assign(acoes, {
   verCorpo: () => {
     const m = corpoAtual(), s = sugestao(m);
     const ordem = Object.entries(m).sort((a, b) => b[1].xp - a[1].xp);
-    abrir(`${topo('Seu corpo')}<div class="passos">${figuraViva(m)}</div>${legendaViva()}
+    abrir(`${topo('Seu corpo')}<div class="passos">${figuraViva(m)}</div>${legendaViva()}<p class="fraco centro">Quanto mais aceso, mais recente o treino.</p>
       <p class="dica">${textoSugestao(s)}</p>
       ${s.t ? `<button class="principal largo" data-a="treinarSugestao" data-id="${s.t.id}">Abrir ${esc(s.t.nome)}</button>` : ''}
       <h3>Níveis</h3>${ordem.map(([k, x]) => `<div class="nivel"><div class="linha"><b>${NOMES_MUSCULOS[k]}</b><span class="tag">Nível ${x.nivel}</span></div>
@@ -491,7 +483,7 @@ Object.assign(acoes, {
   },
   iniciarTreino: () => abrir(`${topo('Iniciar treino')}<p class="fraco">Quanto tempo você quer treinar?</p>
     <div class="duas">${[30, 45, 60, 90].map(m => `<button class="largo" data-a="comecar" data-v="${m}">${m} minutos</button>`).join('')}</div>
-    <button class="principal largo" data-a="comecar" data-v="0">Sem tempo definido</button>`),
+    <button class="largo" data-a="comecar" data-v="0">Sem limite</button>`),
   comecar: d => {
     ligarAudio(); encerrarTreino();
     dados.sessoes = dados.sessoes.filter(s => !(s.data === hoje() && s.treino === aberto));

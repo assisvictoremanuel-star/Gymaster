@@ -40,23 +40,21 @@ const COSTAS = {
   adductors: 'M98.800 242C96 246 94 248 92 249.500C93 260 93.500 270 93 279C96 267 98 255 98.800 242Z',
   calves: 'M76 310C70 318 68 332 72 345C75 353 80 352 82 346C83 334 81 319 76 310ZM86 309C92 317 95 332 91.500 346C88.500 356 84 355 83.500 347C83 334 83 319 86 309ZM72.500 350C75.500 356 78 356 80 354C80 363 80 374 80 383C77 373 74 361 72.500 350ZM90 352C89 362 87 372 85 381C84.500 372 84 362 84 355C86.500 357 88.500 355 90 352Z'
 };
-// Linhas das fibras, para dar relevo
-const FIBRAS_FRENTE = 'M95 90C85 92 74 99 68 110M97 104C87 104 76 108 68 114M96 117C88 117 80 119 73 119M62 88C55 98 53 110 50 122M72 87C66 95 62 106 56 117M55 130C55 140 53 150 50 156M43 170C40 185 35 200 31 215M80 228C82 248 82 268 81 286';
-const FIBRAS_COSTAS = 'M97 72C90 80 82 82 72 83M97 88C93 90 90 93 88 97M55 92C54 103 52 113 49 122M92 145C86 138 79 130 72 125M92 165C87 155 80 146 73 138M95 214C86 214 76 220 69 231M96 228C90 229 82 234 76 242M73 255C73 270 74 285 76 296M87 255C87 270 88 285 87 298M76 318C75 328 76 338 77 345M88 318C89 328 88 338 87 346';
-
 const NOMES_MUSCULOS = { neck: 'Pescoço', traps: 'Trapézio', shoulders: 'Ombros', chest: 'Peito', biceps: 'Bíceps', triceps: 'Tríceps', forearms: 'Antebraços', abdominals: 'Abdômen', abductors: 'Abdutores', adductors: 'Adutores', quadriceps: 'Quadríceps', hamstrings: 'Posteriores de coxa', glutes: 'Glúteos', calves: 'Panturrilhas', lats: 'Dorsais', 'middle back': 'Meio das costas', 'lower back': 'Lombar' };
 
-const COR_PRINCIPAL = '#ffab2e', COR_SECUNDARIO = '#8f6a35';
+const COR_PRINCIPAL = '#c6f24e', COR_SECUNDARIO = '#6b8330', COR_BASE = '#4a4a4a', COR_NEUTRA = '#333', COR_SILHUETA = '#1f1f1f';
+// Um lado do corpo, com cores chapadas. corDe(musculo) devolve a cor, ou nada para o cinza
+function corpoLado(musculos, neutro, corDe) {
+  const metade = `<path d="${SILHUETA}" fill="${COR_SILHUETA}"/><path d="${neutro}" fill="${COR_NEUTRA}"/>${Object.entries(musculos).map(([k, d]) => `<path d="${d}" fill="${corDe(k) || COR_BASE}"/>`).join('')}<path d="${CABECA}" fill="${COR_NEUTRA}"/>`;
+  return `<g stroke="#000" stroke-width=".9" stroke-linejoin="round">${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}</g></g>`;
+}
 
 // Boneco pequeno para cartões e listas: só cores chapadas, sem degradês nem texto
 function miniCorpo(nomes) {
   const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
   const p = new Set(achados.flatMap(m => m[0])), s = new Set(achados.flatMap(m => m[1]));
-  const lado = (musculos, neutro, x) => {
-    const metade = `<path d="${SILHUETA}" fill="#3a403b"/><path d="${neutro}" fill="#4a514b"/>${Object.entries(musculos).map(([k, d]) => `<path d="${d}" fill="${p.has(k) ? COR_PRINCIPAL : s.has(k) ? COR_SECUNDARIO : '#5a625b'}"/>`).join('')}`;
-    return `<g transform="translate(${x})">${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}<path d="${CABECA}" fill="#4a514b"/></g><path d="${CABECA}" fill="#4a514b"/></g>`;
-  };
-  return `<svg class="mini-corpo" viewBox="0 0 360 412" aria-hidden="true">${lado(FRENTE, NEUTRO_FRENTE, -10)}${lado(COSTAS, NEUTRO_COSTAS, 170)}</svg>`;
+  const cor = k => p.has(k) ? COR_PRINCIPAL : s.has(k) ? COR_SECUNDARIO : null;
+  return `<svg class="mini-corpo" viewBox="0 0 360 412" aria-hidden="true"><g transform="translate(-10)">${corpoLado(FRENTE, NEUTRO_FRENTE, cor)}</g><g transform="translate(170)">${corpoLado(COSTAS, NEUTRO_COSTAS, cor)}</g></svg>`;
 }
 
 // Aceita um exercício ou uma lista: o resumo de um treino junta os músculos de todos
@@ -73,21 +71,7 @@ function mapaMuscular(nomes, titulo = 'Músculos trabalhados') {
     ${secundarios.length ? `<p class="legenda"><i style="background:${COR_SECUNDARIO}"></i><b>Secundários:</b> ${lista(secundarios)}</p>` : ''}`;
 }
 
-// corDe(musculo) devolve a cor, ou nada para o cinza
 function desenhoCorpo(corDe, descricao) {
-  const cor = k => corDe(k) || 'url(#mm-base)';
-  const corpo = (musculos, neutro, fibras, x, titulo) => {
-    const partes = Object.entries(musculos).map(([k, d]) => [d, cor(k)]);
-    const metade = `<path d="${SILHUETA}" fill="#2a2f2b"/>
-      <g stroke="#121513" stroke-width="1" stroke-linejoin="round"><path d="${neutro}" fill="#3a403b"/>${partes.map(([d, c]) => `<path d="${d}" fill="${c}"/>`).join('')}</g>
-      <path d="${partes.map(p => p[0]).join('')}" fill="url(#mm-volume)"/>
-      <path d="${fibras}" fill="none" stroke="#0b0d10" stroke-opacity=".22" stroke-width=".9" stroke-linecap="round"/>`;
-    return `<g transform="translate(${x})">${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}</g>
-      <g fill="#3a403b" stroke="#3a403b" stroke-width=".8"><path d="${CABECA}"/><path d="${CABECA}" transform="matrix(-1 0 0 1 200 0)"/></g>
-      <text x="100" y="430" text-anchor="middle" fill="#8b9289" font-size="15" font-weight="600" letter-spacing="2">${titulo}</text></g>`;
-  };
-  return `<svg class="corpo" viewBox="0 0 360 438" role="img" aria-label="${descricao}">
-      <defs><linearGradient id="mm-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#697169"/><stop offset="1" stop-color="#4d554e"/></linearGradient>
-      <radialGradient id="mm-volume" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
-      ${corpo(FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, -10, 'FRENTE')}${corpo(COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 170, 'COSTAS')}</svg>`;
+  const lado = (musculos, neutro, x, titulo) => `<g transform="translate(${x})">${corpoLado(musculos, neutro, corDe)}<text x="100" y="430" text-anchor="middle">${titulo}</text></g>`;
+  return `<svg class="corpo" viewBox="0 0 360 438" role="img" aria-label="${descricao}">${lado(FRENTE, NEUTRO_FRENTE, -10, 'Frente')}${lado(COSTAS, NEUTRO_COSTAS, 170, 'Costas')}</svg>`;
 }
