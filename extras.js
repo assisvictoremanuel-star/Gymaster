@@ -88,6 +88,7 @@ const relogioTexto = ms => {
 };
 function encerrarTreino() {
   dados.sessoes.forEach(s => { if (s.ativo) { s.ativo = false; s.fim = Date.now(); } });
+  clearInterval(relogio); pararSom(); descansoEl.hidden = true;
 }
 function cartaoCronometro(t) {
   return emAndamento()?.treino !== t.id && t.itens.length ? `<button class="principal largo iniciar ${t.itens.some(x => deHoje(x.nome)) ? 'discreto' : ''}" data-a="iniciarTreino">${icone('tocar')} Iniciar treino</button>` : '';
@@ -107,7 +108,8 @@ function ajustarFaixa() {
   if (!janela.open) { faixa.remove(); document.querySelector('nav').before(descansoEl); return; }
   const s = emAndamento();
   faixa.innerHTML = s ? `<p>Treino <b data-crono>${relogioTexto(Date.now() - s.inicio)}</b></p>` : '';
-  faixa.append(descansoEl);
+  // Ajustes, metas e fotos não têm nada a ver com o descanso
+  if (aba === 'treino') faixa.append(descansoEl); else document.querySelector('nav').before(descansoEl);
   const fixo = janela.querySelector('.fixo');
   if (fixo) fixo.append(faixa); else janela.querySelector('.alca').after(faixa);
 }
@@ -128,7 +130,7 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- corpo vivo e níveis ---------- */
-const ESTADOS = { recuperando: ['#ffab2e', 'Recuperando', 'treinou hoje ou ontem'], pronto: ['#c6f24e', 'Pronto', 'há 2 a 6 dias'], esquecido: [null, 'Esquecido', 'há 7 dias ou mais, ou nunca'] };
+const ESTADOS = { recuperando: ['#ffab2e', 'Recuperando', 'treinou hoje ou ontem'], pronto: ['#c6f24e', 'Pronto', 'há 2 a 6 dias'], esquecido: [null, 'Para treinar', 'há 7 dias ou mais, ou nunca'] };
 // Estado e pontos de cada músculo, calculados do que já foi anotado
 function corpoAtual() {
   const m = Object.fromEntries(Object.keys(NOMES_MUSCULOS).map(k => [k, { xp: 0, ultimo: '' }])), maiores = {};
@@ -199,27 +201,59 @@ const continuar = Object.assign(document.createElement('button'), { className: '
 continuar.dataset.a = 'continuar';
 document.querySelector('nav').before(continuar);
 function ajustarContinuar() {
-  const p = pendente();
-  continuar.hidden = !p;
-  document.body.classList.toggle('tem-continuar', !!p);
-  if (p) continuar.innerHTML = `<span class="cresce">${p.novo ? 'Próximo exercício' : 'Continuar série'}<small>${esc(p.it.nome)}${p.feitas ? ` · ${p.feitas} de ${alvoSeries(p.it)} feitas` : ''}</small></span>${icone('seta')}`;
+  const p = pendente(), mostra = !!p && !(aba === 'treino' && aberto === p.t.id);
+  continuar.hidden = !mostra;
+  document.body.classList.toggle('tem-continuar', mostra);
+  if (mostra) continuar.innerHTML = `<span class="cresce">${p.novo ? 'Próximo exercício' : 'Continuar série'}<small>${esc(p.it.nome)}${p.feitas ? ` · ${p.feitas} de ${alvoSeries(p.it)} feitas` : ''}</small></span>${icone('seta')}`;
 }
 
 /* ---------- imagem para compartilhar (sem fotos do corpo e sem peso) ---------- */
-function compartilharCartao(titulo, linhas, destaques = []) {
+function compartilharCartao({ titulo, sub = '', nomes = [], total, numeros: blocos, recordes = [] }) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350;
   const x = c.getContext('2d'), fonte = (p, w = 800) => x.font = `${w} ${p}px -apple-system, system-ui, sans-serif`;
+  const escreve = (texto, px, py, cor, tam, peso, max = 920, alinha = 'left') => { x.fillStyle = cor; fonte(tam, peso); x.textAlign = alinha; x.fillText(String(texto), px, py, max); };
+  const caixa = (px, py, l, a, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect ? x.roundRect(px, py, l, a, 32) : x.rect(px, py, l, a); x.fill(); };
   x.fillStyle = '#0e100f'; x.fillRect(0, 0, 1080, 1350);
-  x.fillStyle = '#c6f24e'; x.fillRect(80, 90, 120, 12);
-  fonte(38); x.fillText('GYMASTER', 80, 170);
-  x.fillStyle = '#f4f6f8'; fonte(76); x.fillText(titulo, 80, 280, 920);
-  linhas.forEach(([v, n], i) => {
-    const y = 470 + i * 190;
-    x.fillStyle = '#c6f24e'; fonte(120); x.fillText(String(v), 80, y, 920);
-    x.fillStyle = '#a7afbc'; fonte(36, 600); x.fillText(n, 80, y + 55);
+  x.fillStyle = '#c6f24e'; x.fillRect(80, 72, 96, 10);
+  escreve('GYMASTER', 80, 140, '#c6f24e', 38, 800);
+  escreve(titulo, 80, 236, '#f3f1ea', 76, 800);
+  if (sub) escreve(sub, 80, 290, '#b3b8b0', 34, 600);
+  // O boneco de frente e de costas, com os músculos trabalhados acesos
+  const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
+  const principais = new Set(achados.flatMap(m => m[0])), apoio = new Set(achados.flatMap(m => m[1]));
+  const halo = x.createRadialGradient(540, 590, 30, 540, 590, 430);
+  halo.addColorStop(0, '#ffab2e30'); halo.addColorStop(1, '#ffab2e00');
+  x.fillStyle = halo; x.fillRect(0, 0, 1080, 1350);
+  [[FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, 268], [COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 544]].forEach(([musculos, neutro, fibras, px]) => {
+    x.save(); x.translate(px, 312); x.scale(1.34, 1.34);
+    for (const espelho of [false, true]) {
+      x.save();
+      if (espelho) x.transform(-1, 0, 0, 1, 200, 0);
+      const pinta = (d, cor) => { x.fillStyle = cor; x.fill(new Path2D(d)); };
+      pinta(SILHUETA, '#262b27');
+      x.strokeStyle = '#0e100f'; x.lineWidth = 1;
+      pinta(neutro, '#3a403b');
+      for (const [k, d] of Object.entries(musculos)) { pinta(d, principais.has(k) ? COR_PRINCIPAL : apoio.has(k) ? COR_SECUNDARIO : '#59615a'); x.stroke(new Path2D(d)); }
+      x.strokeStyle = '#0b0d1055'; x.stroke(new Path2D(fibras));
+      pinta(CABECA, '#434a44');
+      x.restore();
+    }
+    x.restore();
   });
-  x.fillStyle = '#f4f6f8'; fonte(34, 600);
-  destaques.slice(0, 3).forEach((d, i) => x.fillText(d, 80, 1220 + i * 46, 920));
+  escreve(total, 540, 1004, '#c6f24e', 170, 800, 920, 'center');
+  escreve('kg levantados', 540, 1056, '#b3b8b0', 36, 600, 920, 'center');
+  const largura = (920 - 20 * (blocos.length - 1)) / blocos.length;
+  blocos.forEach(([v, n], i) => {
+    const px = 80 + i * (largura + 20);
+    caixa(px, 1086, largura, 130, '#212522');
+    escreve(v, px + largura / 2, 1156, '#f3f1ea', 60, 800, largura - 20, 'center');
+    escreve(n, px + largura / 2, 1196, '#b3b8b0', 28, 600, largura - 20, 'center');
+  });
+  recordes.slice(0, 2).forEach(([nome, antes, agora], i) => {
+    const py = 1270 + i * 46;
+    escreve(`Recorde: ${nome}`, 80, py, '#ffab2e', 32, 700, 640);
+    escreve(`${antes} → ${agora} kg`, 1000, py, '#f3f1ea', 32, 800, 250, 'right');
+  });
   const bin = atob(c.toDataURL('image/png').split(',')[1]);
   entregar(new File([Uint8Array.from(bin, ch => ch.charCodeAt(0))], 'gymaster.png', { type: 'image/png' }), () => aviso('Imagem pronta'));
 }
@@ -246,7 +280,7 @@ function verMes() {
       const iso = `${chave}-${String(i + 1).padStart(2, '0')}`;
       return `<span class="${treinados.has(iso) ? 'feito' : ''} ${iso === hoje() ? 'hoje' : ''}">${i + 1}</span>`;
     }).join('')}</div>
-    <div class="numeros">${[[treinados.size, 'dias treinados'], [n.series, 'séries']].map(([v, t]) => `<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
+    <div class="numeros">${[[treinados.size, treinados.size === 1 ? 'dia treinado' : 'dias treinados'], [n.series, n.series === 1 ? 'série' : 'séries']].map(([v, t]) => `<div><b>${v}</b><small>${t}</small></div>`).join('')}</div>
     <button class="largo" data-a="cartaoMes">${icone('enviar')} Compartilhar imagem do mês</button>`);
 }
 
@@ -412,15 +446,18 @@ Object.assign(acoes, {
     encerrarTreino(); mostrarResumo();
   },
   cartaoTreino: () => {
-    const t = treinoAberto(), r = resumoDe(t);
-    compartilharCartao(t.nome, [[r.series, 'séries'], [milhar(r.volume) + ' kg', 'levantados'], [r.minutos ? r.minutos + ' min' : r.feitos, r.minutos ? 'de treino' : 'exercícios']],
-      r.recordes.map(n => 'Recorde: ' + n));
+    const t = treinoAberto(), r = resumoDe(t), um = (n, s, p) => n === 1 ? s : p;
+    compartilharCartao({ titulo: t.nome, sub: new Date().toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' }),
+      nomes: t.itens.filter(i => deHoje(i.nome)).map(i => i.nome), total: milhar(r.volume),
+      numeros: [...(r.minutos ? [[r.minutos, um(r.minutos, 'minuto', 'minutos')]] : []), [r.series, um(r.series, 'série', 'séries')], [r.feitos, um(r.feitos, 'exercício', 'exercícios')]],
+      recordes: r.recordes.map(n => [n, fmt(maiorAntes(n, hoje())), fmt(deHoje(n).carga)]) });
   },
   mes: () => { mesVisto = 0; verMes(); },
   mudarMes: d => { mesVisto = Math.min(0, mesVisto + Number(d.v)); verMes(); },
   cartaoMes: () => {
     const { regs, nome, treinados } = mesInfo(), n = numeros(regs);
-    compartilharCartao(nome, [[treinados.size, 'dias treinados'], [n.series, 'séries'], [milhar(n.volume) + ' kg', 'levantados']]);
+    compartilharCartao({ titulo: nome.replace(/^./, l => l.toUpperCase()), sub: 'Meu mês de treinos', nomes: regs.map(r => r.nome), total: milhar(n.volume),
+      numeros: [[treinados.size, treinados.size === 1 ? 'dia treinado' : 'dias treinados'], [n.series, n.series === 1 ? 'série' : 'séries']] });
   },
   medir: () => {
     const m = dados.medidas.find(m => m.data === hoje()) || {};

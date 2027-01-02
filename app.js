@@ -293,12 +293,17 @@ function telaTreinos() {
   const comecou = emAndamento()?.treino === t.id || t.itens.some(x => deHoje(x.nome)), total = t.itens.reduce((n, x) => n + alvoSeries(x), 0);
   const minutos = Math.max(5, Math.round(t.itens.reduce((n, x) => n + alvoSeries(x) * (45 + (x.descanso || 90)), 0) / 300) * 5);
   const parte = x => completo(x) ? 1 : (deHoje(x.nome)?.series?.length || 0) / alvoSeries(x);
-  return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
-    <div class="linha"><a class="botao redondo" href="spotify:" aria-label="Abrir o Spotify">${icone('musica')}</a><button class="redondo" data-a="descansar" aria-label="Descanso">${icone('relogio')}</button>
-    <button class="redondo" data-a="editarTreino" aria-label="Editar este treino">${icone('lapis')}</button></div></div>
-    <header class="cabeca-treino cabeca-exec ${comecou ? 'compacta' : ''} ${t.nome.length > 24 ? 'comprido' : ''}"><div class="cresce"><h1>${esc(t.nome)}</h1>${t.itens.length && !comecou ? `<p>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}, ${total} ${total === 1 ? 'série' : 'séries'}<br>Cerca de ${minutos} min</p>` : ''}</div>${comecou ? '' : miniCorpo(t.itens.map(i => i.nome))}${comecou && t.itens.length ? `<span class="conta" role="img" aria-label="${feitos} de ${t.itens.length} exercícios feitos"><b>${feitos}</b>/${t.itens.length}</span>` : ''}</header>
-    ${comecou && t.itens.length ? `<div class="progresso"><div class="segs">${t.itens.map(x => `<i class="${completo(x) ? 'ok' : ''}" style="--p:${Math.round(parte(x) * 100)}%"></i>`).join('')}</div></div>` : ''}
-    ${cartaoCronometro(t)}
+  const tudo = !!t.itens.length && feitos === t.itens.length, corrido = emAndamento()?.treino === t.id;
+  const voltar = `<button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>`;
+  const atalhos = `<a class="botao redondo" href="spotify:" aria-label="Abrir o Spotify">${icone('musica')}</a><button class="redondo" data-a="descansar" aria-label="Descanso">${icone('relogio')}</button>
+    <button class="redondo" data-a="editarTreino" aria-label="Editar este treino">${icone('lapis')}</button>`;
+  const conta = comecou && t.itens.length ? `<span class="conta" role="img" aria-label="${feitos} de ${t.itens.length} exercícios feitos"><b>${feitos}</b>/${t.itens.length}</span>` : '';
+  const cabeca = corrido ? `<header class="topo-corrido">${voltar}<h1>${esc(t.nome)}</h1>${atalhos}</header>` : `<div class="linha barra-topo">${voltar}
+    <div class="linha">${atalhos}</div></div>
+    <header class="cabeca-treino cabeca-exec ${comecou ? 'compacta' : ''} ${t.nome.length > 24 ? 'comprido' : ''}"><div class="cresce"><h1>${esc(t.nome)}</h1>${t.itens.length && !comecou ? `<p>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}, ${total} ${total === 1 ? 'série' : 'séries'}<br>Cerca de ${minutos} min</p>` : ''}</div>${comecou ? '' : miniCorpo(t.itens.map(i => i.nome))}${conta}</header>`;
+  return `${cabeca}
+    ${comecou && t.itens.length ? `<div class="progresso ${corrido ? 'com-conta' : ''}"><div class="segs">${t.itens.map(x => `<i class="${completo(x) ? 'ok' : ''}" style="--p:${Math.round(parte(x) * 100)}%"></i>`).join('')}</div>${corrido ? conta : ''}</div>` : ''}
+    ${tudo ? `<div class="concluido">${icone('certo')}<b>Treino concluído</b></div><button class="principal largo" data-a="resumo">Ver resumo do treino</button>` : cartaoCronometro(t)}
     ${t.itens.map((it, i) => {
       const a = anterior(it.nome), h = deHoje(it.nome), feito = completo(it), parcial = !feito && h?.series.length, melhor = r => r?.carga != null ? `${fmt(r.carga)} kg` : '';
       const botao = `<button class="marcar" data-a="registrar" data-i="${i}" aria-label="${feito ? 'Feito. Mudar séries' : 'Anotar série'}">${feito ? icone('certo') : parcial ? `${parcial}/${alvoSeries(it)}` : i === atual ? 'Anotar série 1' : 'Anotar'}</button>`;
@@ -311,7 +316,7 @@ function telaTreinos() {
         <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
         <div class="cresce"><b>${esc(it.nome)}</b><small>${sub.filter(Boolean).join(' · ')}</small>${selo}</div>${botao}</div>`;
     }).join('') || `${vazioCom('halter', 'Treino vazio', 'Escolha os exercícios na aba Montar.')}<button class="principal largo" data-a="editarTreino">Montar este treino</button>`}
-    ${feitos ? '<button class="largo" data-a="resumo">Ver resumo do treino</button>' : ''}
+    ${feitos && !tudo ? '<button class="largo" data-a="resumo">Ver resumo do treino</button>' : ''}
     ${t.itens.length ? '<button class="largo" data-a="musculosTreino">Músculos deste treino</button>' : ''}`;
 }
 
@@ -533,7 +538,7 @@ function telaObjetivos() {
     ${cartaoMedidas()}
     ${musculosDaSemana()}
     <div class="lista"><button data-a="mes">${icone('calendario')}<span class="cresce">Calendário de treinos</span>${icone('seta')}</button></div>
-    <p class="versao">Gymaster · versão 31</p>`;
+    <p class="versao">Gymaster · versão 32</p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
@@ -707,7 +712,7 @@ const acoes = {
     const sug = i => { const h = r?.series?.[i - 1], x = antes(i); return !h ? x : { kg: !x || h.kg !== antes(i - 1)?.kg ? h.kg : x.kg, reps: x?.reps ?? h.reps }; };
     const prox = proximo(treinoAberto(), Number(d.i)), desc = it.descanso || 90, meta = `Meta: ${it.series} × ${it.reps}`;
     const texto = a ? (a.series?.length ? a.series.map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') : a.carga != null ? `${fmt(a.carga)} kg` : 'feito') : '';
-    abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small>Descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
+    abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small class="pausa-plano">Descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
       ${dica(it, a) ? `<p class="dica">${dica(it, a)}</p>` : ''}
       <div id="series-lista" data-alvo="${parseInt(it.reps) || 10}" data-meta="${esc(meta)}">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i), sug(i), meta)).join('')}</div>
       <div class="linha acoes-serie"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>

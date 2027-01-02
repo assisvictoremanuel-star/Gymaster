@@ -587,3 +587,12 @@ dialog .ajuste input,dialog #series-lista input{background:none}
 .resumo-musculos-texto{display:block;margin-top:10px;font-size:14px;line-height:19px;color:var(--t2)}.resumo-musculos-texto>span{display:block}.resumo-musculos-texto b{color:var(--texto)}
 .palco{overflow:clip}
 .peso .valor,.peso .valor>span:first-child{white-space:nowrap}.peso .valor{gap:8px}.peso .valor .num{font-size:clamp(44px,15vw,64px)}
+
+/* rodada 4 do juiz */
+.topo-corrido{display:flex;align-items:center;gap:4px;margin-bottom:10px}
+.topo-corrido h1{flex:1;min-width:0;font-size:19px;line-height:22px;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;padding:0 4px}
+.topo-corrido .redondo{width:44px;height:44px;flex:none}
+.progresso.com-conta{display:flex;align-items:center;gap:12px}.progresso.com-conta .segs{flex:1}
+.concluido{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 10px;color:var(--cor)}.concluido b{font:800 26px/30px var(--titulo)}.concluido .ic{width:30px;height:30px;stroke-width:3}
+.cartao.volume+.lista{margin-top:12px}
+body:has(#janela[open] #descanso:not([hidden])) .pausa-plano{display:none}
