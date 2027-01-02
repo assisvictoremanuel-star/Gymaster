@@ -123,15 +123,20 @@ def pendura(c,mt,x,pol,polo):
         c.pose({'pelve':q,'incl':i,'pesc':mix(0,-6,e),'braco':{'pega':(x,0,zb),'polegar':pol,'polo':polo,'clav':(mix(-16,0,e),0)},'perna':{'torn':(.07,q.y+.30,q.z-.72),'polo':(.1,-1,0),'ponta':(.05,.3,-1),'dorso':(0,-1,-.3)}})
     return f
 @ex('terra',['Levantamento terra'],50,12,0,'Desça a barra rente às pernas, costas retas','Empurre o chão e suba, soltando o ar')
-def _(c,mt): return terrar(c,mt,(16,62),.225,.30)
+def _(c,mt): return terrar(c,mt,(13 if F else 16,62),.207,.25 if F else .28,adi=-.03 if F else .02)
 @ex('terra-romeno',['Terra romeno','Stiff'],62,12,1,'Desça levando o quadril para trás, costas retas','Suba contraindo o bumbum, soltando o ar')
 def _(c,mt): return terrar(c,mt,(2,26),None,.25)
 @ex('stiff-halteres',['Stiff com halteres'],62,12,1,'Desça levando o quadril para trás, costas retas','Suba contraindo o bumbum, soltando o ar')
 def _(c,mt): return terrar(c,mt,(2,26),None,.20,Halteres(mt))
-def terrar(c,mt,baixo,zb,x,obj=None):
+def terrar(c,mt,baixo,zb,x,obj=None,adi=.03):
     b=obj or barra(mt); yb=-.135; alc=math.sqrt((ALC(c)*.992)**2-(x-.209)**2)
+    if zb: # a coxa desce até a barra ficar na altura pedida
+        a,b_=40,95
+        for _ in range(24):
+            m=(a+b_)/2; q=quadril(c,baixo[0],m); S=ombros(c,q,incl_para(c,q,yb+adi)); a,b_=(m,b_) if S.z-math.sqrt(max(.02,alc**2-(yb-.02-S.y)**2))>zb else (a,m)
+        baixo=(baixo[0],a)
     def est(e):
-        k,t=mix(baixo[0],2,e),mix(baixo[1],3,e); q=quadril(c,k,t); i=incl_para(c,q,mix(yb+.03,-.012,e)) if zb else mix(72,1,su(e,0,1)); return q,i
+        k,t=mix(baixo[0],2,e),mix(baixo[1],3,e); q=quadril(c,k,t); i=incl_para(c,q,mix(yb+adi,-.012,e)) if zb else mix(72,1,su(e,0,1)); return q,i
     def f(e):
         if zb: # o joelho estica primeiro e o tronco levanta junto
             lo,hi=0,1

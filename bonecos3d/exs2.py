@@ -255,18 +255,26 @@ def _(c,mt):
         q=V((0,0,.165)); a=mix(1,13,e); c.pose({'pelve':q,'incl':90,'lomb':-mix(0,9,e),'tor':-mix(0,9,e),'pesc':-mix(6,10,e),'cab':-10,'braco':{'dirs':((.18,-1,mix(-.02,.30,e)),(.02,-1,mix(.02,.34,e))),'mao':((0,-1,mix(.0,.3,e)),(-.95,0,-.1)),'dedos':(6,8,4),'clav':(-12,0)},'perna':{'torn':(.13,c.perna*cos(a)*.99,q.z-.03+c.perna*sen(a)),'polo':(0,0,-1),'ponta':(0,1,-.15),'dorso':(0,-.15,-1)}})
     return f
 # ---- terra e parecidos ----
+def ate_o_chao(altura,a,b,zb=.207): # altura(x) cai quando x cresce: acha o x que encosta as anilhas no chão
+    for _ in range(24): m=(a+b)/2; a,b=(m,b) if altura(m)>zb else (a,m)
+    return a
 @ex('terra-sumo',['Levantamento terra sumô'],32,12,0,'Desça a barra com as costas retas','Empurre o chão abrindo os joelhos')
 def _(c,mt):
-    b=barra(mt); x=.18
+    b=barra(mt); x=.18; s0=-.19 if F else -.14; y0=.21 if F else .19
+    def alt(d): S=ombros(c,V((0,y0,.60-d)),incl_para(c,V((0,y0,.60-d)),s0)); return S.z-math.sqrt((ALC(c)*.992)**2-(-.145-S.y)**2)
+    zq=.60-ate_o_chao(alt,0,.25)
     def f(e):
-        q=V((0,mix(.17,.0,e),mix(.56,ALT(c,.94),e))); i=incl_para(c,q,mix(-.12,-.02,e)); S=ombros(c,q,i); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(x,-.145,S.z-math.sqrt((ALC(c)*.992)**2-(-.145-S.y)**2)),'polegar':DENTRO,'polo':(.3,1,0)},'perna':{'torn':(.38,0,c.calc),'polo':(1,-.75,0),'ponta':(.75,-1,0)}}); b.location=meio(c)
+        q=V((0,mix(y0,.0,e),mix(zq,ALT(c,.94),e))); i=incl_para(c,q,mix(s0,-.02,e)); S=ombros(c,q,i); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(x,-.145,S.z-math.sqrt((ALC(c)*.992)**2-(-.145-S.y)**2)),'polegar':DENTRO,'polo':(.3,1,0)},'perna':{'torn':(.38,0,c.calc),'polo':(1,-.75,0),'ponta':(.75,-1,0)}}); b.location=meio(c)
     return f
 @ex('terra-hexagonal',['Terra com barra hexagonal'],45,16,0,'Desça com as costas retas','Empurre o chão e suba, soltando o ar')
 def _(c,mt):
     b=movel(); P_=[(-.33,-.30),(.33,-.30),(.52,0),(.33,.30),(-.33,.30),(-.52,0)]; [cil((*p,0),(*q_,0),.0145,mt['aco'],28,0,b) for p,q_ in zip(P_,P_[1:]+P_[:1])]; [(cil((g*.52,0,0),(g*.86,0,0),.022,mt['aco'],28,0,b),disco(g*.64,.205,.045,b,mt),disco(g*.70,.205,.045,b,mt),cil((g*.33,-.30,0),(g*.33,.30,0),.014,mt['aco'],28,0,b)) for g in (-1,1)]
-    def f(e): q=quadril(c,mix(20,2,e),mix(66,3,e)); i=incl_para(c,q,mix(-.02,-.02,e)); S=ombros(c,q,i); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(.33,S.y*.4,S.z-math.sqrt((ALC(c)*.985)**2-.125**2)),'polegar':FRENTE,'polo':(.3,1,0)},'perna':pe(c,.14,polo=(.1,-1,0),ponta=(.15,-1,0))}); m=meio(c); b.location=(0,m.y,m.z)
+    k0,s0=(16,-.13) if F else (20,-.08)
+    def alt(x): S=ombros(c,quadril(c,k0,x),incl_para(c,quadril(c,k0,x),s0)); return S.z-math.sqrt((ALC(c)*.985)**2-.125**2)
+    t0=ate_o_chao(alt,50,100)
+    def f(e): q=quadril(c,mix(k0,2,e),mix(t0,3,e)); i=incl_para(c,q,mix(s0,-.02,e)); S=ombros(c,q,i); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(.33,S.y*.4,S.z-math.sqrt((ALC(c)*.985)**2-.125**2)),'polegar':FRENTE,'polo':(.3,1,0)},'perna':pe(c,.14,polo=(.1,-1,0),ponta=(.15,-1,0))}); m=meio(c); b.location=(0,m.y,m.z)
     return f
-@ex('rack-pull',['Rack pull'],50,12,0,'Devolva a barra aos apoios devagar','Estenda o quadril até ficar em pé')
+@ex('rack-pull',['Rack pull'],22,12,0,'Devolva a barra aos apoios devagar','Estenda o quadril até ficar em pé')
 def _(c,mt):
     for g in (-1,1): [cil((g*.60,y,0),(g*.60,y,1.9),.032,mt['ferro']) for y in (-.50,.50)]; cil((g*.60,-.5,.455 if 0 else .43),(g*.60,.5,.43),.02,mt['aco']); cil((g*.60,-.5,.03),(g*.60,.5,.03),.03,mt['ferro']); cil((g*.60,-.5,1.9),(g*.60,.5,1.9),.03,mt['ferro'])
     cil((-.6,.5,1.9),(.6,.5,1.9),.03,mt['ferro']); return terrar(c,mt,(8,34),.47,.28)
