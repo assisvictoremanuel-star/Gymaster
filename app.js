@@ -354,7 +354,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 27</p>`;
+    <p class="versao">Gymaster · versão 28</p>`;
 }
 
 async function desenhar() {
@@ -639,6 +639,8 @@ document.addEventListener('change', async e => {
   } catch (erro) { aviso('Não deu certo: ' + erro.message); }
 });
 
+// Sem zoom: o iPhone ignora o ajuste da página, então o gesto de pinça é barrado aqui
+['gesturestart', 'gesturechange'].forEach(g => document.addEventListener(g, e => e.preventDefault(), { passive: false }));
 document.querySelectorAll('nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icone(b.dataset.i)));
 if ('serviceWorker' in navigator) {
   // Quando chega uma versão nova, recarrega sozinho
