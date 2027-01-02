@@ -61,23 +61,37 @@ function numeros(registros) {
 }
 function resumoDe(t) {
   const regs = t.itens.map(i => deHoje(i.nome)).filter(Boolean), s = dados.sessoes.find(s => s.data === hoje() && s.treino === t.id);
-  return { ...numeros(regs), feitos: regs.length, minutos: s?.fim || s?.ativo ? Math.max(1, Math.round(((s.ativo ? Date.now() : s.fim) - s.inicio) / 6e4)) : 0,
+  return { ...numeros(regs), feitos: regs.length, minutos: s?.fim || s?.ativo ? Math.max(1, Math.round(minutosSessao(s))) : 0,
     recordes: t.itens.filter(i => recorde(i.nome)).map(i => i.nome) };
 }
-function mostrarResumo() {
+// O número sobe até o valor final
+function contar(el, fim) {
+  if (calmo.matches || !fim) return;
+  let t0 = 0;
+  const passo = t => { const p = Math.min(1, Math.max(0, (t - t0) / 700)); el.textContent = milhar(fim * (1 - (1 - p) ** 3)); if (p < 1 && el.isConnected) requestAnimationFrame(passo); };
+  // Espera a janela assentar
+  el.textContent = '0'; setTimeout(() => { t0 = performance.now(); requestAnimationFrame(passo); }, 340);
+}
+function mostrarResumo(acabou) {
   const t = treinoAberto(), r = resumoDe(t), feitos = t.itens.filter(i => deHoje(i.nome)), total = t.itens.every(completo);
   // Compara com a última vez só quando todos os exercícios feitos têm séries anotadas antes
   const antes = feitos.every(i => anterior(i.nome)?.series?.length) ? numeros(feitos.map(i => anterior(i.nome))).volume : 0;
   const dif = antes && r.volume ? Math.round((r.volume / antes - 1) * 100) : 0, plural = (n, um, varios) => n === 1 ? um : varios;
-  abrir(`${topo('Resumo do treino')}
-    <div class="kg-total"><p>${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</p><b>${milhar(r.volume)}</b><small>kg levantados</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
+  // Os músculos acendem um a um quando o treino termina
+  const musc = feitos.map(i => MUSCULOS[i.nome]).filter(Boolean), p = [...new Set(musc.flatMap(m => m[0]))], sec = new Set(musc.flatMap(m => m[1]));
+  const cor = k => { const n = p.indexOf(k); return n >= 0 ? { cor: COR_PRINCIPAL, extra: acabou === true ? `class="acende" style="animation-delay:${380 + n * 90}ms"` : '' } : sec.has(k) ? COR_SECUNDARIO : null; };
+  abrir(`${topo(total ? 'Treino concluído' : 'Resumo do treino')}
+    <div class="palco palco-resumo">${recorte(feitos.map(i => i.nome), true, cor)}</div>
+    <div class="kg-total"><p>${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</p><b>${r.volume ? milhar(r.volume) : r.series || r.feitos}</b><small>${r.volume ? 'kg levantados' : r.series ? plural(r.series, 'série feita', 'séries feitas') : plural(r.feitos, 'exercício feito', 'exercícios feitos')}</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
+    ${acabou === true && desfazer ? '<button class="link" data-a="desfazerSerie">Desfazer última série</button>' : ''}
     <div class="numeros numeros-treino">${[[r.minutos || '–', plural(r.minutos, 'minuto', 'minutos')], [r.series, plural(r.series, 'série', 'séries')], [r.feitos, plural(r.feitos, 'exercício', 'exercícios')]]
       .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
-    <div class="palco">${recorte(feitos.map(i => i.nome), true)}</div>${legendaMusculos(feitos.map(i => i.nome))}
+    ${legendaMusculos(feitos.map(i => i.nome))}
     ${r.recordes.length ? `<div class="recordes"><h3>${plural(r.recordes.length, 'Recorde de carga', 'Recordes de carga')}</h3>${r.recordes.map(n => `<div class="linha"><span class="cresce">${esc(n)}</span><b><s>${fmt(maiorAntes(n, hoje()))}</s> → ${fmt(deHoje(n).carga)} kg</b></div>`).join('')}</div>` : ''}
     ${feitos.length ? `<h3>O que você fez</h3><div class="feitos-lista">${feitos.map(i => `<div class="linha">${foto(i.nome, 'bolinha')}<div class="cresce"><b>${esc(i.nome)}</b><small>${(deHoje(i.nome).series || []).map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') || 'Feito'}</small></div></div>`).join('')}</div>` : ''}
     <div class="rodape rodape-fim"><button class="principal largo" data-a="cartaoTreino">Compartilhar</button>
     <button class="largo" data-a="fechar">Fechar</button></div>`);
+  if (acabou === true && r.volume) contar($('.kg-total b', janela), r.volume);
 }
 
 /* ---------- treino cronometrado ---------- */
@@ -96,7 +110,8 @@ function cartaoCronometro(t) {
 // Faixa com o tempo do treino, presa no topo
 function barraTreino() {
   const s = emAndamento();
-  if (!s) return '';
+  // No próprio treino o tempo fica no cabeçalho dele
+  if (!s || aba === 'treino' && aberto === s.treino) return '';
   const passou = Date.now() - s.inicio;
   return `<div class="cronometro"><div class="linha"><div><b id="cronometro" data-crono>${relogioTexto(passou)}</b><small>${s.meta ? `de ${s.meta} min` : 'de treino'}</small></div>
     <button class="mini" data-a="finalizarTreino">Finalizar</button></div>
@@ -130,8 +145,8 @@ setInterval(() => {
 }, 1000);
 
 /* ---------- corpo vivo e níveis ---------- */
-// Uma cor só: acende quando treina, vai apagando com os dias
-const ESTADOS = { recuperando: [COR_PRINCIPAL, 'Em recuperação', 'treinou hoje ou ontem'], pronto: [COR_SECUNDARIO, 'Descansado', 'há 2 a 6 dias'], esquecido: [null, 'Sem treino recente', 'há 7 dias ou mais, ou nunca'] };
+// Em branco, para o verde significar só o treino de hoje. Acende quando treina e apaga com os dias
+const ESTADOS = { recuperando: ['#f2f2f2', 'Em recuperação', 'treinou hoje ou ontem'], pronto: ['#9c9c9c', 'Descansado', 'há 2 a 6 dias'], esquecido: [null, 'Sem treino recente', 'há 7 dias ou mais, ou nunca'] };
 // Estado e pontos de cada músculo, calculados do que já foi anotado
 function corpoAtual() {
   const m = Object.fromEntries(Object.keys(NOMES_MUSCULOS).map(k => [k, { xp: 0, ultimo: '' }])), maiores = {};
@@ -171,7 +186,7 @@ function sugestao(m) {
   return { t: melhor.t, texto: `Sugestão: <b>${esc(melhor.t.nome)}</b>, para ${melhor.livres.slice(0, 3).map(k => NOMES_MUSCULOS[k].toLowerCase()).join(', ')}.` };
 }
 // Com treino marcado para hoje, a sugestão vira só uma alternativa
-const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? s.texto.replace('Sugestão:', 'Se preferir:') : s.texto;
+const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? `Também dá para treinar <b>${esc(s.t.nome)}</b> hoje.` : s.texto;
 function cartaoCorpo() {
   const m = corpoAtual(), s = sugestao(m);
   const todos = Object.values(m), livres = todos.filter(x => x.estado !== 'recuperando').length, treinou = todos.some(x => x.xp);
@@ -282,7 +297,7 @@ function musculosDaSemana() {
   dados.registros.filter(r => r.data >= desde).forEach(r => { const g = grupoDe(r.nome); if (g in total) total[g] += r.series?.length || 1; });
   const maior = Math.max(20, ...Object.values(total));
   const feitos = Object.entries(total).filter(([, n]) => n), zerados = Object.keys(total).filter(g => !total[g]);
-  return `<h2>Séries nesta semana</h2><div class="volume" style="--de:${1000 / maior}%;--ate:${2000 / maior}%">${feitos.map(([g, n]) =>
+  return `${tituloAcao('Séries nesta semana', 'mes', 'calendario', 'Calendário de treinos')}<div class="volume" style="--de:${1000 / maior}%;--ate:${2000 / maior}%">${feitos.map(([g, n]) =>
     `<div class="grupo"><span>${g}</span><span class="barra"><i style="width:${n / maior * 100}%"></i></span><b>${n}</b></div>`).join('')}
     <p class="escala">${feitos.length ? '<i></i>' : ''}Referência: 10 a 20 séries por grupo</p>
     <p class="fraco">${feitos.length ? `Sem séries: ${zerados.join(', ').toLowerCase() || 'nenhum grupo'}.` : 'Nenhuma série anotada nesta semana.'}</p></div>`;
@@ -298,10 +313,11 @@ function tracinho(s) {
   return `<svg class="tracinho" viewBox="0 0 58 30" aria-hidden="true"><polyline points="${p.map(c => c.join(',')).join(' ')}"/><circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="3.5"/></svg>`;
 }
 function cartaoMedidas() {
-  return `<h2>Medidas</h2><div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
+  const tem = dados.medidas.length;
+  return `${tem ? tituloAcao('Medidas', 'medir', 'mais', 'Anotar medidas') : '<h2>Medidas</h2>'}<div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
     const s = serieMedida(k), dif = s.length > 1 ? Math.round((s.at(-1).kg - s[0].kg) * 10) / 10 : 0;
     return `<button data-a="verMedida" data-k="${k}"><span class="cresce">${nome}</span>${tracinho(s)}<small>${s.length > 1 ? `${dif > 0 ? '+' : dif < 0 ? '−' : ''}${fmt(Math.abs(dif))}` : ''}</small><b>${s.length ? `${fmt(s.at(-1).kg)} <span>cm</span>` : '–'}</b></button>`;
-  }).join('')}</div><button class="largo" data-a="medir">Anotar medidas</button>`;
+  }).join('')}</div>${tem ? '' : '<button class="largo" data-a="medir">Anotar medidas</button>'}`;
 }
 
 /* ---------- proteína e água ---------- */
@@ -486,14 +502,19 @@ Object.assign(acoes, {
     <button class="largo" data-a="comecar" data-v="0">Sem limite</button>`),
   comecar: d => {
     ligarAudio(); encerrarTreino();
-    dados.sessoes = dados.sessoes.filter(s => !(s.data === hoje() && s.treino === aberto));
-    dados.sessoes.push({ data: hoje(), treino: aberto, inicio: Date.now(), fim: 0, meta: Number(d.v), ativo: true });
+    // Recomeçar o mesmo treino não apaga o tempo que já tinha sido feito
+    const mesma = s => s.data === hoje() && s.treino === aberto, soma = dados.sessoes.filter(s => mesma(s) && s.exercicio).reduce((t, s) => t + minutosSessao(s) * 6e4, 0);
+    dados.sessoes = dados.sessoes.filter(s => !mesma(s));
+    dados.sessoes.push({ data: hoje(), treino: aberto, inicio: Date.now(), fim: 0, meta: Number(d.v), soma, ativo: true });
     ultimoPasso = 1;
-    janela.close();
+    janela.close(); scrollTo(0, 0);
   },
   finalizarTreino: () => {
     aba = 'treino'; aberto = emAndamento().treino;
-    encerrarTreino(); mostrarResumo();
+    encerrarTreino(); desfazer = null;
+    // Nada anotado: não há o que resumir, e esse tempo não conta
+    if (!treinoAberto().itens.some(x => deHoje(x.nome))) { dados.sessoes = dados.sessoes.filter(s => s.data !== hoje() || s.treino !== aberto); return aviso('Treino encerrado sem nenhuma série'); }
+    mostrarResumo(true);
   },
   cartaoTreino: () => {
     const t = treinoAberto(), r = resumoDe(t), um = (n, s, p) => n === 1 ? s : p;

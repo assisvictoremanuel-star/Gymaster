@@ -43,17 +43,17 @@ const COSTAS = {
 const NOMES_MUSCULOS = { neck: 'Pescoço', traps: 'Trapézio', shoulders: 'Ombros', chest: 'Peito', biceps: 'Bíceps', triceps: 'Tríceps', forearms: 'Antebraços', abdominals: 'Abdômen', abductors: 'Abdutores', adductors: 'Adutores', quadriceps: 'Quadríceps', hamstrings: 'Posteriores de coxa', glutes: 'Glúteos', calves: 'Panturrilhas', lats: 'Dorsais', 'middle back': 'Meio das costas', 'lower back': 'Lombar' };
 
 const COR_PRINCIPAL = '#c6f24e', COR_SECUNDARIO = '#6b8330', COR_BASE = '#4a4a4a', COR_NEUTRA = '#333', COR_SILHUETA = '#1f1f1f';
-// Um lado do corpo, com cores chapadas. corDe(musculo) devolve a cor, ou nada para o cinza
+// Um lado do corpo, com cores chapadas. corDe(musculo) devolve a cor, { cor, extra } ou nada para o cinza
 function corpoLado(musculos, neutro, corDe) {
-  const metade = `<path d="${SILHUETA}" fill="${COR_SILHUETA}"/><path d="${neutro}" fill="${COR_NEUTRA}"/>${Object.entries(musculos).map(([k, d]) => `<path d="${d}" fill="${corDe(k) || COR_BASE}"/>`).join('')}<path d="${CABECA}" fill="${COR_NEUTRA}"/>`;
+  const metade = `<path d="${SILHUETA}" fill="${COR_SILHUETA}"/><path d="${neutro}" fill="${COR_NEUTRA}"/>${Object.entries(musculos).map(([k, d]) => [d, corDe(k)]).sort((a, b) => !!a[1]?.extra - !!b[1]?.extra).map(([d, c]) => `<path d="${d}" fill="${c?.cor || c || COR_BASE}" ${c?.extra || ''}/>`).join('')}<path d="${CABECA}" fill="${COR_NEUTRA}"/>`;
   return `<g stroke="#000" stroke-width=".9" stroke-linejoin="round">${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}</g></g>`;
 }
 
 // Boneco pequeno para cartões e listas: só cores chapadas, sem degradês nem texto
-function miniCorpo(nomes) {
+function miniCorpo(nomes, corDe) {
   const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
   const p = new Set(achados.flatMap(m => m[0])), s = new Set(achados.flatMap(m => m[1]));
-  const cor = k => p.has(k) ? COR_PRINCIPAL : s.has(k) ? COR_SECUNDARIO : null;
+  const cor = corDe || (k => p.has(k) ? COR_PRINCIPAL : s.has(k) ? COR_SECUNDARIO : null);
   return `<svg class="mini-corpo" viewBox="0 0 360 412" aria-hidden="true"><g transform="translate(-10)">${corpoLado(FRENTE, NEUTRO_FRENTE, cor)}</g><g transform="translate(170)">${corpoLado(COSTAS, NEUTRO_COSTAS, cor)}</g></svg>`;
 }
 
