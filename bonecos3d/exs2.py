@@ -21,7 +21,7 @@ def puxam(c,TS):
 def decl(mt,q,th): # banco declinado com apoio das pernas
     enc,tr=V((0,cos(th),sen(th))),V((0,-sen(th),cos(th))); p=q+enc*.30-tr*(DOR+.0375); caixa(p,(.29,.98,.075),mt['estofo'],(th,0,0),.025); caixa(p-tr*.05,(.21,.9,.03),mt['ferro'],(th,0,0),.006)
     for k in (-.34,.36): a=p+enc*k-tr*.06; cil(a,(0,a.y,.03),.028,mt['ferro']); cil((-.24,a.y,.03),(.24,a.y,.03),.026,mt['ferro'])
-    K=q+V((0,-.40,.06)); cil((-.2,K.y-.005,K.z-(.168 if F else .155)),(.2,K.y-.005,K.z-(.168 if F else .155)),.045,mt['estofo'],40,.01); cil((0,K.y-.005,K.z-(.168 if F else .155)),(0,p.y-.38,p.z-.02),.02,mt['ferro']); cil((-.2,K.y-.175,K.z-.33),(.2,K.y-.175,K.z-.33),.045,mt['estofo'],40,.01); cil((0,K.y-.005,K.z-(.168 if F else .155)),(0,K.y-.175,K.z-.33),.018,mt['ferro'])
+    K=q+V((0,-.40,.06)); cil((-.2,K.y-.005,K.z-(.190 if F else .177)),(.2,K.y-.005,K.z-(.190 if F else .177)),.045,mt['estofo'],40,.01); cil((0,K.y-.005,K.z-(.190 if F else .177)),(0,p.y-.38,p.z-.02),.02,mt['ferro']); cil((-.2,K.y-.175,K.z-.33),(.2,K.y-.175,K.z-.33),.045,mt['estofo'],40,.01); cil((0,K.y-.005,K.z-(.190 if F else .177)),(0,K.y-.175,K.z-.33),.018,mt['ferro'])
     return {'torn':(.13,q.y-.455,q.z-.335),'polo':(.1,-.5,1),'ponta':(.15,-.9,-.45),'dorso':(0,-.45,.9)}
 def prensa(c,mt,th,x0,x1,along,alt_,vai,pol=DENTRO,polo=(.62,-.72,-.55),yt=-.01,topo=.985,reto=None,so=None,outro=None):
     q=V((0,0,PZF if th>=0 else .60)); pn=None
@@ -117,10 +117,10 @@ def _(c,mt): q=V((0,0,.56)); S=ombros(c,q,-8); return maq_empurra(c,mt,82,(.36,S
 def _(c,mt): q=V((0,0,.56)); S=ombros(c,q,-4); return maq_empurra(c,mt,84,(.30,S.y-.10,S.z-.24),(.29,S.y-.12,S.z-.575),.80,1 if 0 else -1,FRENTE,(.4,1,.2),fora=.12) if 0 else maq_empurra(c,mt,84,(.30,S.y-.10,S.z-.24),(.29,S.y-.12,S.z-(.535 if F else .575)),.80,1,(.9,-.45,0) if 0 else FORA,(.4,1,.2),fora=.14)
 # ---- flexões ----
 def flex(c,mt,zm,zp,x,polo,mao=(0,-1,-.12),ap=0):
-    L=c.perna+c.torax; topo=zm+(.60 if x<.40 else .565); a1=math.asin((topo-zp-.20)/L); Y=.78-math.cos(a1)*L-.03
+    L=c.perna+c.torax; topo=zm+min(.60 if x<.40 else .565,topo_mao(c,x,.05)); a1=math.asin((topo-zp-.20)/L); Y=.78-math.cos(a1)*L-.03
     if ap: apoio(mt,Y-.01,zm)
     def f(e):
-        t=V((.09,.78,zp+.20)); zo=mix(zm+.235,topo,e); a=math.asin((zo-t.z)/L); p=t+V((0,-math.cos(a),math.sin(a)))*c.perna*.998; p.x=0; S=ombros(c,p,90-math.degrees(a)); c.pose({'pelve':p,'incl':90-math.degrees(a),'pesc':-12,'cab':-14,'braco':{'punho':(x,Y+.05,zm+.075),'polo':polo,'mao':(mao,(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
+        t=V((.09,.78,zp+.20)); zo=mix(zm+.235,topo,e); a=math.asin((zo-t.z)/L); p=t+V((0,-math.cos(a),math.sin(a)))*c.perna*.998; p.x=0; S=ombros(c,p,90-math.degrees(a)); c.pose({'pelve':p,'incl':90-math.degrees(a),'pesc':-12,'cab':-14,'braco':{'punho':(x,Y+.05,zm+MZ),'polo':polo,'mao':(mao,(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
     return f,MIOLO
 def apoio(mt,y,z,l=1.1): caixa((0,y,z-.0375),(l,.34,.075),mt['estofo'],ch=.025); [(cil((g*l*.38,y,z-.07),(g*l*.38,y,.03),.028,mt['ferro']),cil((g*l*.38,y-.17,.03),(g*l*.38,y+.17,.03),.026,mt['ferro'])) for g in (-1,1)]
 @ex('flexao-aberta',['Flexão aberta'],50,18,1,'Desça com o corpo reto, mãos bem abertas','Empurre o chão, soltando o ar')
@@ -132,7 +132,7 @@ def _(c,mt): return flex(c,mt,.445,0,.36,(.8,.75,.1),ap=1)
 @ex('flexao-inclinada-fechada',['Flexão com pegada fechada inclinada'],62,14,1,'Desça o peito às mãos, cotovelo junto do corpo','Empurre até esticar, soltando o ar',incha=.011)
 def _(c,mt): return flex(c,mt,.445,0,.15,(.35,1,.1),ap=1)
 @ex('flexao-declinada',['Flexão declinada','Flexão com pés elevados'],62,14,1,'Desça o peito perto do chão','Empurre o chão, soltando o ar')
-def _(c,mt): apoio(mt,.80,.445); return flex(c,mt,0,.41,.34,(.8,.75,.1))
+def _(c,mt): apoio(mt,.80,.445); return flex(c,mt,0,.41 if F else .428,.34,(.8,.75,.1))
 @ex('svend',['Svend press'],36,10,0,'Recolha até o peito, sem soltar o aperto','Estique os braços apertando as anilhas')
 def _(c,mt):
     a=movel(); disco(.0001,.11,.035,a,mt); q=V((0,0,ALT(c)))
@@ -142,7 +142,7 @@ def _(c,mt):
 @ex('puxada-nuca',['Puxada aberta atrás da nuca'],142,14,0,'Suba devagar até esticar os braços','Desça a barra atrás da cabeça, sem forçar')
 def _(c,mt):
     q=V((0,0,.515)); T=alta(mt); P=Puxador(mt,'reta',.60); S0=ombros(c,q,0)
-    def f(e): i=mix(0,9,e); S=ombros(c,q,i); g=V((mix(.50,.46,e),mix(S0.y-.02,S.y+(.115 if F else .10),e),mix(S0.z+(.50 if F else .525),S0.z+.10,e))); senta(c,q,{'pega':g,'polegar':DENTRO,'polo':(.9,.1,-1),'clav':(mix(-14,0,e),0)},incl=i,pesc=mix(0,12,e),cab=mix(0,8,e),perna={'torn':(.16,-.40,c.calc),'polo':(.2,-1,1),'ponta':(.25,-1,0)}); T.vai(P.vai(c,T.pol))
+    def f(e): i=mix(0,9,e); S=ombros(c,q,i); g=V((mix(.50,.46,e),mix(S0.y-.02,S.y+(.115 if F else .10),e),mix(S0.z+(.50 if F else .525),S0.z+.10,e))); senta(c,q,{'pega':g,'polegar':DENTRO,'polo':(.9,.1,-1),'clav':(mix(-14,0,e),0)},incl=i,pesc=mix(0,12,e),cab=mix(0,8,e),perna={'torn':(.16,-.36,c.calc),'polo':(.2,-1,1),'ponta':(.25,-1,0)}); T.vai(P.vai(c,T.pol))
     return f
 @ex('puxada-unilateral',['Puxada unilateral'],142,14,0,'Suba devagar até esticar o braço','Puxe o cotovelo até o quadril, soltando o ar')
 def _(c,mt):
@@ -242,11 +242,13 @@ def _(c,mt): return longa(c,mt,True)
 def lombar(c,mt,q,legs,i0,i1,extra=None,prep=None):
     def f(e): i=mix(i0,i1,e); c.pose({'pelve':q,'incl':i,'lomb':mix(6,-2,e),'braco':{'dirs':((-.25,0,0),(0,0,0))} if 0 else cruz(c,q,i),'perna':legs})
     return f
-def cruz(c,q,i): # braços cruzados no peito
-    R=Matrix.Rotation(rad(i),3,'X'); S=V(q)+R@V((0,-.022,c.torax)); w=S+R@V((0,-.15,-.10)); return {'L':{'punho':(-.03,w.y,w.z),'polo':tuple(R@V((1,-.5,-.9))),'mao':(tuple(R@V((-1,.12,.45))),tuple(R@V((0,-.2,1)))),'dedos':(10,15,5)},'R':{'punho':(-.01,*(w+R@V((0,-.045,-.02)))[1:]),'polo':tuple(R@V((1,-.5,-.9))),'mao':(tuple(R@V((-1,.12,.45))),tuple(R@V((0,-.2,1)))),'dedos':(10,15,5)}}
+def cruz(c,q,i): # braços cruzados, cada mão no ombro contrário
+    R=Matrix.Rotation(rad(i),3,'X'); S=V(q)+R@V((0,-.022,c.torax)); D=.150 if F else .140
+    def br(y,z): w=S+R@V((0,-y,z)); return {'punho':(-.035,w.y,w.z),'polo':tuple(R@V((.9,-.55,-1))),'mao':(tuple(R@V((-1,.42,.30))),tuple(R@V((.3,-.1,1)))),'dedos':(6,10,5)}
+    return {'L':br(D,-.115),'R':br(D+.034,-.145)}
 @ex('extensao-lombar',['Extensão lombar'],62,12,0,'Desça o tronco com as costas retas','Suba até alinhar com as pernas')
 def _(c,mt):
-    q=V((0,0,.98)); u=V((0,.70,-.714)); n=V((0,-.714,-.70)); A=q+u*c.perna*.985; caixa(q+u*.10+n*.172,(.40,.30,.08),mt['estofo'],(-45.5,0,0),.03); cil(q+u*.10+n*.19,(0,-.10,.03),.035,mt['ferro']); cil((0,-.45,.03),(0,A.y+.1,.03),.035,mt['ferro']); [cil((-.27,y,.03),(.27,y,.03),.03,mt['ferro']) for y in (-.45,A.y+.1)]
+    q=V((0,0,.98)); u=V((0,.70,-.714)); n=V((0,-.714,-.70)); A=q+u*c.perna*.985; caixa(q+u*.235+n*.168,(.40,.26,.08),mt['estofo'],(-45.5,0,0),.03); cil(q+u*.235+n*.19,(0,.0,.03),.035,mt['ferro']); cil((0,-.45,.03),(0,A.y+.1,.03),.035,mt['ferro']); [cil((-.27,y,.03),(.27,y,.03),.03,mt['ferro']) for y in (-.45,A.y+.1)]
     cil((-.22,*(A-n*.105-u*.05)[1:]),(.22,*(A-n*.105-u*.05)[1:]),.045,mt['estofo'],40,.01); pl=A+u*(c.calc+.0175); caixa(pl,(.46,.32,.035),mt['placaA'],(45.5-0,0,0),ch=.008); cil(pl+u*.02,(0,A.y+.1,.03),.03,mt['ferro']); cil((0,*(A-n*.105-u*.05)[1:]),(0,A.y+.1,.1),.02,mt['ferro'])
     return lombar(c,mt,q,{'torn':(.11,A.y,A.z),'polo':tuple(n),'ponta':tuple(n+V((.1,0,0))),'dorso':tuple(-u)},118,45)
 @ex('superman',['Superman'],60,20,0,'Desça devagar até quase tocar o chão','Levante braços e pernas juntos e segure')

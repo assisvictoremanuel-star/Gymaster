@@ -178,12 +178,12 @@ def _(c,mt):
 @ex('arnold',['Desenvolvimento Arnold'],28,14,0,'Desça girando as palmas para você','Empurre para cima girando as palmas para a frente')
 def _(c,mt):
     q=V((0,0,.56)); banco(mt,q,80); h=Halteres(mt); S=ombros(c,q,-9); zt=S.z+math.sqrt((ALC(c)*.985)**2-.01)
-    def f(e): k=su(e,.05,.65)*180; G=V((mix(.15,.20,e)+.13*sen(e*180),mix(S.y-.24,S.y-.01,su(e,0,.7)),mix(S.z-.02,zt,e))); senta(c,q,{'pega':G,'polegar':(cos(k),sen(k),0),'polo':mixv((.35,-.7,-1),(.9,-.35,-.5),su(e,0,.5)),'clav':(mix(0,-12,e),0)},incl=-9); h.vai(c)
+    def f(e): k=su(e,.05,.65)*180; G=V((mix(.15,.20,e)+.13*sen(e*180),mix(S.y-.25,S.y-.01,macio(e,.1,.85)),mix(S.z+.13,zt,e))); senta(c,q,{'pega':G,'polegar':(cos(k),sen(k),0),'polo':mixv((.10,-.35,-1),(.7,-.45,-.5),macio(e,0,.6)),'clav':(mix(0,-12,e),0)},incl=-9); h.vai(c)
     return f
 @ex('desenvolvimento-smith',['Desenvolvimento no Smith'],30,14,0,'Desça até a altura do queixo','Empurre para cima, soltando o ar')
 def _(c,mt):
     q=V((0,0,.56)); banco(mt,q,80); S=ombros(c,q,-12); yb=S.y-.165; b=smith(mt,yb)
-    def f(e): senta(c,q,{'pega':(.36,yb,mix(S.z+.04,S.z+math.sqrt((ALC(c)*.985)**2-.165**2-.15**2),e)),'polegar':DENTRO,'polo':(.7,-.5,-.9),'clav':(mix(0,-12,e),0)},incl=-12); b.location=meio(c)
+    def f(e): senta(c,q,{'pega':(.35,yb,mix(S.z+.09,S.z+math.sqrt((ALC(c)*.985)**2-.165**2-.15**2),e)),'polegar':DENTRO,'polo':mixv((.16,-.24,-1),(.5,-.62,-.5),macio(e,0,.7)),'clav':(mix(0,-12,e),0)},incl=-12); b.location=meio(c)
     return f
 def des_polia(c,mt,sentado):
     C=cabos(mt,(1.05,.14),(-1,0),.16); q=V((0,0,.56)) if sentado else V((0,0,ALT(c))); i=-6 if sentado else -2; S=ombros(c,q,i); sentado and banco(mt,q,82)
@@ -208,7 +208,7 @@ class KettleAlto(Kettle): # bola apoiada atrás do punho
 @ex('desenvolvimento-kettlebell',['Desenvolvimento com kettlebell sentado'],28,14,0,'Desça até a altura dos ombros','Empurre para cima, soltando o ar')
 def _(c,mt):
     q=V((0,0,.56)); banco(mt,q,82); S=ombros(c,q,-7); h=KettleAlto(mt,'LR',.07)
-    def f(e): senta(c,q,{'pega':(mix(.27,.22,e),mix(S.y-.14,S.y-.02,e),mix(S.z+.02,S.z+ALC(c)*.98,e)),'polegar':mixv((-.7,.7,0),DENTRO,e),'polo':(.7,-.6,-.9),'clav':(mix(0,-12,e),0)},incl=-7); h.vai(c)
+    def f(e): senta(c,q,{'pega':(mix(.25,.22,e),mix(S.y-.12,S.y-.02,e),mix(S.z+.08,S.z+ALC(c)*.98,e)),'polegar':mixv((-.7,.7,0),DENTRO,e),'polo':mixv((.16,-.24,-1),(.6,-.55,-.5),macio(e,0,.7)),'clav':(mix(0,-12,e),0)},incl=-7); h.vai(c)
     return f
 @ex('elevacao-frontal-polia',['Elevação frontal na polia'],46,10,0,'Desça devagar, controlando o cabo','Suba até a altura do ombro, soltando o ar')
 def _(c,mt):

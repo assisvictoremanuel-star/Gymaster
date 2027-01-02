@@ -59,7 +59,7 @@ def na_bola(c,mt,modo): # ombros no chão, calcanhares na bola
         if modo=='ponte': th=mix(-1,-31,e); yb=-c.torax*.92-c.perna*(.765 if F else .80); lt=1
         else: th=mix(-24,-30,e); yb=-c.torax*.92-mix(c.perna*.82,c.perna*.48,e)
         enc,tr=V((0,cos(th),sen(th))),V((0,-sen(th),cos(th))); q=tr*(dd+(.055 if F else .03)*(1 if modo!='ponte' else e))-enc*c.torax*.92; o.location=(0,yb-.02,r); S=ombros(c,q,-90+th); T=V((.11,yb,2*r+.058)); a=mix(-10,20,e) if modo!='ponte' else 0
-        c.pose({'pelve':q,'incl':-90+th,'pesc':mix(4,20,e) if modo=='ponte' else 20,'cab':8,'braco':{'punho':(.36,S.y-.45,.073),'polo':(1,0,.2),'mao':((.15,-1,-.1),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.05,-.2,1),'ponta':(.1,-.45,.9),'dorso':(0,.9,.45)}})
+        c.pose({'pelve':q,'incl':-90+th,'pesc':mix(4,20,e) if modo=='ponte' else 20,'cab':8,'braco':{'punho':(.36,S.y-.45,MZ),'polo':(1,0,.2),'mao':((.15,-1,-.1),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.05,-.2,1),'ponta':(.1,-.45,.9),'dorso':(0,.9,.45)}})
     return f
 @ex('flexora-bola',['Flexora na bola'],62,14,0,'Estique as pernas devagar, quadril no alto','Puxe a bola em direção ao bumbum')
 def _(c,mt): return na_bola(c,mt,'flexora')
@@ -77,7 +77,7 @@ def _(c,mt):
 def _(c,mt):
     q=V((0,-.03,DEIT+.040)); b=smith(mt,.0)
     def f(e):
-        T=V((.13,-.045,mix(.56,q.z+c.perna*.975,e))); S=ombros(c,q,-90); b.location=(0,0,T.z+c.calc+.012); c.pose({'pelve':q,'incl':-90,'pesc':5,'cab':4,'braco':{'punho':(.34,S.y-.46,.07),'polo':(1,0,.2),'mao':((0,-1,-.08),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.25,1,-.1),'ponta':(.08,1,0),'dorso':(0,0,-1)}})
+        T=V((.13,-.045,mix(.56,q.z+c.perna*.975,e))); S=ombros(c,q,-90); b.location=(0,0,T.z+c.calc+.012); c.pose({'pelve':q,'incl':-90,'pesc':5,'cab':4,'braco':{'punho':(.34,S.y-.46,MZ),'polo':(1,0,.2),'mao':((0,-1,-.08),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.25,1,-.1),'ponta':(.08,1,0),'dorso':(0,0,-1)}})
     return f
 @ex('nordica',['Flexora nórdica'],66,12,1,'Desça o tronco devagar, com o corpo reto','Volte puxando com a parte de trás da coxa')
 def _(c,mt):
@@ -106,10 +106,10 @@ def quatro(c,zq=None): lc=(c.J['Shin_L']-c.J['Thigh_L']).length; return V((0,.22
 @ex('coice',['Coice sem peso'],66,12,0,'Volte o joelho devagar','Estique a perna para trás e para cima')
 def _(c,mt):
     q,lc=quatro(c); L=c.torax
-    zs=.075+(c.arma)*.985; th=math.degrees(math.asin(max(-1,min(1,(zs-q.z)/L)))) # ombro mais alto que o quadril
+    zs=MZ+(c.arma)*.985; th=math.degrees(math.asin(max(-1,min(1,(zs-q.z)/L)))) # ombro mais alto que o quadril
     def f(e):
         i=90-th; S=ombros(c,q,i); k=su(e,0,1); a=mix(-88,6,k); K=q+V((0,cos(a),sen(a)))*lc; fl=mix(92,4,k); b=a+0; d=V((0,cos(a+fl),sen(a+fl))) if 0 else V((0,cos(a+fl*.99),sen(a+fl*.99))); T=K+d*lc*1.0
-        c.pose({'pelve':q,'incl':i,'pesc':-10,'cab':-12,'braco':{'punho':(.19,S.y,.075),'polo':(.3,1,0),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'R':{'torn':(.11,q.y+.40,.055),'polo':(.0,-1,-.3),'ponta':(0,1,-.12),'dorso':(0,-.12,-1)},'L':{'torn':(.11,T.y,max(.055,T.z)),'polo':tuple(V((0,-.25,-1)) if k>.2 else V((0,-1,-.4))),'ponta':(0,d.y+.3,d.z-.5*k-.1),'dorso':(0,-.3,-1)}}})
+        c.pose({'pelve':q,'incl':i,'pesc':-10,'cab':-12,'braco':{'punho':(.19,S.y,MZ),'polo':(.3,1,0),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'R':{'torn':(.11,q.y+.40,.055),'polo':(.0,-1,-.3),'ponta':(0,1,-.12),'dorso':(0,-.12,-1)},'L':{'torn':(.11,T.y,max(.055,T.z)),'polo':tuple(V((0,-.25,-1)) if k>.2 else V((0,-1,-.4))),'ponta':(0,d.y+.3,d.z-.5*k-.1),'dorso':(0,-.3,-1)}}})
     return f
 # ======== PANTURRILHA ========
 SP,DP='Suba na ponta dos pés e segure','Desça o calcanhar até esticar'
@@ -211,16 +211,16 @@ PE_CHAO={'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}
 @ex('escalador',['Escalador'],66,12,0,'Troque de perna sem subir o quadril','Traga o joelho até o peito')
 def _(c,mt):
     def f(e):
-        e%=1; t,a,p=prancha_alta(c); p.z+=.02; S=ombros(c,p,90-a); u=s_(1-abs(2*((e*2)%1)-1)); k=(u,0) if e<.5 else (0,u)
+        e%=1; t,a,p=prancha_alta(c,zo=min(.60,topo_mao(c,.22,.02))-.0); p.z+=.0; S=ombros(c,p,90-a); u=s_(1-abs(2*((e*2)%1)-1)); k=(u,0) if e<.5 else (0,u)
         def pn(k): return {**PE_CHAO,'torn':(.10,mix(t.y,p.y-.02,k),mix(t.z,.26,k)+.06*sen(180*k)),'polo':(mix(0,.05,k),mix(0,-1,k),mix(-1,-.15,k)),'ponta':(0,mix(-.30,-.2,k),-.95)}
-        c.pose({'pelve':p,'incl':90-a,'pesc':-12,'cab':-14,'braco':{'punho':(.22,S.y+.01,.075),'polo':(.5,1,.1),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'L':pn(k[0]),'R':pn(k[1])}})
+        c.pose({'pelve':p,'incl':90-a,'pesc':-12,'cab':-14,'braco':{'punho':(.22,S.y+.01,MZ),'polo':(.5,1,.1),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'L':pn(k[0]),'R':pn(k[1])}})
     return f,META
 EX['escalador']['ciclo']=1.5
 @ex('recolhimento-bola',['Recolhimento de pernas na bola'],64,12,0,'Estique as pernas devagar','Puxe os joelhos até o peito')
 def _(c,mt):
     o=bola(mt,.27)
     def f(e):
-        yh=-.55; q=V((0,mix(.12,-.08,e),mix(.66,.80,e))); S0=V((0,yh+mix(.0,-.03,e),.075+c.arma*.985)); d=S0-q; i=math.degrees(math.atan2(-d.y,d.z)); q=S0-d.normalized()*c.torax; i=math.degrees(math.atan2(-d.y,d.z)); S=ombros(c,q,i); yb=mix(q.y+.70,q.y+.40,e); o.location=(0,yb,.27); T=V((.09,mix(q.y+c.perna*.985,q.y+.26,e),mix(.625,.585,e))); c.pose({'pelve':q,'incl':i,'pesc':-12,'cab':-10,'braco':{'punho':(.20,yh+.02,.075),'polo':(.5,1,.1),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.0,-1,-.6),'ponta':(0,1,-.25),'dorso':(0,-.25,-1)}})
+        yh=-.55; q=V((0,mix(.12,-.08,e),mix(.66,.80,e))); S0=V((0,yh+mix(.0,-.03,e),MZ+c.arma*.985)); d=S0-q; i=math.degrees(math.atan2(-d.y,d.z)); q=S0-d.normalized()*c.torax; i=math.degrees(math.atan2(-d.y,d.z)); S=ombros(c,q,i); yb=mix(q.y+.70,q.y+.40,e); o.location=(0,yb,.27); T=V((.09,mix(q.y+c.perna*.985,q.y+.26,e),mix(.625,.585,e))); c.pose({'pelve':q,'incl':i,'pesc':-12,'cab':-10,'braco':{'punho':(.20,yh+.02,MZ),'polo':(.5,1,.1),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.0,-1,-.6),'ponta':(0,1,-.25),'dorso':(0,-.25,-1)}})
     return f
 @ex('dead-bug',['Dead bug'],58,20,0,'Volte ao meio e troque de lado','Estique um braço e a perna contrária')
 def _(c,mt):

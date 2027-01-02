@@ -41,8 +41,8 @@ def _(c,mt):
 def _(c,mt):
     L=c.perna+c.torax
     def f(e):
-        t=V((.09,.78,.20)); zo=mix(.235,.60,e); a=math.asin((zo-.20)/L); yo=t.y-L*math.cos(a); p=t+V((0,-math.cos(a),math.sin(a)))*c.perna*.998; p.x=0
-        c.pose({'pelve':p,'incl':90-math.degrees(a),'pesc':-12,'cab':-14,'braco':{'punho':(.33,-.64 if not F else -.63,.075),'polo':(.8,.75,.1),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
+        t=V((.09,.78,.20)); zo=mix(.235,min(.60,topo_mao(c,.33,.05)),e); a=math.asin((zo-.20)/L); yo=t.y-L*math.cos(a); p=t+V((0,-math.cos(a),math.sin(a)))*c.perna*.998; p.x=0
+        c.pose({'pelve':p,'incl':90-math.degrees(a),'pesc':-12,'cab':-14,'braco':{'punho':(.33,-.64 if not F else -.63,MZ),'polo':(.8,.75,.1),'mao':((0,-1,-.12),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
     return f,MIOLO
 @ex('supino-maquina',['Supino na máquina','Supino na máquina articulada'],48,16,0,'Volte devagar, sem soltar o peso','Empurre para a frente, soltando o ar')
 def _(c,mt):
@@ -74,7 +74,7 @@ def _(c,mt):
 # ======== COSTAS ========
 def alta(mt,y=-.42,zp=2.12): # torre com assento e apoio das coxas
     T=Torre(mt,(0,y-.30),(0,1,0),zp=zp,avanca=.33); caixa((0,.02,.385),(.30,.36,.075),mt['estofo'],ch=.025); cil((0,.0,.35),(0,.0,.03),.035,mt['ferro']); cil((0,.12,.03),(0,y-.30,.03),.035,mt['ferro'])
-    cil((-.24,-.27,.645),(.24,-.27,.645),.055,mt['estofo'],40,.01); cil((0,-.27,.66),(0,y-.28,.66),.02,mt['ferro']); return T
+    cil((-.24,-.27,.668),(.24,-.27,.668),.055,mt['estofo'],40,.01); cil((0,-.27,.683),(0,y-.28,.683),.02,mt['ferro']); return T
 def puxada(c,mt,x0,x1,tipo,pol,meia,alvo=(-.155,.30),polo=(.9,.15,-.6),incl=-12):
     q=V((0,0,.515)); T=alta(mt); P=Puxador(mt,tipo,meia); S=ombros(c,q,0)
     def f(e):
@@ -250,12 +250,12 @@ def _(c,mt):
 def _(c,mt):
     q=V((0,.10,.52)); z=q.z-(.1 if F else .085); caixa((0,.12,z-.0375),(.50,.34,.075),mt['estofo'],ch=.025); [cil((g*.2,.12,z-.07),(g*.2,.12,.03),.028,mt['ferro']) for g in (-1,1)]; h=Halteres(mt,'L')
     def f(e):
-        g=mix(12,128,e); c.pose({'pelve':q,'incl':47,'pesc':-6,'cab':4,'braco':{'L':{'dirs':((-.10,mix(-.10,-.14,e),-1),(-.10-.42*sen(g),-sen(g)*.82,-cos(g))),'polegar':(.82,-.42,0)},'R':{'punho':(.27,-.34,.60),'polo':(1,.2,.2),'mao':((-.2,-.9,-.35),(-.9,.2,.2)),'dedos':(20,25,5)}},'perna':{'torn':(.34,-.36,c.calc),'polo':(.5,-1,1),'ponta':(.45,-1,0)}}); h.vai(c)
+        g=mix(12,122 if F else 114,e); c.pose({'pelve':q,'incl':47,'pesc':-6,'cab':4,'braco':{'L':{'dirs':((-.10,mix(-.10,-.14,e),-1),(-.10-.42*sen(g),-sen(g)*.82,-cos(g))),'polegar':(.82,-.42,0)},'R':{'punho':(.27,-.34,.60),'polo':(1,.2,.2),'mao':((-.2,-.9,-.35),(-.9,.2,.2)),'dedos':(20,25,5)}},'perna':{'torn':(.34,-.36,c.calc),'polo':(.5,-1,1),'ponta':(.45,-1,0)}}); h.vai(c)
     return f
 @ex('rosca-scott',['Rosca Scott'],48,14,0,'Desça devagar até quase esticar','Suba sem tirar o braço do apoio',incha=.013)
 def _(c,mt):
     q=V((0,.02,.56)); z=q.z-(.1 if F else .085); caixa((0,.05,z-.0375),(.34,.34,.075),mt['estofo'],ch=.025); cil((0,.05,z-.07),(0,.05,.03),.035,mt['ferro']); b=barra(mt,'w',((.13,.04),)); i=14; S=ombros(c,q,i); u=V((0,-.72,-.69)).normalized(); nr=V((0,-.69,.72)); p=S+u*.20-nr*.085; caixa(p,(.56,.05,.34),mt['estofo'],(math.degrees(math.atan2(u.z,-u.y))*-1+180 if 0 else -46,0,0),ch=.02) if 0 else None
-    o=caixa((0,0,0),(.56,.34,.055),mt['estofo'],ch=.022); o.location=p; o.rotation_euler=(rad(43.8),0,0); cil(p-nr*.03+V((0,-.055,-.05)),(0,p.y-.11,.03),.035,mt['ferro']); cil((0,.2,.03),(0,-.75,.03),.035,mt['ferro']); [cil((-.24,y,.03),(.24,y,.03),.03,mt['ferro']) for y in (.2,-.75)]
+    o=caixa((0,0,0),(.56,.34,.055),mt['estofo'],ch=.022); o.location=p; o.rotation_euler=(rad(43.8),0,0); cil(p-nr*.03+V((0,-.085,-.07)),(0,p.y-.15,.03),.035,mt['ferro']); cil((0,.2,.03),(0,-.75,.03),.035,mt['ferro']); [cil((-.24,y,.03),(.24,y,.03),.03,mt['ferro']) for y in (.2,-.75)]
     def f(e):
         a=mix(-38,76,e); d2=V((-.06,-cos(a),sen(a))); senta(c,q,{'dirs':((-.04,u.y,u.z),d2),'polegar':(.95,0,.30)},incl=i,perna={'torn':(.24,-.38,c.calc),'polo':(.5,-1,1),'ponta':(.3,-1,0)},pesc=6); b.location=meio(c)
     return f
@@ -274,7 +274,7 @@ def _(c,mt):
 def _(c,mt):
     q=V((0,0,.56)); banco(mt,q,82,comp=.52); h=halter(mt,.07,.15)
     def f(e):
-        g=mix(128,15 if F else 9,e); d=V((-.20,.04,1)); d2=V((-.34,sen(g),cos(g))); senta(c,q,{'dirs':(d,d2),'mao':(d2,(-.5,-cos(g),sen(g))),'dedos':(25,35,10),'clav':(-14,0)},incl=-6); m=meio(c); x=V((0,sen(g),cos(g))); h.location=m-x*.105 if 0 else m+V((0,0,-.105)); gira(h,(0,0,1))
+        g=mix(128,15 if F else 9,e); d=V((-.20,.13 if F else .04,1)); d2=V((-.34,sen(g),cos(g))); senta(c,q,{'dirs':(d,d2),'mao':(d2,(-.5,-cos(g),sen(g))),'dedos':(25,35,10),'clav':(-14,0)},incl=-6); m=meio(c); x=V((0,sen(g),cos(g))); h.location=m-x*.105 if 0 else m+V((0,0,-.105)); gira(h,(0,0,1))
     return f
 @ex('triceps-coice',['Tríceps coice'],66,12,0,'Volte devagar, com o cotovelo parado','Estique o braço para trás, soltando o ar',incha=.011)
 def _(c,mt):
@@ -303,7 +303,7 @@ def _(c,mt):
 # ======== PERNAS ========
 def agachar(c,mt,obj,fundo=(33,88),x=.17,barra_em='costas',ponta=(.35,-1,0),joelho=None,yb=-.06,alto=(2,4),polo=(.45,-1,0)):
     def f(e):
-        k,t=mix(fundo[0],alto[0],e),mix(fundo[1],alto[1],e); q=quadril(c,k,t); des={'costas':V((0,.092,.072) if F else (0,.082,.076)),'frente':V((0,-.135,.02)),'peito':V((0,-.24,-.16)),None:V((0,-.03,-.1))}[barra_em]
+        k,t=mix(fundo[0],alto[0],e),mix(fundo[1],alto[1],e); q=quadril(c,k,t); des={'costas':V((0,.092,.072) if F else (0,.082,.076)),'frente':V((0,-.135,.02)),'peito':V((0,-.225,-.06)),None:V((0,-.03,-.1))}[barra_em]
         a,b=-8,80
         for _ in range(22):
             m=(a+b)/2; p=V(q)+Matrix.Rotation(rad(m),3,'X')@(V((0,-.022,c.torax))+des); a,b=(m,b) if p.y>(yb+.03*e if barra_em=='costas' else yb) else (a,m)

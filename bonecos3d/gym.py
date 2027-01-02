@@ -94,6 +94,8 @@ def ombros(c,p,incl): return V(p)+Matrix.Rotation(rad(incl),3,'X')@V((0,-.022,c.
 def incl_para(c,p,y,a=0,b=95): # inclinação do tronco que deixa o ombro na linha y
     for _ in range(24): m=(a+b)/2; a,b=(m,b) if ombros(c,p,m).y>y else (a,m)
     return a
+MZ=.049 if F else .056   # altura do pulso com a palma da mão no chão
+def topo_mao(c,x,dy=0): return MZ+math.sqrt(max(.04,(c.arma*.993)**2-(x-(.155 if F else .175))**2-dy**2)) # ombro mais alto com o braço esticado e a mão no chão
 ALC=lambda c:c.arma+(.073 if F else .088)   # alcance até o centro da pegada
 def pende(c,x,y,f=.992): # mãos penduradas a partir do ombro atual
     S=c.fim['SL']; return V((x,y,S.z-math.sqrt(max(.01,(ALC(c)*f)**2-(x-S.x)**2-(y-S.y)**2))))
