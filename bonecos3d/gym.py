@@ -58,7 +58,7 @@ class Puxador: # pegadores: reta, corda, triangulo, alca
         pol=V(pol)
         if s.t=='reta': m=meio(c); s.o.location=m; return m+(pol-m).normalized()*.02
         if s.t=='corda':
-            m=meio(c); a=m+(pol-m).normalized()*.17
+            m=meio(c); a=m+(pol-m).normalized()*getattr(s,'comp',.17)
             for v,n,L in zip(s.v,s.n,'LR'): k=c.centro[L]; e=c.eixo[L]; estica(v,a,k-e*.05); estica(n,k-e*.085,k-e*.05) if (a-(k-e)).length<(a-(k+e)).length and 0 else estica(n,k-(a-k).normalized()*.085,k-(a-k).normalized()*.045); estica(v,a,k-(a-k).normalized()*.05)
             return a
         if s.t=='alca':

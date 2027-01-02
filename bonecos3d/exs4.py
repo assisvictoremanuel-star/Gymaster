@@ -248,9 +248,9 @@ def _(c,mt): return torcer(c,mt,True)
 def _(c,mt): return torcer(c,mt,False)
 @ex('abdominal-sentado-polia',['Abdominal sentado na polia'],62,12,0,'Volte devagar, sem mexer o quadril','Curve o tronco para a frente, soltando o ar')
 def _(c,mt):
-    q=V((0,0,.56)); z=.56-(.1 if F else .085); caixa((0,.03,z-.0375),(.40,.38,.075),mt['estofo'],ch=.025); [(cil((g*.15,.03,z-.07),(g*.15,.03,.03),.028,mt['ferro']),cil((g*.15,-.18,.03),(g*.15,.24,.03),.026,mt['ferro'])) for g in (-1,1)]; T=Torre(mt,(0,1.05),(0,-1,0),zp=2.0); P=Puxador(mt,'corda')
+    q=V((0,0,.56)); z=.56-(.1 if F else .085); caixa((0,.03,z-.0375),(.40,.38,.075),mt['estofo'],ch=.025); [(cil((g*.15,.03,z-.07),(g*.15,.03,.03),.028,mt['ferro']),cil((g*.15,-.18,.03),(g*.15,.24,.03),.026,mt['ferro'])) for g in (-1,1)]; T=Torre(mt,(0,1.05),(0,-1,0),zp=2.0); P=Puxador(mt,'corda'); P.comp=.42
     def f(e):
-        b=dict(incl=mix(0,14,e),lomb=mix(0,24,e),tor=mix(0,18,e),pesc=mix(4,14,e),cab=mix(0,8,e)); senta(c,q,NEUTRO(),**b); R=c.R['Head']; H=c.H['Head']+R@V((0,-.055,.03)); senta(c,q,{'pega':tuple(H+V((.13,0,0))),'polegar':tuple(R@V((0,.45,1))),'polo':tuple(R@V((.55,-.9,-.8)))},**b); T.vai(P.vai(c,T.pol))
+        b=dict(incl=mix(0,14,e),lomb=mix(0,24,e),tor=mix(0,18,e),pesc=mix(4,14,e),cab=mix(0,8,e)); senta(c,q,NEUTRO(),**b); R=c.R['Head']; H=c.H['Head']+R@V((0,-.135,-.075)); senta(c,q,{'pega':tuple(H+V((.105,0,0))),'polegar':tuple(R@V((0,.5,1))),'polo':tuple(R@V((.35,-.25,-1)))},**b); T.vai(P.vai(c,T.pol))
     return f
 @ex('flexao-lateral',['Flexão lateral com halter'],14,10,0,'Incline devagar para o lado do halter','Suba usando a lateral da barriga')
 def _(c,mt):
