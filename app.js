@@ -42,14 +42,23 @@ let dados = { ...vazio(), ...JSON.parse(localStorage.getItem('gymaster') || '{}'
 const salvar = () => localStorage.setItem('gymaster', JSON.stringify(dados));
 
 // Fotos ficam no IndexedDB, só neste aparelho
-const banco = new Promise((ok, erro) => {
+let banco;
+const abrirBanco = () => new Promise((ok, erro) => {
   const r = indexedDB.open('gymaster', 1);
   r.onupgradeneeded = () => r.result.createObjectStore('fotos', { keyPath: 'id' });
-  r.onsuccess = () => ok(r.result); r.onerror = () => erro(r.error);
+  r.onsuccess = () => { r.result.onclose = () => { banco = null; }; ok(r.result); };
+  r.onerror = () => erro(r.error);
 });
-async function fotos(modo, acao) {
-  const t = (await banco).transaction('fotos', modo), pedido = acao(t.objectStore('fotos'));
-  return new Promise((ok, erro) => { t.oncomplete = () => ok(pedido.result); t.onerror = t.onabort = () => erro(t.error); });
+// O iPhone às vezes derruba a conexão com as fotos: abre outra e tenta mais uma vez
+async function fotos(modo, acao, denovo = true) {
+  try {
+    const t = (await (banco ||= abrirBanco())).transaction('fotos', modo), pedido = acao(t.objectStore('fotos'));
+    return await new Promise((ok, erro) => { t.oncomplete = () => ok(pedido.result); t.onerror = t.onabort = () => erro(t.error); });
+  } catch (e) {
+    banco = null;
+    if (denovo) return fotos(modo, acao, false);
+    throw e;
+  }
 }
 const todasFotos = async () => (await fotos('readonly', s => s.getAll())).sort((a, b) => a.data.localeCompare(b.data));
 
@@ -59,6 +68,7 @@ let aba = 'treino', aberto = null;
 function nomear(d) { const h = $('h2', d); if (h) { h.id = d.id + '-titulo'; d.setAttribute('aria-labelledby', h.id); } }
 let mexeu = false;
 function abrir(html) {
+  soltarAviso();
   janela.innerHTML = `<div class="alca"></div>${html}`; mexeu = false;
   if (!janela.open) janela.showModal();
   ajustarFaixa();
@@ -89,6 +99,7 @@ const calmo = matchMedia('(prefers-reduced-motion: reduce)');
 });
 function dialogo(html, ler) {
   return new Promise(ok => {
+    soltarAviso();
     pergunta.innerHTML = `<div class="alca"></div><form method="dialog">${html}</form>`;
     pergunta.returnValue = '';
     pergunta.onclose = () => ok(pergunta.returnValue === 'ok' ? ler() : null);
@@ -96,21 +107,29 @@ function dialogo(html, ler) {
     pergunta.showModal();
   });
 }
-const confirmar = (titulo, texto, acao, classe = 'perigo') => dialogo(`<h2>${esc(titulo)}</h2><p class="fraco">${esc(texto)}</p>
-  <button class="${classe} largo" value="ok">${esc(acao)}</button><button class="largo" value="">Cancelar</button>`, () => true);
+const confirmar = (titulo, texto, acao, classe = 'perigo', ficar = 'Cancelar') => dialogo(`<h2>${esc(titulo)}</h2><p class="fraco">${esc(texto)}</p>
+  <button class="${classe} largo" value="ok">${esc(acao)}</button><button class="largo" value="">${ficar}</button>`, () => true);
 const perguntar = (titulo, valor, sugestoes = []) => dialogo(`<h2>${esc(titulo)}</h2>
   <input id="resposta" maxlength="60" value="${esc(valor)}" aria-label="${esc(titulo)}" autocomplete="off">
   <div class="chips">${sugestoes.map(s => `<button type="button" class="mini" data-p="${esc(s)}">${esc(s)}</button>`).join('')}</div>
   <button class="principal largo" value="ok">Salvar</button><button class="largo" value="" formnovalidate>Cancelar</button>`, () => $('#resposta').value.trim());
 pergunta.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) $('#resposta').value = b.dataset.p; });
 let sumir;
+// Sem isto, trocar o conteúdo da janela apagaria o aviso que está dentro dela (iOS 16)
+function soltarAviso() { const el = $('#aviso'); if (el.parentNode !== document.body) document.body.append(el); }
+function fecharAviso() {
+  const el = $('#aviso'); clearTimeout(sumir);
+  try { el.hidePopover?.(); } catch { /* já estava fechado */ }
+  el.hidden = true;
+}
 function aviso(texto, acao) {
   const el = $('#aviso');
   el.textContent = texto;
   if (acao) el.insertAdjacentHTML('beforeend', `<button class="mini" data-a="${acao}">Desfazer</button>`);
   el.hidden = false;
   if (el.showPopover) { el.popover = 'manual'; el.matches(':popover-open') || el.showPopover(); }
-  clearTimeout(sumir); sumir = setTimeout(() => { if (el.matches('[popover]:popover-open')) el.hidden = true, el.hidePopover(); else el.hidden = true; }, acao ? 6000 : 3500);
+  else ($('dialog[open]') || document.body).append(el);
+  clearTimeout(sumir); sumir = setTimeout(fecharAviso, acao ? 6000 : 3500);
 }
 const lista = () => {
   const l = {}; for (const g in EXERCICIOS) l[g] = [...EXERCICIOS[g].map(e => e[0]), ...dados.meus.filter(m => m.grupo === g).map(m => m.nome)];
@@ -127,6 +146,8 @@ const serieTexto = s => `${s.kg != null ? fmt(s.kg) + ' kg' : ''}${s.kg != null 
 const campoSerie = (i, c, un, passo, valor, sug) => `<div class="campo"><button class="redondo" data-a="soma" data-c="${c}" data-v="-${passo}" aria-label="Diminuir ${un === 'kg' ? 'carga' : 'repetições'}">${icone('menos')}</button>
     <label><input class="${c}" inputmode="${un === 'kg' ? 'decimal' : 'numeric'}" maxlength="6" autocomplete="off" aria-label="${un === 'kg' ? `Carga da série ${i + 1} em kg` : `Repetições da série ${i + 1}`}" placeholder="${sug != null ? fmt(sug) : '0'}" ${sug != null ? '' : 'data-sem'} value="${fmt(valor)}"><span>${un}</span></label>
     <button class="redondo" data-a="soma" data-c="${c}" data-v="${passo}" aria-label="Aumentar ${un === 'kg' ? 'carga' : 'repetições'}">${icone('mais')}</button></div>`;
+// Na primeira vez, a dúvida é o que entra na conta do peso
+const CONTA_PESO = { Barra: 'Conte a barra e as anilhas juntas.', Halteres: 'Anote o peso de um halter.' };
 const linhaSerie = (i, hojeS, antes, sug = antes, meta = '') => `<div class="serie ${hojeS ? 'salva' : ''}" data-i="${i + 1}" data-k="${antes?.kg ?? ''}" data-r="${antes?.reps ?? ''}"><span class="n-serie">${hojeS ? icone('certo') : i + 1}</span>
   <div class="s-topo"><b>Série ${i + 1}</b><small>${serieTexto(antes || {}) ? `Última vez ${serieTexto(antes)}` : esc(meta)}</small><em></em></div>
   ${campoSerie(i, 's-kg', 'kg', 2.5, hojeS?.kg, sug?.kg)}${campoSerie(i, 's-reps', 'reps', 1, hojeS?.reps, sug?.reps)}<span class="s-abrir">${icone('lapis')}</span></div>`;
@@ -146,7 +167,8 @@ function ajustarSeries() {
   const s = lerSerie(l), k = num(l.dataset.k), rp = num(l.dataset.r), i = [...l.parentNode.children].indexOf(l) + 1;
   const dif = s.kg != null && k != null && s.kg !== k ? [s.kg - k, 'kg'] : s.reps != null && rp != null && s.reps !== rp ? [s.reps - rp, 'reps'] : null;
   const em = $('em', l); em.textContent = dif ? `${dif[0] > 0 ? '+' : '−'}${fmt(Math.round(Math.abs(dif[0]) * 100) / 100)} ${dif[1]}` : ''; em.className = dif?.[0] > 0 ? 'subiu' : '';
-  if (txt) txt.textContent = serieTexto(s) ? `Série ${i}: ${serieTexto(s)}` : `Série ${i}: informe ${l.parentNode.matches('.corporal') ? 'as' : 'a carga e as'} repetições`;
+  if (txt) txt.textContent = serieTexto(s) || `Informe ${l.parentNode.matches('.corporal') ? 'as' : 'a carga e as'} repetições`;
+  const rotulo = $('#salvar-rotulo'); if (rotulo) rotulo.textContent = l.matches('.salva') ? 'Salvar alterações' : `Salvar série ${i}`;
 }
 function abrirSerie(l) {
   if (!l || l.classList.contains('ativa')) return;
@@ -157,7 +179,7 @@ function abrirSerie(l) {
   ajustarSeries();
 }
 janela.addEventListener('click', e => abrirSerie(e.target.closest('.serie')));
-janela.addEventListener('focusin', e => { if (e.target.matches('.serie input')) { abrirSerie(e.target.closest('.serie')); e.target.select(); } });
+janela.addEventListener('focusin', e => { if (e.target.matches('.serie input')) { const c = e.target; abrirSerie(c.closest('.serie')); c.select(); setTimeout(() => { if (document.activeElement === c) c.setSelectionRange(0, 99); }); } });
 // Depois de salvar, um segundo toque sem mexer em nada é toque duplo, não outra série
 let salvoEm = 0;
 janela.addEventListener('input', e => {
@@ -175,7 +197,7 @@ function dica(it, r) {
 }
 // A mesma série da última vez, e a que vale sugerir agora: se hoje a carga já mudou, parte da carga de hoje
 const serieAntes = (it, i) => { const a = anterior(it.nome); return a?.series?.length ? a.series[Math.min(i, a.series.length - 1)] : a?.carga != null ? { kg: a.carga } : null; };
-const serieSugerida = (it, i) => { const h = deHoje(it.nome)?.series?.[i - 1], x = serieAntes(it, i); return !h ? x : { kg: !x || h.kg !== serieAntes(it, i - 1)?.kg ? h.kg : x.kg, reps: x?.reps ?? h.reps }; };
+const serieSugerida = (it, i) => { const hs = deHoje(it.nome)?.series || [], x = serieAntes(it, i), h = hs[i - 1] || !x && hs.at(-1); return !h ? x : { kg: !x || h.kg !== serieAntes(it, i - 1)?.kg ? h.kg : x.kg, reps: x?.reps ?? h.reps }; };
 // Próximo exercício do treino que ainda falta, a partir do atual (-1 = nenhum)
 const proximo = (t, i) => t.itens.map((_, k) => (i + 1 + k) % t.itens.length).find(j => j !== i && !completo(t.itens[j])) ?? -1;
 // Maior carga de cada dia, para o gráfico
@@ -199,6 +221,10 @@ const vazioCom = (ic, titulo, texto) => `<div class="vazio"><span>${icone(ic)}</
 
 const DIA = 864e5;
 const marcar = (chave, dias = 0) => localStorage.setItem(chave, new Date(Date.parse(hoje()) + dias * DIA).toISOString().slice(0, 10));
+// Aberto numa aba do Safari: lá o iPhone pode apagar tudo depois de 7 dias sem uso
+const instalar = () => navigator.standalone !== false || (localStorage.getItem('gymaster-instalar') || '') > hoje() ? '' : `<div class="cartao instalar"><b>Coloque o app na Tela de Início</b>
+    <p class="fraco">Aberto no Safari, o iPhone pode apagar seus treinos e fotos. Toque em ${icone('enviar')} Compartilhar e depois em Adicionar à Tela de Início.</p>
+    <button class="mini" data-a="adiarInstalar">Depois</button></div>`;
 // 30 dias sem backup (ou desde o começo do uso); "Depois" adia 7 dias
 function lembrete() {
   const datas = [...dados.registros, ...dados.pesos].map(x => x.data).sort();
@@ -309,11 +335,15 @@ function telaTreinos() {
   if (!t) {
     const andando = dados.treinos.find(x => x.id === emAndamento()?.treino), deHojeT = treinosDeHoje().filter(x => x !== andando);
     const pronto = x => x.itens.length && x.itens.every(completo), sugerido = !andando && !deHojeT.length && sugestao(corpoAtual()).t;
-    const capa = andando || deHojeT.find(x => !pronto(x)) || deHojeT[0] || sugerido;
+    const faltam = x => x.itens.filter(i => !completo(i)).length;
+    // Começou hoje e não terminou: é ele que aparece, não um descanso ou outra sugestão
+    const comecado = !andando && pelaMetade();
+    const capa = andando || comecado || deHojeT.find(x => !pronto(x)) || deHojeT[0] || sugerido;
     const tambem = deHojeT.filter(x => x !== capa), outros = dados.treinos.filter(x => x !== capa && !tambem.includes(x));
     const data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
     return `<header class="abertura"><div>${marca}<h1>${data}</h1></div>${botaoPerfil()}</header>
     ${!dados.treinos.length ? heroiVazio() : !capa ? (dados.treinos.some(x => x.itens.length) ? heroiFolga() : '') : capa === andando ? heroi(capa, 'Em andamento', 'Continuar', 'andando')
+      : capa === comecado ? heroi(capa, faltam(capa) === 1 ? 'Falta 1 exercício' : `Faltam ${faltam(capa)} exercícios`, 'Continuar')
       : capa === sugerido ? heroi(capa, 'Sugestão para hoje', '', 'sugerido') : heroi(capa, pronto(capa) ? 'Concluído hoje' : 'Treino de hoje')}
     ${tambem.length ? `<h2>Também hoje</h2><div class="pilha">${tambem.map(x => linhaTreino(x)).join('')}</div>` : ''}
     ${semana()}
@@ -346,7 +376,7 @@ function telaTreinos() {
         // Sabendo a carga, salvar a série é um toque; tocar nos números abre a janela para mudar
         const s = serieSugerida(it, ja), cardio = grupoDe(it.nome) === 'Cardio', conselho = !ja && dica(it, a);
         // Com conselho de subir a carga, repetir a antiga num toque seria contraditório
-        const passo = cardio ? 'Cardio' : `Série ${ja + 1} de ${alvoSeries(it)}`, pronta = s?.reps != null && !cardio && !conselho;
+        const igual = a?.series?.[ja], passo = cardio ? 'Cardio' : `Série ${ja + 1} de ${alvoSeries(it)}${s && igual && igual.kg === s.kg && igual.reps === s.reps ? ' · igual à última vez' : ''}`, pronta = s?.reps != null && !cardio && !conselho;
         const corpo = comecou ? `<button class="so" data-a="musculosTreino" aria-label="Músculos deste treino">${miniCorpo([], corProgresso(t.itens, 4))}</button>` : '';
         return `<div class="exercicio exec atual">
         <div class="cena"><button class="so vitrine" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
@@ -381,8 +411,9 @@ function telaMontar() {
         <div class="ordem"><button data-a="mover" data-i="${i}" data-v="-1" aria-label="Subir ${esc(it.nome)}" ${i ? '' : 'disabled'}>${icone('cima')}</button>
           <button data-a="mover" data-i="${i}" data-v="1" aria-label="Descer ${esc(it.nome)}" ${i < t.itens.length - 1 ? '' : 'disabled'}>${icone('baixo')}</button></div></div>`).join('')}</div>`
       : vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
-    <button class="principal largo" data-a="escolher">Escolher exercícios</button>
-    ${t.itens.length ? `<button class="largo" data-a="fazerTreino">Ir treinar</button>` : ''}
+    ${t.itens.length ? `<button class="largo" data-a="escolher">Escolher exercícios</button>
+    <div class="lista"><button data-a="diasTreino">${icone('calendario')}<span class="cresce">Dias da semana<small>${t.dias?.length ? t.dias.map(d => DIAS[d]).join(', ') : 'Escolha quando fazer este treino.'}</small></span>${icone('seta')}</button></div>
+    <button class="principal largo" data-a="fazerTreino">Ir treinar</button>` : '<button class="principal largo" data-a="escolher">Escolher exercícios</button>'}
     `;
 }
 
@@ -392,9 +423,24 @@ let rolagem = 0, buscaAntes = '';
 const semAcento = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
 let equipFiltro = '';
 const etiqueta = n => [Object.hasOwn(EQUIPAMENTO, n) && EQUIPAMENTO[n] || 'Criado por você', ...(MUSCULOS[n]?.[0] || []).slice(0, 2).map(k => NOMES_MUSCULOS[k])].join(' · ');
+// A busca aceita as palavras em qualquer ordem, no nome, no músculo ou no equipamento, e alguns apelidos
+const APELIDOS = { bike: 'bicicleta', barriga: 'abdomen', abdominais: 'abdomen', bunda: 'gluteos', bumbum: 'gluteos', batata: 'panturrilha', coxa: 'pernas', asa: 'dorsais', corrida: 'esteira', correr: 'esteira', aparelho: 'maquina', cabo: 'polia', cross: 'polia' };
+function procurar(l, busca) {
+  const palavras = semAcento(busca).split(/[^a-z0-9]+/).filter(Boolean).map(p => APELIDOS[p] || p).map(p => p.length > 4 ? p.replace(/s$/, '') : p);
+  const achados = [];
+  for (const g in l) for (const n of l[g]) {
+    const nome = semAcento(n), tudo = semAcento([n, g, EQUIPAMENTO[n] || '', ...(MUSCULOS[n]?.[0] || []).map(k => NOMES_MUSCULOS[k])].join(' ')).split(/[^a-z0-9]+/);
+    if (nome.includes(semAcento(busca)) || palavras.length && palavras.every(p => tudo.some(x => x.startsWith(p)))) {
+      // Primeiro o grupo procurado, depois o nome, depois quem só trabalha o músculo
+      const grupo = semAcento(g);
+      achados.push([n, g, palavras.length && palavras.every(p => grupo.startsWith(p)) ? 0 : palavras.every(p => nome.includes(p)) ? 1 : 2]);
+    }
+  }
+  return achados.sort((a, b) => a[2] - b[2]);
+}
 function cartoes(grupo, busca) {
   const t = dados.treinos.find(t => t.id === aberto), l = lista();
-  const todos = (busca ? Object.entries(l).flatMap(([g, v]) => v.filter(n => semAcento(n).includes(semAcento(busca))).map(n => [n, g])) : l[grupo].map(n => [n, grupo]))
+  const todos = (busca ? procurar(l, busca) : l[grupo].map(n => [n, grupo]))
     .filter(([n]) => !equipFiltro || EQUIPAMENTO[n] === equipFiltro);
   // A busca mostra até 40 por vez, para não baixar centenas de fotos de uma vez
   const itens = busca ? todos.slice(0, 40) : todos;
@@ -404,7 +450,7 @@ function cartoes(grupo, busca) {
       <button class="so" data-a="como" data-n="${esc(n)}" data-g="${grupo}" aria-label="Como fazer ${esc(n)}">${foto(n, 'capa')}<span class="cresce"><b>${esc(n)}</b><small>${etiqueta(n)}</small></span></button>
       <button class="marca-add" aria-pressed="${tem}" aria-label="${tem ? 'Tirar' : 'Adicionar'} ${esc(n)}" data-a="alternar" data-g="${g}" data-n="${esc(n)}">${icone(tem ? 'certo' : 'mais')}</button></div>`;
   }).join('') + (todos.length > itens.length ? '<p class="fraco">Há mais resultados. Continue digitando.</p>' : '')
-    || `<p class="fraco">${equipFiltro ? `Nada em "${equipFiltro}" aqui. Toque em "Todos" ou escolha outro grupo.` : 'Nada encontrado. Você pode criar o exercício abaixo.'}</p>`;
+    || `<p class="fraco">${equipFiltro ? `Nada em "${equipFiltro}" aqui. Toque em "Todos" ou escolha outro grupo.` : 'Nada encontrado. Confira a escrita ou crie o exercício abaixo.'}</p>`;
 }
 
 function escolher(grupo) {
@@ -414,14 +460,20 @@ function escolher(grupo) {
     <div class="chips grupos">${Object.keys(EXERCICIOS).map(g => `<button class="mini" aria-pressed="${g === grupo}" data-a="grupo" data-g="${g}">${g}</button>`).join('')}</div>
     <div class="chips equipamentos" role="group" aria-label="Equipamento">${['', ...EQUIPAMENTOS].map(e => `<button class="mini" aria-pressed="${e === equipFiltro}" data-a="equip" data-e="${e}" data-g="${grupo}">${e || 'Todos'}</button>`).join('')}</div></div>
     <div class="catalogo">${cartoes(grupo, '')}</div>
-    <div class="criar"><label for="meu"><b>Não achou?</b> Crie um em ${grupo}.</label>
-    <div class="linha"><input id="meu" maxlength="60" placeholder="Nome do exercício"><button data-a="criarMeu" data-g="${grupo}">Criar</button></div></div>
+    <div class="criar"><label for="meu"><b>Não achou?</b> Crie o exercício.</label>
+    <input id="meu" maxlength="60" placeholder="Nome do exercício">
+    <div class="linha"><select id="meuGrupo" aria-label="Músculo que ele trabalha"><option value="">Qual músculo?</option>${Object.keys(EXERCICIOS).map(g => `<option ${g === grupo ? 'selected' : ''}>${g}</option>`).join('')}</select><button data-a="criarMeu">Criar</button></div></div>
     <div class="rodape"><button class="principal largo" data-a="fechar">Concluir (${t.itens.length})</button></div>`);
   janela.classList.add('alta');
   janela.querySelectorAll('.chips [aria-pressed=true]').forEach(aceso => { aceso.parentNode.scrollLeft = aceso.offsetLeft - 60; });
 }
 document.addEventListener('input', e => {
-  if (e.target.id === 'busca') $('.catalogo', janela).innerHTML = cartoes(e.target.dataset.g, e.target.value.trim());
+  if (e.target.id !== 'busca') return;
+  const g = e.target.dataset.g, busca = e.target.value.trim();
+  $('.catalogo', janela).innerHTML = cartoes(g, busca);
+  // A busca olha todos os músculos: nenhuma aba fica acesa, e criar pergunta o músculo
+  janela.querySelectorAll('.grupos button').forEach(b => b.setAttribute('aria-pressed', !busca && b.dataset.g === g));
+  $('#meu').value = busca; $('#meuGrupo').value = busca ? '' : g;
 });
 janela.addEventListener('close', () => janela.classList.remove('alta'));
 
@@ -478,8 +530,11 @@ const selo = (dia, id = '') => `<i class="selo" ${id ? `id="${id}"` : ''} ${peso
 const campoData = (valor, atributos) => `<div class="data"><span>${br(valor)}</span><input type="date" value="${valor}" ${atributos}></div>`;
 function anotarPeso(dia, valor) {
   const kg = num(valor);
-  if (kg === null || kg <= 0) return;
+  if (kg === null) return true;
+  // Sem a vírgula, 71,6 vira 716
+  if (kg < 20 || kg > 350) { aviso('Confira o peso. Exemplo: 71,6'); return false; }
   dados.pesos = [...dados.pesos.filter(p => p.data !== dia), { data: dia, kg }].sort((a, b) => a.data.localeCompare(b.data));
+  return true;
 }
 
 const diaTexto = iso => iso === hoje() ? 'Hoje' : new Date(iso + 'T12:00').toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', ...(iso.slice(0, 4) === hoje().slice(0, 4) ? {} : { year: 'numeric' }) });
@@ -501,6 +556,7 @@ const quadro = (f, dia, classe = '') => `<div class="angulos ${classe}">${Object
     : `<button class="vaga" data-a="camera" data-k="${k}" data-dia="${dia}" aria-label="Tirar foto: ${nome}, ${br(dia)}">${pose(k)}<span>${curto(nome)}</span></button>`;
 }).join('')}</div>`;
 
+let diasVistos = 8;
 async function telaFotos() {
   if (trava() && !liberado) return `<header><h1>Minhas fotos</h1></header><div class="pg-fotos"></div>
     ${vazioCom('cadeado', 'Fotos protegidas', 'Digite a senha para ver.')}
@@ -528,7 +584,7 @@ async function telaFotos() {
     <div class="ficha-dia"><div class="campo-linha"><label for="diaFotos">Data</label>${campoData(dia, `id="diaFotos" max="${hoje()}"`)}</div>
       <div class="campo-linha"><label for="pesoDia">Peso (kg)</label><input id="pesoDia" inputmode="decimal" placeholder="62,5" value="${fmt(pesoDe(dia))}"><button class="redondo" data-a="pesarDia" data-dia="${dia}" aria-label="Salvar peso">${icone('certo')}</button></div></div>
     ${temPar ? '' : comparar}
-    ${datas.length ? '<h2>Linha do tempo</h2>' : ''}${datas.map(d => `<section class="dia-antigo"><div class="linha"><b>${diaTexto(d)}</b>${pesoDe(d) ? `<small>${fmt(pesoDe(d))} kg</small>` : ''}</div>${quadro(f, d, 'fileira')}</section>`).join('')}
+    ${datas.length ? '<h2>Linha do tempo</h2>' : ''}${datas.slice(0, diasVistos).map(d => `<section class="dia-antigo"><div class="linha"><b>${diaTexto(d)}</b>${pesoDe(d) ? `<small>${fmt(pesoDe(d))} kg</small>` : ''}</div>${quadro(f, d, 'fileira')}</section>`).join('')}${datas.length > diasVistos ? '<button class="largo" data-a="maisDias">Ver mais dias</button>' : ''}
     ${soltas.length ? `<h2>Sem ângulo</h2><p class="fraco">Toque na foto para escolher o ângulo.</p>
       <div class="grade">${soltas.map(x => `<button data-a="verFoto" data-id="${x.id}"><img src="${x.img}" alt="foto de ${br(x.data)}">${selo(x.data)}${br(x.data)}</button>`).join('')}</div>` : ''}`;
 }
@@ -574,7 +630,7 @@ function telaObjetivos() {
     ${dados.metas.length ? '' : '<button class="largo" data-a="meta">Nova meta</button>'}
     ${cartaoMedidas()}
     ${musculosDaSemana()}
-    <p class="versao">Gymaster · versão 37</p>`;
+    <p class="versao">Gymaster · versão 38</p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
@@ -585,16 +641,19 @@ const listasAjustes = () => `<div class="lista"><button data-a="guia">${icone('l
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>`;
 
+let redesenho = 0;
 async function desenhar() {
   desfazerTrocasVencidas();
   guardarFotos();
   const ajustes = $('#ajustes', janela);
   if (ajustes && janela.open) ajustes.innerHTML = listasAjustes();
   // Marca se há fotos, para o lembrete de backup
-  if ((await fotos('readonly', s => s.count())) > 0) localStorage.setItem('gymaster-tem-foto', '1'); else localStorage.removeItem('gymaster-tem-foto');
+  fotos('readonly', s => s.count()).then(n => n ? localStorage.setItem('gymaster-tem-foto', '1') : localStorage.removeItem('gymaster-tem-foto'), () => {});
+  const vez = ++redesenho, album = aba === 'fotos' ? await telaFotos().catch(() => vazioCom('camera', 'Não consegui abrir as fotos', 'Feche o app e abra de novo.')) : '';
+  if (vez !== redesenho) return;
   const onde = aba + (aberto || '');
   if (tela.dataset.onde !== onde) { tela.dataset.onde = onde; tela.classList.remove('entra'); void tela.offsetWidth; tela.classList.add('entra'); }
-  tela.innerHTML = barraTreino() + (aba === 'treino' ? telaTreinos() : aba === 'montar' ? telaMontar() : aba === 'perfil' ? telaPerfil() : aba === 'fotos' ? await telaFotos() : telaObjetivos());
+  tela.innerHTML = barraTreino() + (aba === 'treino' ? telaTreinos().replace('</header>', h => h + (aberto ? '' : instalar())) : aba === 'montar' ? telaMontar() : aba === 'perfil' ? telaPerfil() : aba === 'fotos' ? album : telaObjetivos());
   document.querySelectorAll('nav button').forEach(b => { const ativa = b.dataset.aba === aba; b.classList.toggle('ativa', ativa); ativa ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'); });
   telaAcesa();
   ajustarContinuar();
@@ -636,7 +695,7 @@ const botaoFicha = (t, n) => t.itens.some(i => i.nome === n) ? `<button class="l
   : `<button class="principal largo" data-a="alternarFicha" data-n="${esc(n)}">${icone('mais')} Adicionar ao treino</button>`;
 const treinoAberto = () => dados.treinos.find(t => t.id === aberto);
 // Guarda as séries de hoje de um exercício. Devolve true quando o treino acabou e o resumo abriu
-let irAoAtual = false, desfazer = null, focar = false;
+let apagado = null, irAoAtual = false, desfazer = null, desfazerDe = '', focar = false;
 function gravarSeries(item, series, volta) {
   desfazer = null;
   const nome = item.nome, jaEraRecorde = recorde(nome), antes = niveis(), jaCompleto = completo(item), cargas = series.map(s => s.kg).filter(k => k != null);
@@ -651,15 +710,21 @@ function gravarSeries(item, series, volta) {
   const subiu = Object.entries(niveis()).filter(([k, n]) => n > antes[k]).map(([k, n]) => `${NOMES_MUSCULOS[k]} subiu para o nível ${n}`);
   const novidades = [!jaEraRecorde && recorde(nome) ? 'Recorde de carga em ' + nome : '', ...subiu.slice(0, 2)].filter(Boolean);
   if (novidades.length && !volta) aviso(novidades.join('. '));
-  desfazer = volta || null;
-  if (volta) aviso([`Série ${series.length} salva`, ...novidades].join('. '), 'desfazerSerie');
-  if (!treinoAberto().itens.every(completo)) return false;
+  desfazer = volta || null; desfazerDe = nome;
+  const acabou = treinoAberto().itens.every(completo);
+  // No fim do treino o resumo já mostra recordes e o botão de desfazer
+  if (acabou) fecharAviso();
+  else if (volta) aviso([`Série ${series.length} salva`, ...novidades].join('. '), janela.open ? '' : 'desfazerSerie');
+  if (!acabou) return false;
   encerrarTreino(); mostrarResumo(true);
   return true;
 }
 const acoes = {
   ajustes: () => abrir(`${topo('Ajustes')}<div id="ajustes">${listasAjustes()}</div>`),
-  fechar: () => janela.close(),
+  fechar: async (d, b) => {
+    if (mexeu && b?.matches('[aria-label=Fechar]') && $('.principal:not([data-a=fechar])', janela) && !await confirmar('Sair sem salvar?', 'O que você digitou será perdido.', 'Sair sem salvar', 'perigo', 'Continuar editando')) return;
+    janela.close();
+  },
   voltar: () => { aberto = null; if (aba === 'perfil') aba = 'treino'; },
   abrirTreino: d => { aberto = d.id; scrollTo(0, 0); },
   irMontar: () => { aba = 'montar'; aberto = null; scrollTo(0, 0); },
@@ -667,7 +732,7 @@ const acoes = {
   fazerTreino: () => { aba = 'treino'; scrollTo(0, 0); },
   musculosTreino: () => abrir(`${topo(treinoAberto().nome)}<div class="passos">${mapaMuscular(treinoAberto().itens.map(i => i.nome), 'Músculos deste treino')}</div>`),
   novoTreino: async () => {
-    const nome = await perguntar('Novo treino', `Treino ${String.fromCharCode(65 + dados.treinos.length % 26)}`, ['Peito e tríceps', 'Costas e bíceps', 'Pernas', 'Ombros']);
+    const nome = await perguntar('Nome do treino', `Treino ${String.fromCharCode(65 + dados.treinos.length % 26)}`, ['Peito e tríceps', 'Costas e bíceps', 'Pernas', 'Ombros']);
     if (nome) { aberto = novoId(); dados.treinos.push({ id: aberto, nome, itens: [] }); scrollTo(0, 0); }
   },
   menuTreino: () => abrir(`${topo(treinoAberto().nome)}<button class="largo" data-a="compartilharTreino">Compartilhar com amigo</button><button class="largo" data-a="diasTreino">Dias da semana</button><button class="largo" data-a="renomearTreino">Renomear</button><button class="perigo largo" data-a="apagarTreino">Apagar treino</button>`),
@@ -675,7 +740,7 @@ const acoes = {
     const t = treinoAberto();
     janela.close();
     if (!t.itens.length) return aviso('Adicione exercícios antes de compartilhar');
-    const texto = `Treino "${t.nome}" do Gymaster\n${t.itens.map(i => `- ${i.original || i.nome}: ${i.series} × ${i.reps}`).join('\n')}\n\nPara usar: copie esta mensagem, abra o Gymaster e toque em "Receber treino de um amigo".\n${codigoTreino(t)}`;
+    const texto = `Treino "${t.nome}" do Gymaster\n${t.itens.map(i => `- ${i.original || i.nome}: ${i.series} × ${i.reps}`).join('\n')}\n\nPara usar: copie esta mensagem, abra o Gymaster e toque em "Receber treino de um amigo".\nO app: ${location.origin + location.pathname}\n${codigoTreino(t)}`;
     const copiar = () => navigator.clipboard.writeText(texto).then(() => aviso('Treino copiado. Cole na conversa.'), () => aviso('Não consegui copiar o treino'));
     if (navigator.share) return navigator.share({ text: texto }).catch(e => { if (e.name !== 'AbortError') copiar(); });
     return copiar();
@@ -697,9 +762,14 @@ const acoes = {
     const nome = await perguntar('Renomear treino', treinoAberto().nome);
     if (nome) treinoAberto().nome = nome;
   },
+  desfazerApagar: () => { if (apagado) dados.treinos.splice(apagado[0], 0, apagado[1]); apagado = null; fecharAviso(); },
   apagarTreino: async () => {
     janela.close();
-    if (await confirmar(`Apagar "${treinoAberto().nome}"?`, 'O histórico de cargas continua guardado.', 'Apagar treino')) { dados.treinos = dados.treinos.filter(t => t.id !== aberto); aberto = null; }
+    if (await confirmar(`Apagar "${treinoAberto().nome}"?`, 'O histórico de cargas continua guardado.', 'Apagar treino')) {
+      const i = dados.treinos.findIndex(t => t.id === aberto);
+      apagado = [i, dados.treinos[i]]; dados.treinos.splice(i, 1); aberto = null;
+      aviso('Treino apagado', 'desfazerApagar');
+    }
   },
   como: d => {
     const p = PASTAS[d.n];
@@ -725,8 +795,8 @@ const acoes = {
     if (i < 0) t.itens.push({ nome: d.n, series: '3', reps: grupoDe(d.n) === 'Cardio' ? 'tempo livre' : '8–12' }); else t.itens.splice(i, 1);
     $('.rodape', janela).innerHTML = botaoFicha(t, d.n);
   },
-  equip: d => { const busca = $('#busca', janela).value; equipFiltro = d.e; escolher(d.g); if (busca) { $('#busca', janela).value = busca; $('.catalogo', janela).innerHTML = cartoes(d.g, busca.trim()); } },
-  escolher: () => { rolagem = 0; equipFiltro = ''; escolher(grupoDe(treinoAberto().itens[0]?.nome) || 'Peito'); },
+  equip: d => { const busca = $('#busca', janela).value; equipFiltro = d.e; escolher(d.g); if (busca) { $('#busca', janela).value = busca; $('#busca', janela).dispatchEvent(new Event('input', { bubbles: true })); } },
+  escolher: () => { rolagem = 0; equipFiltro = ''; const t = treinoAberto(); escolher(grupoDe(t.itens[0]?.nome) || Object.keys(EXERCICIOS).find(g => semAcento(t.nome).includes(semAcento(g))) || 'Peito'); },
   grupo: d => { const voltando = !$('.catalogo', janela); escolher(d.g);
     if (voltando) {
       $('#busca', janela).value = buscaAntes;
@@ -743,10 +813,12 @@ const acoes = {
   },
   criarMeu: d => {
     const nome = $('#meu').value.trim();
-    if (!nome) return;
-    if (!lista()[d.g].includes(nome)) dados.meus.push({ nome, grupo: d.g });
+    const g = $('#meuGrupo').value;
+    if (!nome) { $('#meu').focus(); return aviso('Dê um nome ao exercício'); }
+    if (!g) { $('#meuGrupo').focus(); return aviso('Escolha o músculo que ele trabalha'); }
+    if (!Object.values(lista()).flat().includes(nome)) dados.meus.push({ nome, grupo: g });
     if (!treinoAberto().itens.some(i => i.nome === nome)) treinoAberto().itens.push({ nome, series: '3', reps: '8–12' });
-    escolher(d.g); aviso('Exercício criado e adicionado ao treino');
+    escolher(g); aviso('Exercício criado e adicionado ao treino');
   },
   editarItem: d => {
     const it = treinoAberto().itens[d.i], cardio = grupoDe(it.nome) === 'Cardio', desc = it.descanso || 90;
@@ -779,14 +851,15 @@ const acoes = {
     abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small class="pausa-plano">Descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
       ${dica(it, a) ? `<p class="dica">${dica(it, a)}</p>` : ''}
       <div id="series-lista" class="${corporal ? 'corporal' : ''}" data-alvo="${parseInt(it.reps) || 10}" data-meta="${esc(meta)}">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i), sug(i), meta)).join('')}</div>
-      <div class="linha acoes-serie"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button><button class="mini" data-a="ocupado" data-i="${d.i}">Aparelho ocupado</button>
+      <div class="linha acoes-serie"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>${desfazer && desfazerDe === nome && r ? '<button class="mini" data-a="desfazerAqui">Desfazer série</button>' : `<button class="mini" data-a="ocupado" data-i="${d.i}">Aparelho ocupado</button>`}
         ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
+      ${!a && !r && CONTA_PESO[EQUIPAMENTO[nome]] ? `<p class="fraco">${CONTA_PESO[EQUIPAMENTO[nome]]}</p>` : ''}
       ${a && !a.series?.length ? `<p class="fraco">Da última vez: ${texto}</p>` : ''}
       ${graf.length > 1 && completo(it) ? `<h3>Evolução da carga</h3>${grafico(graf, 'Carga')}` : ''}
       <div class="rodape">${completo(it) && prox >= 0
         ? `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}" data-p="${prox}"><span>Próximo: ${esc(treinoAberto().itens[prox].nome)}</span> ${icone('seta')}</button>
           <button class="largo" data-a="salvarCarga" data-i="${d.i}">Salvar alterações</button>`
-        : `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}"><span>Salvar e descansar<small id="serie-resumo"></small></span></button>`}</div>`);
+        : `<button class="principal largo" data-a="salvarCarga" data-i="${d.i}"><span><i id="salvar-rotulo">Salvar série</i><small id="serie-resumo"></small></span></button>`}</div>`);
     $('#series-lista .serie:not(.salva)', janela)?.classList.add('ativa');
     ajustarSeries();
   },
@@ -818,6 +891,14 @@ const acoes = {
     focar = true;
     if (!gravarSeries(it, [...series, { kg: s.kg ?? null, reps: s.reps }], volta)) descansar(it.descanso || 90);
   },
+  // Dentro da janela, desfaz e continua nela
+  desfazerAqui: (d, b) => {
+    const i = $('[data-a=salvarCarga]', janela).dataset.i;
+    if (!desfazer) return;
+    Object.assign(dados, desfazer); desfazer = recemFeito = null; irAoAtual = false; salvoEm = 0;
+    clearInterval(relogio); pararSom(); descansoEl.hidden = true;
+    acoes.registrar({ i }); aviso('Série desfeita');
+  },
   desfazerSerie: () => {
     if (!desfazer) return;
     Object.assign(dados, desfazer); desfazer = recemFeito = null; irAoAtual = false; salvoEm = 0; focar = true;
@@ -831,25 +912,30 @@ const acoes = {
   descansarJa: () => { janela.close(); descansar(); },
   salvarCarga: d => {
     const item = treinoAberto().itens[d.i], nome = item.nome;
-    if (Date.now() - salvoEm < 800) return;
+    if (Date.now() - salvoEm < 1200) return;
     const series = [...janela.querySelectorAll('#series-lista .serie')].map(l => lerSerie(l, d.p === undefined)).filter(s => s.kg != null || s.reps != null);
-    const comSeries = !!$('#series-lista', janela);
+    const comSeries = !!$('#series-lista', janela), tinha = deHoje(nome)?.series?.length || 0;
+    const semReps = series.length && [...janela.querySelectorAll('#series-lista .serie')].find(l => { const x = lerSerie(l, d.p === undefined); return x.kg != null && !x.reps || x.reps === 0; });
+    if (semReps) { abrirSerie(semReps); $('.s-reps', semReps).focus(); return aviso('Faltou dizer quantas repetições você fez'); }
     if (!series.length && comSeries) {
       if (!deHoje(nome)) return aviso('Informe a carga e as repetições');
       // Apagou tudo o que tinha anotado: desfaz o registro de hoje, sem descanso
+      desfazer = null; fecharAviso();
       dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
       acoes.registrar({ i: d.p ?? d.i });
       return;
     }
     if (comSeries) salvoEm = Date.now();
-    if (gravarSeries(item, series)) return;
+    const volta = series.length > tinha ? { registros: dados.registros, sessoes: structuredClone(dados.sessoes) } : null;
+    if (gravarSeries(item, series, volta)) return;
     // Botão "Próximo": salva o que foi corrigido antes de abrir o seguinte
     if (d.p !== undefined) { acoes.registrar({ i: d.p }); return; }
     if (!comSeries) { janela.close(); return; }
     const onde = janela.scrollTop;
     acoes.registrar(d);
     [...janela.querySelectorAll('#series-lista .salva')].at(-1)?.classList.add('nova');
-    descansar(item.descanso || 90);
+    // Corrigir uma série não recomeça o descanso
+    if (series.length > tinha) descansar(item.descanso || 90);
     janela.scrollTop = onde;
     $('#series-lista .ativa', janela)?.scrollIntoView({ block: 'nearest' });
   },
@@ -870,8 +956,8 @@ const acoes = {
       <div><label for="mAtual">Hoje</label><input id="mAtual" inputmode="decimal" value="${fmt(m.atual)}"></div>
       <div><label for="mAlvo">Meta</label><input id="mAlvo" inputmode="decimal" value="${fmt(m.alvo)}"></div></div>
       <label for="mUn">Unidade</label><div class="unidades"><div class="pilulas" role="group" aria-label="Unidades prontas">${['kg', 'cm', 'reps', 'min'].map(u => `<button type="button" data-un="${u}" aria-pressed="${u === m.un}">${u}</button>`).join('')}<button type="button" data-un="outra" aria-pressed="${!['kg', 'cm', 'reps', 'min'].includes(m.un)}">Outra</button></div><input id="mUn" maxlength="12" value="${esc(m.un)}" aria-label="Outra unidade" placeholder="Qual unidade?" ${['kg', 'cm', 'reps', 'min'].includes(m.un) ? 'hidden' : ''}></div>
-      <button class="principal largo" data-a="salvarMeta" data-id="${d.id || ''}">Salvar</button>
-      ${d.id ? `<button class="perigo largo" data-a="apagarMeta" data-id="${d.id}">Apagar meta</button>` : ''}`);
+      ${d.id ? `<button class="perigo largo" data-a="apagarMeta" data-id="${d.id}">Apagar meta</button>` : ''}
+      <div class="rodape"><button class="principal largo" data-a="salvarMeta" data-id="${d.id || ''}">Salvar</button></div>`);
   },
   salvarMeta: d => {
     const inicio = num($('#mInicio').value), alvo = num($('#mAlvo').value), atual = num($('#mAtual').value) ?? inicio, nome = $('#mNome').value.trim();
@@ -890,15 +976,21 @@ const acoes = {
     anotarPeso(hoje(), $('#peso').value);
   },
   adiar: () => marcar('gymaster-adiado', 7),
+  adiarInstalar: () => marcar('gymaster-instalar', 7),
+  maisDias: () => { diasVistos += 8; },
   senha: () => configurarSenha(),
   desbloquear: () => liberar(),
   esqueci: () => esqueciSenha()
 };
 
+let fechouEm = 0;
+[janela, pergunta].forEach(d => d.addEventListener('close', () => { fechouEm = Date.now(); }));
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.aba) { aba = b.dataset.aba; aberto = null; clearTimeout(sumir); const av = $('#aviso'); if (!av.hidden) { av.hidden = true; if (av.matches('[popover]:popover-open')) av.hidePopover(); } scrollTo(0, 0); }
+  // Toque duplo em Salvar: o segundo não pode cair na barra de baixo
+  if (b.dataset.aba && Date.now() - fechouEm < 350) return;
+  if (b.dataset.aba) { aba = b.dataset.aba; aberto = null; fecharAviso(); scrollTo(0, 0); }
   else if (acoes[b.dataset.a]) await acoes[b.dataset.a](b.dataset, b);
   else return;
   salvar();
@@ -920,6 +1012,8 @@ async function reduzir(arquivo) {
 
 document.addEventListener('change', async e => {
   const el = e.target;
+  // O calendário do iPhone ignora o limite: data no futuro vira hoje
+  if (el.type === 'date' && el.max && el.value > el.max) el.value = el.max;
   if (el.type === 'date' && el.value) el.previousElementSibling.textContent = br(el.value);
   try {
     if (el.dataset.ang && el.files[0]) {
@@ -938,6 +1032,8 @@ document.addEventListener('change', async e => {
       anotarPeso(diaFotos || hoje(), el.value); salvar(); return;
     } else if (el.id === 'diaFotos') {
       diaFotos = el.value && el.value < hoje() ? el.value : null;
+      // No iPhone cada dia tocado já avisa: só redesenha quando o calendário fecha
+      if (navigator.standalone !== undefined && document.activeElement === el) { el.onblur = () => desenhar(); return; }
     } else if (el.id === 'anguloFoto') {
       const x = await fotos('readonly', s => s.get(el.dataset.id));
       await fotos('readwrite', s => s.put({ ...x, angulo: el.value }));
@@ -949,11 +1045,32 @@ document.addEventListener('change', async e => {
       if (!await confirmar('Substituir tudo pelo backup?', `Ele tem ${b.fotos.length} foto(s) e ${b.dados.treinos.length} treino(s). O que está no app agora será apagado.${b.ignoradas ? ` ${b.ignoradas} foto(s) com defeito não serão restauradas.` : ''}`, 'Substituir')) { el.value = ''; return; }
       janela.close();
       await fotos('readwrite', s => { const r = s.clear(); b.fotos.forEach(f => s.put(f)); return r; });
-      dados = { ...vazio(), ...b.dados }; salvar();
+      dados = { ...vazio(), ...b.dados }; desfazer = apagado = null; fecharAviso(); salvar();
     } else return;
     desenhar();
   } catch (erro) { aviso('Não deu certo: ' + erro.message); }
 });
+
+// O teclado do iPhone cobre a página em vez de encolher: a janela sobe junto, com o botão de salvar à vista
+const vista = visualViewport, raiz = document.documentElement;
+function teclado(e) {
+  const aberto = raiz.clientHeight - vista.height > 120 && !!document.activeElement?.matches('input,textarea');
+  raiz.classList.toggle('teclado', aberto);
+  if (!aberto) return;
+  raiz.style.setProperty('--tec', Math.max(0, raiz.clientHeight - vista.height - vista.offsetTop) + 'px');
+  raiz.style.setProperty('--vis', vista.height + 'px'); raiz.style.setProperty('--vis-topo', vista.offsetTop + 'px');
+  if (e?.type === 'resize') $('dialog[open] :is(input,textarea):focus')?.scrollIntoView({ block: 'nearest' });
+}
+vista.addEventListener('resize', teclado); vista.addEventListener('scroll', teclado);
+document.addEventListener('focusout', () => setTimeout(teclado, 50));
+// Com a janela aberta, a página de trás não rola
+document.addEventListener('touchmove', e => {
+  const d = pergunta.open ? pergunta : janela.open ? janela : null;
+  if (!d || !e.cancelable || e.target.closest('.chips,textarea,input[type=range]')) return;
+  if (d.scrollHeight <= d.clientHeight || e.touches[0].clientY < d.getBoundingClientRect().top) e.preventDefault();
+}, { passive: false });
+// Faz o Safari mostrar o botão afundando ao toque
+document.addEventListener('touchstart', () => {}, { passive: true });
 
 // Sem zoom: o iPhone ignora o ajuste da página, então o gesto de pinça é barrado aqui
 ['gesturestart', 'gesturechange'].forEach(g => document.addEventListener(g, e => e.preventDefault(), { passive: false }));
@@ -965,6 +1082,7 @@ function avisarAtualizacao() {
     <button class="mini" data-a="depoisAtualizar">Depois</button><button class="mini principal" data-a="atualizarApp">Atualizar</button></div>`);
 }
 Object.assign(acoes, { atualizarApp: () => location.reload(), depoisAtualizar: () => { $('#atualizar').hidden = true; } });
+navigator.storage?.persist?.();
 if ('serviceWorker' in navigator) {
   if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', avisarAtualizacao);
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {

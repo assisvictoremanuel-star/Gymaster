@@ -33,6 +33,14 @@ function idade(nascimento) {
   return ha - a - (hm < m || hm === m && hd < d ? 1 : 0);
 }
 
+// Peso dividido pela altura ao quadrado. As faixas são as de adultos, de 20 a 59 anos
+function imc(kg, cm, anos) {
+  if (!kg || !cm) return null;
+  const v = Math.round(kg / (cm / 100) ** 2 * 10) / 10;
+  const faixa = anos != null && (anos < 20 || anos > 59) ? '' : v < 18.5 ? 'Abaixo do peso' : v < 25 ? 'Peso normal' : v < 30 ? 'Sobrepeso' : 'Obesidade';
+  return { v, faixa };
+}
+
 /* ---------- desenho ---------- */
 // Inicial do nome dentro de um anel que mostra quanto falta para o próximo nível
 const retrato = (n, classe = '') => {
@@ -45,7 +53,9 @@ function telaPerfil() {
   const p = dados.perfil || {}, n = nivelGeral(), ano = hoje().slice(0, 4), desde = inicioSemana();
   const doAno = dados.registros.filter(r => r.data.startsWith(ano)), soma = numeros(doAno), dias = new Set(doAno.map(r => r.data)).size;
   const semana = Array.from({ length: 7 }, (_, i) => { const d = new Date(desde + 'T12:00'); d.setDate(d.getDate() + i); return minutosEm(x => x === isoDe(d)); }), maior = Math.max(...semana, 1);
+  const massa = imc(pesoAtual(), p.altura, idade(p.nascimento));
   const linhas = [['Idade', idade(p.nascimento) != null ? `${idade(p.nascimento)} anos` : ''], ['Altura', p.altura ? `${fmt((p.altura / 100).toFixed(2))} m` : ''], ['Peso', pesoAtual() ? `${fmt(pesoAtual())} kg` : ''],
+    ['IMC', massa ? [fmt(massa.v.toFixed(1)), massa.faixa].filter(Boolean).join(' · ') : p.altura ? 'Falta o peso' : pesoAtual() && p.nome ? 'Falta a altura' : ''],
     ['Objetivo', OBJETIVOS[p.objetivo] || ''], ['Treina aqui desde', dados.registros.length ? br(dados.registros.reduce((m, r) => r.data < m ? r.data : m, hoje())) : '']].filter(l => l[1]);
   const temFicha = p.nome || p.nascimento || p.altura || p.objetivo, um = (q, s, v) => q === 1 ? s : v;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>${temFicha ? `<button class="redondo" data-a="editarPerfil" aria-label="Editar ficha">${icone('lapis')}</button>` : ''}</div>
@@ -56,7 +66,7 @@ function telaPerfil() {
     <div class="colunas" role="img" aria-label="Minutos por dia nesta semana: ${semana.map((m, i) => `${DIAS[i]} ${Math.round(m)}`).join(', ')}">${semana.map((m, i) => `<div class="${i === diaSemana() ? 'hoje' : ''}"><span><i style="height:${m ? Math.max(6, m / maior * 100) : 0}%"></i></span><small>${'STQQSSD'[i]}</small></div>`).join('')}</div>
     <h2>Em ${ano}</h2>
     <div class="quadros">${[[dias, um(dias, 'dia treinado', 'dias treinados')], [soma.series, um(soma.series, 'série', 'séries')], [soma.volume, 'kg levantados'], [n.recordes, um(n.recordes, 'recorde de carga', 'recordes de carga')]].map(([v, t]) => `<div><b>${milhar(v)}</b><small>${t}</small></div>`).join('')}</div>`}
-    ${linhas.length ? `<h2>Ficha</h2><dl class="ficha">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>` : ''}
+    ${linhas.length ? `<h2>Ficha</h2><dl class="ficha">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${massa ? '<p class="fraco nota">O IMC não separa músculo de gordura: quem treina pode pesar mais e estar bem. Use só como referência.</p>' : ''}` : ''}
     ${dados.registros.length ? '<button class="largo" data-a="verCorpo">Níveis por músculo</button>' : ''}
     <p class="privado centrado">${icone('cadeado')} Fica só neste celular</p>`;
 }
@@ -78,8 +88,8 @@ Object.assign(acoes, {
     // Quem digita 1,75 quer dizer 175 cm
     if (altura && altura < 3) altura = Math.round(altura * 100);
     if ($('#pAltura').value && !(altura >= 80 && altura <= 250)) return aviso('Confira a altura. Exemplo: 175');
-    dados.perfil = { nome: $('#pNome').value.trim(), nascimento: $('#pNasc').value, altura: altura ? Math.round(altura) : null, objetivo: $('#pObjetivo').value };
-    anotarPeso(hoje(), $('#pPeso').value);
+    if (!anotarPeso(hoje(), $('#pPeso').value)) return;
+    dados.perfil = { nome: $('#pNome').value.trim(), nascimento: $('#pNasc').value > hoje() ? '' : $('#pNasc').value, altura: altura ? Math.round(altura) : null, objetivo: $('#pObjetivo').value };
     janela.close();
   }
 });

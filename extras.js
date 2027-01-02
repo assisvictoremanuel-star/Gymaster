@@ -24,8 +24,15 @@ function bipar(ms) {
     });
   } catch { return []; }
 }
-function agendarSom(ms) { ligarAudio(); pararSom(); bipes = bipar(ms); }
-function pararSom() { bipes.forEach(o => { try { o.stop(); o.disconnect(); } catch { } }); bipes = []; }
+let fimSom = 0;
+function agendarSom(ms) { ligarAudio(); pararSom(); fimSom = Date.now() + ms; bipes = bipar(ms); }
+// Fora do app o relógio do som para: na volta, acerta o aviso com a hora certa
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden || !fimSom) return;
+  const resta = fimSom - Date.now();
+  resta > 0 ? agendarSom(resta) : pararSom();
+});
+function pararSom() { fimSom = 0; bipes.forEach(o => { try { o.stop(); o.disconnect(); } catch { } }); bipes = []; }
 
 /* ---------- tela acesa durante o treino ---------- */
 let trinco = null, pedindo = false;
@@ -82,7 +89,7 @@ function mostrarResumo(acabou) {
   const cor = k => { const n = p.indexOf(k); return n >= 0 ? { cor: COR_PRINCIPAL, extra: acabou === true ? `class="acende" style="animation-delay:${380 + n * 90}ms"` : '' } : sec.has(k) ? COR_SECUNDARIO : null; };
   abrir(`${topo(total ? 'Treino concluído' : 'Resumo do treino')}
     <div class="palco palco-resumo">${recorte(feitos.map(i => i.nome), true, cor)}</div>
-    <div class="kg-total"><p>${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</p><b>${r.volume ? milhar(r.volume) : r.series || r.feitos}</b><small>${r.volume ? 'kg levantados' : r.series ? plural(r.series, 'série feita', 'séries feitas') : plural(r.feitos, 'exercício feito', 'exercícios feitos')}</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
+    <div class="kg-total"><p>${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</p><b>${r.volume ? milhar(r.volume) : r.series || r.feitos}</b><small>${r.volume ? 'kg levantados, somando todas as repetições' : r.series ? plural(r.series, 'série feita', 'séries feitas') : plural(r.feitos, 'exercício feito', 'exercícios feitos')}</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
     ${acabou === true && desfazer ? '<button class="link" data-a="desfazerSerie">Desfazer última série</button>' : ''}
     <div class="numeros numeros-treino">${[[r.minutos || '–', plural(r.minutos, 'minuto', 'minutos')], [r.series, plural(r.series, 'série', 'séries')], [r.feitos, plural(r.feitos, 'exercício', 'exercícios')]]
       .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
@@ -172,8 +179,12 @@ function corpoAtual() {
 }
 const figuraViva = m => desenhoCorpo(k => m[k] && ESTADOS[m[k].estado][0], 'Músculos: ' + Object.entries(m).filter(([, x]) => x.estado !== 'esquecido').map(([k, x]) => `${NOMES_MUSCULOS[k]} ${ESTADOS[x.estado][1]}`).join(', '));
 const legendaViva = () => `<div class="legendas">${Object.values(ESTADOS).map(([cor, nome]) => `<span><i style="background:${cor || COR_BASE}"></i>${nome}</span>`).join('')}</div>`;
+// Treino de hoje que começou e não terminou
+const pelaMetade = () => dados.treinos.find(t => dados.sessoes.some(s => s.data === hoje() && s.treino === t.id && (s.fim || s.ativo)) && t.itens.some(i => parteDe(i) > 0) && !t.itens.every(completo));
 // O treino que mais pega músculos descansados ou esquecidos
 function sugestao(m) {
+  const meio = pelaMetade();
+  if (meio) return { t: meio, meio: true, texto: `Falta terminar <b>${esc(meio.nome)}</b>.` };
   const notas = dados.treinos.filter(t => t.itens.length).map(t => {
     const alvos = [...new Set(t.itens.flatMap(i => MUSCULOS[i.nome]?.[0] || []))].filter(k => m[k]);
     const livres = alvos.filter(k => m[k].estado !== 'recuperando');
@@ -186,7 +197,7 @@ function sugestao(m) {
   return { t: melhor.t, texto: `Sugestão: <b>${esc(melhor.t.nome)}</b>, para ${melhor.livres.slice(0, 3).map(k => NOMES_MUSCULOS[k].toLowerCase()).join(', ')}.` };
 }
 // Com treino marcado para hoje, a sugestão vira só uma alternativa
-const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? `Também dá para treinar <b>${esc(s.t.nome)}</b> hoje.` : s.texto;
+const textoSugestao = s => s.t && !s.meio && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? `Também dá para treinar <b>${esc(s.t.nome)}</b> hoje.` : s.texto;
 function cartaoCorpo() {
   const m = corpoAtual(), s = sugestao(m);
   const todos = Object.values(m), livres = todos.filter(x => x.estado !== 'recuperando').length, treinou = todos.some(x => x.xp);
@@ -212,8 +223,9 @@ function pendente() {
 const continuar = Object.assign(document.createElement('button'), { className: 'continuar principal', hidden: true });
 continuar.dataset.a = 'continuar';
 document.querySelector('nav').before(continuar);
+// No início, o destaque já traz o botão de continuar deste treino
 function ajustarContinuar() {
-  const p = pendente(), mostra = !!p && !(aba === 'treino' && aberto === p.t.id);
+  const p = pendente(), mostra = !!p && !(aba === 'treino' && (aberto === p.t.id || $('.heroi[data-id]')?.dataset.id === p.t.id));
   continuar.hidden = !mostra;
   document.body.classList.toggle('tem-continuar', mostra);
   if (mostra) continuar.innerHTML = `<span class="cresce">${p.novo ? 'Próximo exercício' : 'Continuar série'}<small>${esc(p.it.nome)}${p.feitas ? ` · ${p.feitas} de ${alvoSeries(p.it)} feitas` : ''}</small></span>${icone('seta')}`;
@@ -350,6 +362,7 @@ const GUIA = [
   ['Séries e repetições', 'Comece com 3 séries de 8 a 12 repetições. Termine a série sentindo que ainda faria mais 1 a 3 com boa execução.'],
   ['Quando subir a carga', 'Quando fizer o máximo de repetições em todas as séries, aumente um pouco a carga na próxima vez.'],
   ['Descanso', 'De 1 a 3 minutos entre séries. Exercícios grandes, como agachamento e supino, pedem mais.'],
+  ['Som e tela', 'O aviso do descanso toca com o Gymaster aberto e o celular fora do modo silencioso. Se a tela apagar durante o treino, aumente o Bloqueio Automático nos Ajustes do iPhone.'],
   ['Comida e sono', 'Para ganhar massa, coma um pouco mais do que gasta, com proteína em várias refeições, e durma de 7 a 9 horas.'],
   ['Segurança', 'Aqueça antes, não force com dor e peça a um instrutor para conferir sua execução. Este guia é geral e não substitui um profissional.']
 ];
@@ -501,7 +514,7 @@ Object.assign(acoes, {
     <div class="duas">${[30, 45, 60, 90].map(m => `<button class="largo" data-a="comecar" data-v="${m}">${m} minutos</button>`).join('')}</div>
     <button class="largo" data-a="comecar" data-v="0">Sem limite</button>`),
   comecar: d => {
-    ligarAudio(); encerrarTreino();
+    ligarAudio(); encerrarTreino(); desfazer = null; fecharAviso();
     // Recomeçar o mesmo treino não apaga o tempo que já tinha sido feito
     const mesma = s => s.data === hoje() && s.treino === aberto, soma = dados.sessoes.filter(s => mesma(s) && s.exercicio).reduce((t, s) => t + minutosSessao(s) * 6e4, 0);
     dados.sessoes = dados.sessoes.filter(s => !mesma(s));
@@ -511,7 +524,7 @@ Object.assign(acoes, {
   },
   finalizarTreino: () => {
     aba = 'treino'; aberto = emAndamento().treino;
-    encerrarTreino(); desfazer = null;
+    encerrarTreino(); desfazer = null; fecharAviso();
     // Nada anotado: não há o que resumir, e esse tempo não conta
     if (!treinoAberto().itens.some(x => deHoje(x.nome))) { dados.sessoes = dados.sessoes.filter(s => s.data !== hoje() || s.treino !== aberto); return aviso('Treino encerrado sem nenhuma série'); }
     mostrarResumo(true);
@@ -534,7 +547,7 @@ Object.assign(acoes, {
     const m = dados.medidas.find(m => m.data === hoje()) || {};
     abrir(`${topo('Medidas de hoje')}<p class="fraco">Em centímetros. Meça sempre do mesmo jeito; pode deixar algum vazio.</p>
       <div class="duas">${Object.entries(MEDIDAS).map(([k, n]) => `<div><label for="md-${k}">${n}</label><input id="md-${k}" inputmode="decimal" value="${fmt(m[k])}"></div>`).join('')}</div>
-      <button class="principal largo" data-a="salvarMedidas">Salvar</button>`);
+      <div class="rodape"><button class="principal largo" data-a="salvarMedidas">Salvar</button></div>`);
   },
   salvarMedidas: () => {
     const m = { data: hoje() };
@@ -559,7 +572,7 @@ Object.assign(acoes, {
     abrir(`${topo('Metas do dia')}<p class="fraco">A sugestão usa seu peso: 1,6 g de proteína e 35 ml de água por quilo.</p>
       <div class="duas"><div><label for="mProt">Proteína (g)</label><input id="mProt" inputmode="numeric" value="${m.prot}"></div>
       <div><label for="mAgua">Água (ml)</label><input id="mAgua" inputmode="numeric" value="${m.agua}"></div></div>
-      <button class="principal largo" data-a="salvarMetasDia">Salvar</button><button class="largo" data-a="sugestaoDia">Usar a sugestão</button>`);
+      <button class="largo" data-a="sugestaoDia">Usar a sugestão</button><div class="rodape"><button class="principal largo" data-a="salvarMetasDia">Salvar</button></div>`);
   },
   salvarMetasDia: () => { dados.metaNutri = { prot: Math.max(0, Math.round(num($('#mProt').value) || 0)), agua: Math.max(0, Math.round(num($('#mAgua').value) || 0)) }; janela.close(); },
   sugestaoDia: () => { dados.metaNutri = null; janela.close(); },
@@ -570,6 +583,13 @@ Object.assign(acoes, {
       <input id="controle" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar"></div>`);
   }
 });
+// O Safari só deixa arrastar pela bolinha: aqui o dedo vale na foto toda
+['pointerdown', 'pointermove'].forEach(t => document.addEventListener(t, e => {
+  const q = e.target.closest?.('.desliza');
+  if (!q || t === 'pointermove' && !e.buttons) return;
+  const r = q.getBoundingClientRect(), c = $('#controle');
+  c.value = (e.clientX - r.left) / r.width * 100; c.dispatchEvent(new Event('input', { bubbles: true }));
+}));
 document.addEventListener('input', e => {
   if (e.target.id !== 'controle') return;
   $('#porCima').style.clipPath = `inset(0 ${100 - e.target.value}% 0 0)`;
