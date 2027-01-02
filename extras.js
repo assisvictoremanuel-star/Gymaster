@@ -474,9 +474,9 @@ function desfazerTrocasVencidas() {
   if (mudou) salvar();
 }
 
-/* ---------- fotos dos treinos sem internet ---------- */
+/* ---------- bonecos dos treinos sem internet ---------- */
 let fotosPedidas = '', fotosGuardadas = [0, 0];
-const urlsDosTreinos = () => [...new Set(dados.treinos.flatMap(t => t.itens.map(i => i.nome)).filter(n => Object.hasOwn(PASTAS, n)).flatMap(n => [...[0, 1].map(k => `${BASE}${PASTAS[n]}/${k}.jpg`), ...(animacaoDe(n) ? [new URL(arquivoAnimacao(animacaoDe(n)), location.href).href] : [])]))];
+const urlsDosTreinos = () => [...new Set(dados.treinos.flatMap(t => t.itens.map(i => animacaoDe(i.nome))).filter(Boolean).flatMap(a => [arquivoCapa(a), arquivoAnimacao(a)]).map(u => new URL(u, location.href).href))];
 async function guardarFotos() {
   if (!window.caches) return;
   const urls = urlsDosTreinos(), chave = urls.join();
@@ -496,7 +496,7 @@ async function guardarFotos() {
   const el = $('#fotos-offline');
   if (el) el.textContent = textoFotos();
 }
-const textoFotos = () => { const [ok, n] = fotosGuardadas; return !n ? 'Monte um treino para guardar as fotos.' : ok >= n ? 'As fotos dos seus exercícios abrem sem internet.' : `Fotos guardadas: ${ok} de ${n}. Abra com internet para completar.`; };
+const textoFotos = () => { const [ok, n] = fotosGuardadas; return !n ? 'Monte um treino para guardar os bonecos.' : ok >= n ? 'Os bonecos dos seus exercícios abrem sem internet.' : `Bonecos guardados: ${ok} de ${n}. Abra com internet para completar.`; };
 addEventListener('online', () => guardarFotos());
 
 Object.assign(acoes, {

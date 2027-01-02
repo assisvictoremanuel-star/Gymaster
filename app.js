@@ -29,19 +29,9 @@ const ICONES = {
 };
 const icone = n => desenho(ICONES[n]);
 
-// Fotos dos exercícios: carregadas do free-exercise-db, não ficam neste repositório
-// jsDelivr primeiro: o GitHub recusa (erro 429) quem pede muitas imagens em pouco tempo
-const VERSAO_FOTOS = 'a304abf2afcf2d2e89db658431f2a1ae52b5ebf1';
-const BASE = `https://cdn.jsdelivr.net/gh/yuhonas/free-exercise-db@${VERSAO_FOTOS}/exercises/`;
-const RESERVA = `https://raw.githubusercontent.com/yuhonas/free-exercise-db/${VERSAO_FOTOS}/exercises/`;
-// Se uma fonte falhar, tenta a outra uma vez
-document.addEventListener('error', e => {
-  const i = e.target;
-  if (i.tagName === 'IMG' && i.src.startsWith(BASE)) i.src = RESERVA + i.src.slice(BASE.length);
-}, true);
-const PASTAS = Object.fromEntries(Object.values(EXERCICIOS).flat());
-const foto = (nome, classe = 'mini-foto') => Object.hasOwn(PASTAS, nome)
-  ? `<img class="${classe}" src="${BASE}${PASTAS[nome]}/${nome === 'Prancha' ? 1 : 0}.jpg" alt="" crossorigin="anonymous">`
+// Cada exercício é mostrado pelo boneco, no corpo que a pessoa escolheu na ficha
+const foto = (nome, classe = 'mini-foto') => animacaoDe(nome)
+  ? `<img class="${classe}" src="${arquivoCapa(animacaoDe(nome))}" alt="">`
   : `<span class="${classe} sem">${icone('halter')}</span>`;
 // Onde a pessoa deve sentir e, na primeira vez, como achar a carga
 const PRIMEIRA_CARGA = {
@@ -197,7 +187,7 @@ function aviso(texto, acao) {
   clearTimeout(sumir); sumir = setTimeout(fecharAviso, acao ? 6000 : 3500);
 }
 const lista = () => {
-  const l = {}; for (const g in EXERCICIOS) l[g] = [...EXERCICIOS[g].map(e => e[0]), ...dados.meus.filter(m => m.grupo === g).map(m => m.nome)];
+  const l = {}; for (const g in EXERCICIOS) l[g] = [...EXERCICIOS[g], ...dados.meus.filter(m => m.grupo === g).map(m => m.nome)];
   return l;
 };
 const ultimo = nome => [...dados.registros].reverse().find(r => r.nome === nome);
@@ -208,7 +198,7 @@ const alvoSeries = it => Math.min(10, Math.max(1, parseInt(it.series) || 3));
 const completo = it => { const r = deHoje(it.nome); return !!r && (!r.series?.length || r.series.length >= alvoSeries(it)); };
 // Séries com a mesma carga saem juntas: 40 kg × 10, 10, 8
 const seriesTexto = l => l.reduce((g, s) => { const u = g.at(-1); if (u && u.kg === s.kg && s.reps != null && u.reps != null) u.reps += ', ' + s.reps; else g.push({ kg: s.kg, reps: s.reps }); return g; }, []).map(s => serieTexto(s)).join(' · ');
-const serieTexto = s => `${s.kg != null ? fmt(s.kg) + ' kg' : ''}${s.kg != null && s.reps != null ? ' × ' : ''}${s.reps != null ? s.reps + (s.kg == null ? ' reps' : '') : ''}`;
+const serieTexto = s => `${s.kg != null ? fmt(s.kg) + '\u00a0kg' : ''}${s.kg != null && s.reps != null ? '\u00a0×\u00a0' : ''}${s.reps != null ? s.reps + (s.kg == null ? '\u00a0reps' : '') : ''}`;
 // "antes" é a série da última vez; "sug" é o valor mostrado em cinza, aceito com um toque em Salvar
 const campoSerie = (i, c, un, passo, valor, sug) => `<div class="campo"><button class="redondo" data-a="soma" data-c="${c}" data-v="-${passo}" aria-label="Diminuir ${un === 'kg' ? 'carga' : 'repetições'}">${icone('menos')}</button>
     <label><input class="${c}" inputmode="${un === 'kg' ? 'decimal' : 'numeric'}" maxlength="6" autocomplete="off" aria-label="${un === 'kg' ? `Carga da série ${i + 1} em kg` : `Repetições da série ${i + 1}`}" placeholder="${sug != null ? fmt(sug) : '0'}" ${sug != null ? '' : 'data-sem'} value="${fmt(valor)}"><span>${un}</span></label>
@@ -710,7 +700,7 @@ function telaObjetivos() {
     ${dados.metas.length ? '' : '<button class="largo" data-a="meta">Nova meta</button>'}
     ${cartaoMedidas()}
     ${musculosDaSemana()}
-    <p class="versao">Gymaster · versão 41</p><p class="versao credito">Bonecos: corpo MakeHuman (CC0) e músculos Z-Anatomy / BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
+    <p class="versao">Gymaster · versão 42</p><p class="versao credito">Bonecos: corpo MakeHuman (CC0) e músculos Z-Anatomy / BodyParts3D, <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br" target="_blank" rel="noopener">CC BY-SA 4.0</a></p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
@@ -853,14 +843,14 @@ const acoes = {
     }
   },
   como: d => {
-    const p = PASTAS[d.n];
+    const p = animacaoDe(d.n);
     if (d.g) { rolagem = janela.scrollTop; buscaAntes = $('#busca', janela)?.value || ''; }
     const t = d.g && treinoAberto(), feitos = dados.registros.filter(r => r.nome === d.n), cargas = feitos.map(r => r.carga).filter(k => k != null);
     const ins = INSTRUCOES[d.n];
-    // Com foto, os botões flutuam sobre ela e o nome vem logo abaixo
+    // Com boneco, os botões flutuam sobre ele e o nome vem logo abaixo
     abrir(`<div class="fixo ${p ? 'sobre' : ''}">${p ? `<div class="linha topo">${d.g ? `<button class="redondo" data-a="grupo" data-g="${d.g}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<b class="cresce" aria-hidden="true">${esc(d.n)}</b><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>` : topo(d.n, d.g)}</div>
-      ${p ? `<div class="demo ${animacaoDe(d.n) ? 'com-boneco' : ''}" data-ver="auto">${animacaoDe(d.n) ? bonecoDe(d.n) : `<img src="${BASE}${p}/0.jpg" alt="Posição inicial" crossorigin="anonymous"><img src="${BASE}${p}/1.jpg" alt="Posição final" crossorigin="anonymous">`}
-        <div class="fases" role="group" aria-label="O que mostrar na foto">${[['auto', `${icone('tocar')} Movimento`], ['0', 'Início'], ['1', 'Fim']].map(([v, n]) => `<button data-fase="${v}" aria-pressed="${v === 'auto'}">${n}</button>`).join('')}</div></div>
+      ${p ? `<div class="demo com-boneco" data-ver="auto">${bonecoDe(d.n)}
+        <div class="fases" role="group" aria-label="O que o boneco mostra">${[['auto', `${icone('tocar')} Movimento`], ['0', 'Início'], ['1', 'Fim']].map(([v, n]) => `<button data-fase="${v}" aria-pressed="${v === 'auto'}">${n}</button>`).join('')}</div></div>
       ${escolherBoneco(d.n)}<h2 class="nome-ex">${esc(d.n)}</h2>` : ''}
       <p class="sub-ex">${esc([grupoDe(d.n), Object.hasOwn(EQUIPAMENTO, d.n) ? EQUIPAMENTO[d.n] : 'Criado por você'].filter(Boolean).join(' · '))}</p>
       ${feitos.length ? `<div class="placar"><span><b>${feitos.length}</b> ${feitos.length === 1 ? 'treino' : 'treinos'}</span>${cargas.length ? `<span><b>${fmt(Math.max(...cargas))}</b> kg de recorde</span>` : ''}</div>

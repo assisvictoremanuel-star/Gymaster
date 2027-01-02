@@ -10,11 +10,8 @@ Gymaster é um app para quem quer começar na academia e acompanhar a própria e
 
 Suas fotos e dados ficam só no seu celular.
 
-## Fotos dos exercícios
-Carregadas do [free-exercise-db](https://github.com/yuhonas/free-exercise-db), sem cópia neste repositório. Os direitos das imagens não são garantidos pelo projeto de origem.
-
 ## Bonecos animados
-Imagens da pasta `anim/`, sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br). Corpo: MakeHuman (CC0). Mapa de músculos: Z-Anatomy / BodyParts3D, CC BY-SA 4.0, via [ecorche-body](https://github.com/AygunAlpKagan/ecorche-body). Alterações: poses, aparelhos, cores e iluminação.
+Cada exercício é mostrado por um boneco 3D, masculino ou feminino. Imagens da pasta `anim/`, sob [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/deed.pt-br). Corpo: MakeHuman (CC0). Mapa de músculos: Z-Anatomy / BodyParts3D, CC BY-SA 4.0, via [ecorche-body](https://github.com/AygunAlpKagan/ecorche-body). Alterações: poses, aparelhos, cores e iluminação. Os roteiros que geram as imagens ficam em `bonecos3d/`.
 
 ## Instalar no iPhone
 Abra o link no Safari, toque em **Compartilhar** e em **Adicionar à Tela de Início**.
