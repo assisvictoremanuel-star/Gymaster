@@ -101,19 +101,22 @@ const completo = it => { const r = deHoje(it.nome); return !!r && (!r.series?.le
 const serieTexto = s => `${s.kg != null ? fmt(s.kg) + ' kg' : ''}${s.kg != null && s.reps != null ? ' × ' : ''}${s.reps != null ? s.reps + (s.kg == null ? ' reps' : '') : ''}`;
 // "antes" é a série da última vez; "sug" é o valor mostrado em cinza, aceito com um toque em Salvar
 const campoSerie = (i, c, un, passo, valor, sug) => `<div class="campo"><button class="redondo" data-a="soma" data-c="${c}" data-v="-${passo}" aria-label="Diminuir ${un === 'kg' ? 'carga' : 'repetições'}">${icone('menos')}</button>
-    <label><input class="${c}" inputmode="${un === 'kg' ? 'decimal' : 'numeric'}" maxlength="6" autocomplete="off" aria-label="${un === 'kg' ? `Carga da série ${i + 1} em kg` : `Repetições da série ${i + 1}`}" placeholder="${sug != null ? fmt(sug) : '–'}" value="${fmt(valor)}"><span>${un}</span></label>
+    <label><input class="${c}" inputmode="${un === 'kg' ? 'decimal' : 'numeric'}" maxlength="6" autocomplete="off" aria-label="${un === 'kg' ? `Carga da série ${i + 1} em kg` : `Repetições da série ${i + 1}`}" placeholder="${sug != null ? fmt(sug) : '0'}" ${sug != null ? '' : 'data-sem'} value="${fmt(valor)}"><span>${un}</span></label>
     <button class="redondo" data-a="soma" data-c="${c}" data-v="${passo}" aria-label="Aumentar ${un === 'kg' ? 'carga' : 'repetições'}">${icone('mais')}</button></div>`;
-const linhaSerie = (i, hojeS, antes, sug = antes, meta = '') => `<div class="serie ${hojeS ? 'salva' : ''}" data-k="${antes?.kg ?? ''}" data-r="${antes?.reps ?? ''}"><span class="n-serie">${hojeS ? icone('certo') : i + 1}</span>
+const linhaSerie = (i, hojeS, antes, sug = antes, meta = '') => `<div class="serie ${hojeS ? 'salva' : ''}" data-i="${i + 1}" data-k="${antes?.kg ?? ''}" data-r="${antes?.reps ?? ''}"><span class="n-serie">${hojeS ? icone('certo') : i + 1}</span>
   <div class="s-topo"><b>Série ${i + 1}</b><small>${serieTexto(antes || {}) ? `Última vez ${serieTexto(antes)}` : esc(meta)}</small><em></em></div>
   ${campoSerie(i, 's-kg', 'kg', 2.5, hojeS?.kg, sug?.kg)}${campoSerie(i, 's-reps', 'reps', 1, hojeS?.reps, sug?.reps)}<span class="s-abrir">${icone('lapis')}</span></div>`;
 // Lê uma série; na que está aberta, campo vazio vale a sugestão em cinza (série já salva e apagada não volta)
 function lerSerie(l, sugerir = true) {
-  const ler = c => { const e = $(c, l); return num(e.value) ?? (sugerir && l.matches('.ativa:not(.salva)') ? num(e.placeholder) : null); };
+  const completar = !l.matches('.salva') && ([...l.querySelectorAll('input')].some(c => c.value) || sugerir && l.matches('.ativa'));
+  const ler = c => { const e = $(c, l); return num(e.value) ?? (completar && !('sem' in e.dataset) && !('limpo' in e.dataset) ? num(e.placeholder) : null); };
   const kg = ler('.s-kg'), reps = ler('.s-reps');
   return { kg: kg != null && kg >= 0 ? kg : null, reps: reps != null && reps >= 0 ? Math.round(reps) : null };
 }
 function ajustarSeries() {
   janela.querySelectorAll('#series-lista input').forEach(c => { const n = (c.value || c.placeholder).length; c.style.setProperty('--n', Math.max(1, n)); c.classList.toggle('longo', n > 4); });
+  // Série fechada e sem nada mostra só o nome
+  janela.querySelectorAll('#series-lista .serie').forEach(x => x.classList.toggle('vazia', [...x.querySelectorAll('input')].every(c => !c.value && 'sem' in c.dataset)));
   const l = $('#series-lista .ativa', janela), txt = $('#serie-resumo');
   if (!l) { if (txt) txt.textContent = ''; return; }
   const s = lerSerie(l), k = num(l.dataset.k), rp = num(l.dataset.r), i = [...l.parentNode.children].indexOf(l) + 1;
@@ -131,7 +134,15 @@ function abrirSerie(l) {
 }
 janela.addEventListener('click', e => abrirSerie(e.target.closest('.serie')));
 janela.addEventListener('focusin', e => { if (e.target.matches('.serie input')) { abrirSerie(e.target.closest('.serie')); e.target.select(); } });
-janela.addEventListener('input', e => { if (e.target.matches('.serie input')) ajustarSeries(); });
+// Depois de salvar, um segundo toque sem mexer em nada é toque duplo, não outra série
+let salvoEm = 0;
+janela.addEventListener('input', e => {
+  if (!e.target.matches('.serie input')) return;
+  salvoEm = 0;
+  e.target.value ? delete e.target.dataset.limpo : e.target.dataset.limpo = '';
+  ajustarSeries();
+});
+janela.addEventListener('pointerdown', e => { if (e.target.closest('.serie, [data-a=maisSerie], [data-a=repetir], [data-a=fechar]')) salvoEm = 0; });
 // Sugere subir a carga quando todas as séries bateram o máximo de repetições
 function dica(it, r) {
   const topo = Math.max(...(String(it.reps).match(/\d+/g) || []).map(Number));
@@ -224,7 +235,17 @@ const seriesDe = t => t.itens.reduce((n, i) => n + alvoSeries(i), 0);
 // Conta 40 s por série mais o descanso. Com cardio de tempo livre não dá para prever
 const minutosDe = t => t.itens.some(i => /tempo/.test(i.reps)) ? 0 : Math.round(t.itens.reduce((n, i) => n + alvoSeries(i) * (40 + (Number(i.descanso) || 90)), 0) / 60);
 const fatos = t => `<span class="fatos">${[[t.itens.length, t.itens.length === 1 ? 'exercício' : 'exercícios'], [seriesDe(t), 'séries'], minutosDe(t) ? [minutosDe(t), 'min previstos'] : 0].filter(Boolean).map(([v, n]) => `<span><b>${v}</b><small>${n}</small></span>`).join('')}</span>`;
-const musculosDe = t => [...new Set(t.itens.flatMap(i => MUSCULOS[i.nome]?.[0] || []))].map(k => NOMES_MUSCULOS[k]).filter(Boolean).slice(0, 4).map((n, i) => i ? n.toLowerCase() : n).join(', ');
+// Principais e secundários em texto, junto do desenho
+const legendaMusculos = nomes => {
+  const m = nomes.map(n => MUSCULOS[n]).filter(Boolean), p = [...new Set(m.flatMap(x => x[0]))], s = [...new Set(m.flatMap(x => x[1]))].filter(k => !p.includes(k));
+  const lista = l => l.map(k => NOMES_MUSCULOS[k]).join(', ');
+  return p.length ? `<span class="resumo-musculos-texto"><span><b>Principais:</b> ${lista(p)}</span>${s.length ? `<span><b>Secundários:</b> ${lista(s)}</span>` : ''}</span>` : '';
+};
+const musculosDe = t => {
+  const m = [...new Set(t.itens.flatMap(i => MUSCULOS[i.nome]?.[0] || []))].map(k => NOMES_MUSCULOS[k]).filter(Boolean).slice(0, 4);
+  // Se o nome do treino já diz todos, não repete
+  return m.every(n => semAcento(t.nome).includes(semAcento(n))) ? '' : m.map((n, i) => i ? n.toLowerCase() : n).join(', ');
+};
 // Na aba Treino a linha leva a treinar; na aba Montar, a editar
 const linhaTreino = (t, montar) => `<button class="treino ${t.nome.length > 24 ? 'longo' : ''} ${/\S{15}/.test(t.nome) ? 'parte' : ''}" data-a="abrirTreino" data-id="${t.id}">
     <span class="quadro">${recorte(nomesDe(t))}</span><span class="cresce"><b>${esc(t.nome)}</b><small>${quantos(t)}</small>${musculosDe(t) ? `<small class="alvos">${musculosDe(t)}</small>` : ''}</span><span class="acao" role="img" aria-label="${montar ? 'Editar' : 'Treinar'}">${icone(montar ? 'lapis' : 'seta')}</span></button>`;
@@ -304,7 +325,7 @@ function telaMontar() {
   return `<div class="cena-editar"><div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
     <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div>
     <div class="palco">${recorte(nomesDe(t), true)}</div>
-    <header><small>Editando</small><h1 class="${t.nome.length > 20 ? 'longo' : ''}">${esc(t.nome)}</h1>${t.itens.length ? fatos(t) : ''}</header></div>
+    <header><small>Editando</small><h1 class="${t.nome.length > 20 ? 'longo' : ''}">${esc(t.nome)}</h1>${t.itens.length ? fatos(t) + legendaMusculos(nomesDe(t)) : ''}</header></div>
     ${t.itens.length ? `<div class="sequencia">${t.itens.map((it, i) => `<div class="cartao exercicio montagem">
         <button class="editavel" data-a="editarItem" data-i="${i}"><span class="capa-item">${foto(it.nome)}<span class="n">${i + 1}</span></span>
           <span class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}</small><small class="pausa">${it.descanso || 90} s de descanso</small></span></button>
@@ -313,7 +334,7 @@ function telaMontar() {
       : vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
     <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>
     ${t.itens.length ? `<button class="largo" data-a="fazerTreino">${icone('tocar')} Ir treinar</button>` : ''}
-    ${t.itens.length ? `<div class="passos resumo-musculos">${mapaMuscular(nomesDe(t), 'Músculos deste treino')}</div>` : ''}`;
+    `;
 }
 
 const topo = (titulo, voltar = '') => `<div class="linha topo">${voltar ? `<button class="redondo" data-a="grupo" data-g="${voltar}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<h2 class="cresce">${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;
@@ -384,12 +405,12 @@ document.addEventListener('click', e => {
   if (d.pilula) { const c = $('#' + d.pilula); c.value = d.v; c.dispatchEvent(new Event('change', { bubbles: true })); }
   if (d.passo) { const c = $('#' + d.campo); c.value = d.campo === 'series' ? Math.max(1, Math.min(10, (parseInt(c.value) || 0) + Number(d.passo))) : passoReps(c.value, Number(d.passo)); }
   if (d.reps) $('#reps').value = d.reps;
-  if (d.un) $('#mUn').value = d.un;
+  if (d.un) { const c = $('#mUn'), outra = d.un === 'outra'; c.hidden = !outra; c.value = outra ? '' : d.un; if (outra) c.focus(); }
   if (d.fase) { $('.demo', janela).dataset.ver = d.fase; janela.querySelectorAll('[data-fase]').forEach(x => x.setAttribute('aria-pressed', x === b)); }
   ajustarItem(); ajustarUnidade();
 });
 janela.addEventListener('scroll', () => $('.sobre', janela)?.classList.toggle('rolou', janela.scrollTop > janela.clientWidth * .7), { passive: true });
-const ajustarUnidade = () => janela.querySelectorAll('[data-un]').forEach(b => b.setAttribute('aria-pressed', b.dataset.un === $('#mUn').value.trim()));
+const ajustarUnidade = () => janela.querySelectorAll('[data-un]').forEach(b => b.setAttribute('aria-pressed', b.dataset.un === ($('#mUn').hidden ? $('#mUn').value.trim() : 'outra')));
 document.addEventListener('input', e => { if (['series', 'reps'].includes(e.target.id)) ajustarItem(); if (e.target.id === 'mUn') ajustarUnidade(); });
 document.addEventListener('change', async e => {
   const el = e.target;
@@ -486,6 +507,7 @@ function grafico(p, o = 'Peso', un = 'kg') {
 Object.assign(ICONES, {
   calendario: 'M4 6h16v14H4zM4 10.500h16M8 3.500v4M16 3.500v4M8 14h.01M12 14h.01M16 14h.01M8 17h.01M12 17h.01',
   gota: 'M12 3.500c3.500 3.800 6 7.200 6 10.500a6 6 0 0 1-12 0c0-3.300 2.500-6.700 6-10.500zM9 14.500a3 3 0 0 0 2.500 2.700',
+  engrenagem: 'M12 15.500a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM10.500 3h3l.5 2.500 1.700.9 2.400-1 1.500 2.600-1.900 1.600v1.900l1.900 1.600-1.500 2.600-2.400-1-1.700.9-.5 2.500h-3l-.5-2.500-1.700-.9-2.4 1-1.500-2.600 1.900-1.600v-1.900L4.400 8 5.900 5.400l2.400 1 1.700-.9z',
   livro: 'M12 6.500C10 5 7 4.600 4 5v13c3-.4 6 0 8 1.500 2-1.500 5-1.900 8-1.500V5c-3-.4-6 0-8 1.500zM12 6.500v13',
   deslizar: 'M12 4v16M8.500 8.500L5 12l3.500 3.500M15.500 8.500L19 12l-3.500 3.500'
 });
@@ -494,7 +516,7 @@ const anel = pct => `<svg class="anel" viewBox="0 0 56 56" aria-hidden="true"><c
 function telaObjetivos() {
   const p = dados.pesos, atual = p.at(-1), dif = p.length > 1 ? Math.round((atual.kg - p[0].kg) * 10) / 10 : 0;
   const semanas = p.length > 1 ? Math.round((Date.parse(atual.data) - Date.parse(p[0].data)) / DIA / 7) : 0;
-  return `<header><h1>Objetivos</h1></header><div class="pg-objetivos"></div>
+  return `<header class="linha"><h1 class="cresce">Objetivos</h1><button class="redondo" data-a="ajustes" aria-label="Ajustes">${icone('engrenagem')}</button></header><div class="pg-objetivos"></div>
     <div class="cartao peso"><div class="linha"><b>Peso corporal</b>${atual ? `<small>${diaTexto(atual.data)}</small>` : ''}</div>
       ${atual ? `<div class="linha valor"><span><span class="num">${fmt(atual.kg)}</span> <small>kg</small></span>
         ${p.length > 1 ? `<span class="varia"><b>${dif > 0 ? '+' : ''}${fmt(dif)} kg</b><small>${semanas > 1 ? `em ${semanas} semanas` : 'desde o começo'}</small></span>` : ''}</div>` : ''}${grafico(p)}${ritmo()}
@@ -510,17 +532,20 @@ function telaObjetivos() {
     <button class="largo" data-a="meta">${icone('mais')} Novo objetivo</button>
     ${cartaoMedidas()}
     ${musculosDaSemana()}
-    <h2>Acompanhamento</h2>
-    <div class="lista"><button data-a="mes">${icone('calendario')}<span class="cresce">Calendário de treinos</span>${icone('seta')}</button>
-      <button data-a="guia">${icone('livro')}<span class="cresce">Guia do iniciante</span>${icone('seta')}</button>
-      <button data-a="alternarNutri" role="switch" aria-checked="${!!dados.usaNutri}">${icone('gota')}<span class="cresce">Contador de proteína e água<small>${dados.usaNutri ? 'Ligado. Aparece em Hoje.' : 'Desligado.'}</small></span><span class="chave"></span></button></div>
-    <h2>Privacidade e backup</h2>
-    <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
-      <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
+    <div class="lista"><button data-a="mes">${icone('calendario')}<span class="cresce">Calendário de treinos</span>${icone('seta')}</button></div>
     <p class="versao">Gymaster · versão 31</p>`;
 }
 
+// Opções que não são progresso ficam atrás da engrenagem
+const listasAjustes = () => `<div class="lista"><button data-a="guia">${icone('livro')}<span class="cresce">Guia do iniciante</span>${icone('seta')}</button>
+      <button data-a="alternarNutri" role="switch" aria-checked="${!!dados.usaNutri}">${icone('gota')}<span class="cresce">Contador de proteína e água<small>${dados.usaNutri ? 'Ligado. Aparece em Hoje.' : 'Desligado.'}</small></span><span class="chave"></span></button></div>
+    <h3>Privacidade e backup</h3>
+    <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
+      <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>`;
+
 async function desenhar() {
+  const ajustes = $('#ajustes', janela);
+  if (ajustes && janela.open) ajustes.innerHTML = listasAjustes();
   // Marca se há fotos, para o lembrete de backup
   if ((await fotos('readonly', s => s.count())) > 0) localStorage.setItem('gymaster-tem-foto', '1'); else localStorage.removeItem('gymaster-tem-foto');
   const onde = aba + (aberto || '');
@@ -562,6 +587,7 @@ const botaoFicha = (t, n) => t.itens.some(i => i.nome === n) ? `<button class="l
   : `<button class="principal largo" data-a="alternarFicha" data-n="${esc(n)}">${icone('mais')} Adicionar ao treino</button>`;
 const treinoAberto = () => dados.treinos.find(t => t.id === aberto);
 const acoes = {
+  ajustes: () => abrir(`${topo('Ajustes')}<div id="ajustes">${listasAjustes()}</div>`),
   fechar: () => janela.close(),
   voltar: () => { aberto = null; },
   abrirTreino: d => { aberto = d.id; scrollTo(0, 0); },
@@ -681,9 +707,9 @@ const acoes = {
     const sug = i => { const h = r?.series?.[i - 1], x = antes(i); return !h ? x : { kg: !x || h.kg !== antes(i - 1)?.kg ? h.kg : x.kg, reps: x?.reps ?? h.reps }; };
     const prox = proximo(treinoAberto(), Number(d.i)), desc = it.descanso || 90, meta = `Meta: ${it.series} × ${it.reps}`;
     const texto = a ? (a.series?.length ? a.series.map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') : a.carga != null ? `${fmt(a.carga)} kg` : 'feito') : '';
-    abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small>${esc(it.series)} × ${esc(it.reps)} · descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
+    abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small>Descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
       ${dica(it, a) ? `<p class="dica">${dica(it, a)}</p>` : ''}
-      <div id="series-lista" data-reps="${parseInt(it.reps) || 10}" data-meta="${esc(meta)}">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i), sug(i), meta)).join('')}</div>
+      <div id="series-lista" data-alvo="${parseInt(it.reps) || 10}" data-meta="${esc(meta)}">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i), sug(i), meta)).join('')}</div>
       <div class="linha acoes-serie"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
         ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
       ${a ? `<p class="fraco">Da última vez (${br(a.data)}): ${texto}</p>` : ''}
@@ -697,8 +723,9 @@ const acoes = {
   },
   // Botões − e +: partem do valor digitado, da sugestão ou do alvo do treino
   soma: (d, b) => {
-    const l = b.closest('.serie'), c = $('.' + d.c, l), v = num(c.value) ?? num(c.placeholder), passo = Number(d.v);
-    c.value = fmt(v === null && d.c === 's-reps' ? Number(l.parentNode.dataset.reps) : Math.round(Math.max(0, (v ?? 0) + passo) * 100) / 100);
+    const l = b.closest('.serie'), c = $('.' + d.c, l), v = num(c.value) ?? ('sem' in c.dataset ? null : num(c.placeholder)), passo = Number(d.v);
+    salvoEm = 0; delete c.dataset.limpo;
+    c.value = fmt(v === null && d.c === 's-reps' ? Number(l.parentNode.dataset.alvo) : Math.round(Math.max(0, (v ?? 0) + passo) * 100) / 100);
     ajustarSeries();
   },
   maisSerie: () => {
@@ -715,13 +742,21 @@ const acoes = {
   },
   salvarCarga: d => {
     const item = treinoAberto().itens[d.i], nome = item.nome;
+    if (Date.now() - salvoEm < 800) return;
     const series = [...janela.querySelectorAll('#series-lista .serie')].map(l => lerSerie(l, d.p === undefined)).filter(s => s.kg != null || s.reps != null);
     const comSeries = !!$('#series-lista', janela), jaEraRecorde = recorde(nome), antes = niveis();
-    if (!series.length && comSeries) return aviso('Informe a carga e as repetições');
+    if (!series.length && comSeries) {
+      if (!deHoje(nome)) return aviso('Informe a carga e as repetições');
+      // Apagou tudo o que tinha anotado: desfaz o registro de hoje, sem descanso
+      dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
+      acoes.registrar({ i: d.p ?? d.i });
+      return;
+    }
     const cargas = series.map(s => s.kg).filter(k => k != null);
     dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
     dados.registros.push({ nome, data: hoje(), carga: cargas.length ? Math.max(...cargas) : null, series });
     Object.assign(sessao(aberto), { fim: Date.now(), exercicio: nome });
+    if (comSeries) salvoEm = Date.now();
     const subiu = Object.entries(niveis()).filter(([k, n]) => n > antes[k]).map(([k, n]) => `${NOMES_MUSCULOS[k]} subiu para o nível ${n}`);
     const novidades = [!jaEraRecorde && recorde(nome) ? 'Recorde de carga em ' + nome : '', ...subiu.slice(0, 2)].filter(Boolean);
     if (novidades.length) aviso(novidades.join('. '));
@@ -751,7 +786,7 @@ const acoes = {
       <div class="tres"><div><label for="mInicio">Começo</label><input id="mInicio" inputmode="decimal" value="${fmt(m.inicio)}"></div>
       <div><label for="mAtual">Hoje</label><input id="mAtual" inputmode="decimal" value="${fmt(m.atual)}"></div>
       <div><label for="mAlvo">Meta</label><input id="mAlvo" inputmode="decimal" value="${fmt(m.alvo)}"></div></div>
-      <label for="mUn">Unidade</label><div class="linha unidades"><input id="mUn" maxlength="12" value="${esc(m.un)}"><div class="pilulas" role="group" aria-label="Unidades prontas">${['kg', 'cm', 'reps', 'min'].map(u => `<button type="button" data-un="${u}" aria-pressed="${u === m.un}">${u}</button>`).join('')}</div></div>
+      <label for="mUn">Unidade</label><div class="unidades"><div class="pilulas" role="group" aria-label="Unidades prontas">${['kg', 'cm', 'reps', 'min'].map(u => `<button type="button" data-un="${u}" aria-pressed="${u === m.un}">${u}</button>`).join('')}<button type="button" data-un="outra" aria-pressed="${!['kg', 'cm', 'reps', 'min'].includes(m.un)}">Outra</button></div><input id="mUn" maxlength="12" value="${esc(m.un)}" aria-label="Outra unidade" placeholder="Qual unidade?" ${['kg', 'cm', 'reps', 'min'].includes(m.un) ? 'hidden' : ''}></div>
       <button class="principal largo" data-a="salvarMeta" data-id="${d.id || ''}">Salvar</button>
       ${d.id ? `<button class="perigo largo" data-a="apagarMeta" data-id="${d.id}">Apagar objetivo</button>` : ''}`);
   },
@@ -829,6 +864,7 @@ document.addEventListener('change', async e => {
       if (texto === null) { el.value = ''; return; }
       const b = lerBackup(texto);
       if (!await confirmar('Substituir tudo pelo backup?', `Ele tem ${b.fotos.length} foto(s) e ${b.dados.treinos.length} treino(s). O que está no app agora será apagado.${b.ignoradas ? ` ${b.ignoradas} foto(s) com defeito não serão restauradas.` : ''}`, 'Substituir')) { el.value = ''; return; }
+      janela.close();
       await fotos('readwrite', s => { const r = s.clear(); b.fotos.forEach(f => s.put(f)); return r; });
       dados = { ...vazio(), ...b.dados }; salvar();
     } else return;

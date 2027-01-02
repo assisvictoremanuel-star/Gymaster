@@ -72,7 +72,7 @@ function mostrarResumo() {
   abrir(`${topo('Resumo do treino')}
     <div class="numeros numeros-treino">${[[r.minutos || '–', plural(r.minutos, 'minuto', 'minutos')], [r.series, plural(r.series, 'série', 'séries')], [r.feitos, plural(r.feitos, 'exercício', 'exercícios')]]
       .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}
-      <div class="kg-total"><span class="cresce"><small class="qual">${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</small><b>${milhar(r.volume)}</b><small>kg levantados</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${dif > 0 ? '+' : '−'}${Math.abs(dif)}% que na última vez</em>` : ''}</span>${miniCorpo(feitos.map(i => i.nome))}</div></div>
+      <div class="kg-total">${recorte(feitos.map(i => i.nome), true)}<span class="cresce"><small class="qual">${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</small><b>${milhar(r.volume)}</b><small>kg levantados</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${dif > 0 ? '+' : '−'}${Math.abs(dif)}% que na última vez</em>` : ''}</span></div></div>
     ${r.recordes.length ? `<div class="recordes"><h3>${plural(r.recordes.length, 'Recorde de carga', 'Recordes de carga')}</h3>${r.recordes.map(n => `<div class="linha"><span class="cresce">${esc(n)}</span><b><s>${fmt(maiorAntes(n, hoje()))}</s> → ${fmt(deHoje(n).carga)} kg</b></div>`).join('')}</div>` : ''}
     ${feitos.length ? `<h3>O que você fez</h3><div class="feitos-lista">${feitos.map(i => `<div class="linha">${foto(i.nome, 'bolinha')}<div class="cresce"><b>${esc(i.nome)}</b><small>${(deHoje(i.nome).series || []).map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') || 'Feito'}</small></div></div>`).join('')}</div>` : ''}
     <div class="passos">${mapaMuscular(feitos.map(i => i.nome), 'Músculos trabalhados hoje')}</div>
@@ -176,7 +176,7 @@ function cartaoCorpo() {
   const anel = (k, x) => `<span class="patamar"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle class="anda" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="${Math.max(2, x.pct)} 100"/><text x="32" y="33">${x.nivel}</text></svg><span><b>${NOMES_MUSCULOS[k]}</b><small>Nível ${x.nivel}</small></span></span>`;
   return `<h2>Seu corpo</h2><button class="vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">
     ${figuraViva(m)}
-    <span class="estados">${Object.entries(ESTADOS).map(([e, [cor, nome]]) => `<span><b>${conta(e)}</b><small><i style="background:${cor || '#697169'}"></i>${nome}</small></span>`).join('')}</span>
+    <span class="estados">${Object.entries(ESTADOS).map(([e, [cor, nome]]) => `<span><b>${conta(e)}</b><small><i style="background:${cor || '#697169'}"></i>${e === 'esquecido' ? 'Para treinar' : nome}</small></span>`).join('')}</span>
     ${top.length ? `<span class="patamares">${top.map(([k, x]) => anel(k, x)).join('')}</span>` : '<small class="centro">Anote um treino para o corpo acender.</small>'}
     <span class="sugestao"><span class="cresce">${textoSugestao(s)}</span>${icone('seta')}</span></button>`;
 }
@@ -258,9 +258,8 @@ function musculosDaSemana() {
   const feitos = Object.entries(total).filter(([, n]) => n), zerados = Object.keys(total).filter(g => !total[g]);
   return `<h2>Séries nesta semana</h2><div class="cartao volume" style="--de:${1000 / maior}%;--ate:${2000 / maior}%">${feitos.map(([g, n]) =>
     `<div class="grupo"><span>${g}</span><span class="barra"><i style="width:${n / maior * 100}%"></i></span><b>${n}</b></div>`).join('')}
-    ${feitos.length ? '<p class="escala"><i></i>Referência: 10 a 20 séries por grupo</p>' : ''}
-    <p class="fraco">${feitos.length ? `Sem séries: ${zerados.join(', ').toLowerCase() || 'nenhum grupo'}.` : 'Nenhuma série anotada nesta semana.'}</p>
-    <p class="fraco">Conta o grupo principal de cada exercício. ${feitos.length ? 'No' : 'Uma referência comum é de 10 a 20 séries por grupo na semana; no'} começo, menos já funciona.</p></div>`;
+    <p class="escala">${feitos.length ? '<i></i>' : ''}Referência: 10 a 20 séries por grupo</p>
+    <p class="fraco">${feitos.length ? `Sem séries: ${zerados.join(', ').toLowerCase() || 'nenhum grupo'}.` : 'Nenhuma série anotada nesta semana.'}</p></div>`;
 }
 
 /* ---------- medidas do corpo ---------- */
@@ -459,8 +458,8 @@ Object.assign(acoes, {
   guia: () => abrir(`${topo('Guia do iniciante')}<div class="passos">${GUIA.map(([t, x]) => `<h3>${t}</h3><p>${x}</p>`).join('')}</div>`),
   deslizar: () => {
     const a = $('#img0').src, z = $('#img1').src;
-    abrir(`${topo('Antes e depois')}<div class="desliza"><img src="${z}" alt="depois"><img id="porCima" src="${a}" alt="antes" style="clip-path:inset(0 50% 0 0)"><i id="divisa" style="left:50%"></i></div>
-      <input id="controle" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar"><div class="linha"><small>Antes</small><small>Depois</small></div>`);
+    abrir(`${topo('Antes e depois')}<div class="desliza"><img src="${z}" alt="depois"><img id="porCima" src="${a}" alt="antes" style="clip-path:inset(0 50% 0 0)"><i id="divisa" style="left:50%"></i><b class="lado-a">Antes</b><b class="lado-d">Depois</b>
+      <input id="controle" type="range" min="0" max="100" value="50" aria-label="Arraste para comparar"></div>`);
   }
 });
 document.addEventListener('input', e => {

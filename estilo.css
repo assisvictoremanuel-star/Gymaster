@@ -564,3 +564,26 @@ body>#descanso,.continuar,body:has(>#descanso:not([hidden])) .continuar{bottom:c
 body:has(>.continuar:not([hidden]))>#descanso{bottom:calc(env(safe-area-inset-bottom) + 148px)}
 body:has(>#descanso:not([hidden])) main{padding-bottom:calc(env(safe-area-inset-bottom) + 200px)}
 body.tem-continuar:has(>#descanso:not([hidden])) main{padding-bottom:calc(env(safe-area-inset-bottom) + 270px)}
+
+/* rodada3 */
+#series-lista input[data-sem]::placeholder,#series-lista .ativa input[data-sem]::placeholder{color:var(--t3)}
+#series-lista .vazia:not(.ativa) .campo{display:none}
+#series-lista .vazia:not(.ativa) .n-serie{order:-1}
+#series-lista .vazia:not(.ativa)::before{content:'Série ' attr(data-i);color:var(--t2);font-size:15px}
+@media (max-height:700px){.vitrine .mini-foto{height:118px}.cabeca-exec.compacta{margin-bottom:6px}.exec.feito{padding:2px 0}.barra-topo{margin-bottom:6px}}
+body::after{height:calc(env(safe-area-inset-bottom) + 76px)}
+dialog input:not([type=range]),dialog textarea,dialog .data{border-color:transparent;background-color:var(--s2);border-radius:14px}
+dialog input:focus,dialog textarea:focus{border-color:var(--cor)}
+dialog .ajuste input,dialog #series-lista input{background:none}
+#series-lista input,#series-lista input:focus{border:0}
+.unidades input{margin-top:8px}.unidades input[hidden]{display:none}
+.desliza input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;z-index:2}
+.desliza b{position:absolute;bottom:10px;padding:4px 10px;border-radius:99px;background:#0e100fcc;font-size:13px;z-index:1}.desliza .lado-a{left:10px}.desliza .lado-d{right:10px}
+.desliza:has(input:focus-visible) i{box-shadow:0 0 0 3px var(--texto)}
+.numeros-treino .kg-total{position:relative;display:block;padding:0;overflow:hidden}
+.kg-total .recorte{display:block;width:100%;height:auto;max-height:230px;-webkit-mask-image:linear-gradient(#000 55%,#0000);mask-image:linear-gradient(#000 55%,#0000)}
+.kg-total>.cresce{display:block;position:relative;padding:0 16px 16px;margin-top:-34px}
+.escala{margin-bottom:8px}
+.resumo-musculos-texto{display:block;margin-top:10px;font-size:14px;line-height:19px;color:var(--t2)}.resumo-musculos-texto>span{display:block}.resumo-musculos-texto b{color:var(--texto)}
+.palco{overflow:clip}
+.peso .valor,.peso .valor>span:first-child{white-space:nowrap}.peso .valor{gap:8px}.peso .valor .num{font-size:clamp(44px,15vw,64px)}
