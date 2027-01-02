@@ -161,20 +161,21 @@ def _(c,mt):
     return f
 
 # ======== OMBROS ========
+macio=lambda e,a,b:su(e,a,b)**2*(3-2*su(e,a,b))
 def desenvolver(c,mt,tipo,sentado=True,x0=.40,x1=.20,polo=(.9,-.35,-.5)):
     if sentado: q=V((0,0,.56)); banco(mt,q,80); i=-9
     else: q=V((0,.0,ALT(c))); i=-3
     obj=Halteres(mt) if tipo=='halter' else barra(mt); S=ombros(c,q,i)
     def f(e):
-        zt=S.z+math.sqrt((ALC(c)*.985)**2-(x1-.209)**2); G=V((mix(x0,x1,e),mix(S.y-.13 if tipo=='barra' else S.y-.05,S.y-.01,e**2 if tipo=='barra' else e),mix(S.z+(.03 if tipo=='barra' else .09),zt,e))); br={'pega':G,'polegar':DENTRO,'polo':polo,'clav':(mix(0,-12,e),0)}
+        zt=S.z+math.sqrt((ALC(c)*.985)**2-(x1-.209)**2); G=V((mix(x0,x1,e),mix(mix(S.y-.145,S.y-.185,macio(e,0,.26)),S.y-.01,macio(e,.46,1)) if tipo=='barra' else mix(S.y-.05,S.y-.01,e),mix(S.z+.09,zt,e))); br={'pega':G,'polegar':DENTRO,'polo':polo if tipo=='halter' else tuple(V((.16,-.24,-1)).lerp(V((.5,-.62,-.5)),macio(e,0,.7))),'clav':(mix(0,-12,e),0)}
         senta(c,q,br,incl=i) if sentado else empe(c,br,incl=i); obj.vai(c) if tipo=='halter' else setattr(obj,'location',meio(c))
     return f
 @ex('desenvolvimento-halteres',['Desenvolvimento com halteres','Desenvolvimento sentado com halteres'],28,14,0,'Desça até a altura das orelhas','Empurre para cima, soltando o ar')
 def _(c,mt): return desenvolver(c,mt,'halter')
 @ex('desenvolvimento-pe',['Desenvolvimento militar em pé'],30,10,0,'Desça até a parte de cima do peito','Empurre para cima, soltando o ar')
-def _(c,mt): return desenvolver(c,mt,'barra',False,.30,.30,(.5,-.6,-.9))
+def _(c,mt): return desenvolver(c,mt,'barra',False,.34,.34)
 @ex('desenvolvimento-barra',['Desenvolvimento com barra'],30,14,0,'Desça até a parte de cima do peito','Empurre para cima, soltando o ar')
-def _(c,mt): return desenvolver(c,mt,'barra',True,.33,.33,(.6,-.6,-.9))
+def _(c,mt): return desenvolver(c,mt,'barra',True,.35,.35)
 @ex('desenvolvimento-pe-halteres',['Desenvolvimento em pé com halteres'],28,10,0,'Desça até a altura das orelhas','Empurre para cima, soltando o ar')
 def _(c,mt): return desenvolver(c,mt,'halter',False)
 def elevar(c,mt,lado,ang=(10,88),obj=None,incl=2,sentado=False):
