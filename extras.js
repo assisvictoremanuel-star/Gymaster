@@ -85,19 +85,15 @@ function mostrarResumo(acabou) {
   const antes = feitos.every(i => anterior(i.nome)?.series?.length) ? numeros(feitos.map(i => anterior(i.nome))).volume : 0;
   const dif = antes && r.volume ? Math.round((r.volume / antes - 1) * 100) : 0, plural = (n, um, varios) => n === 1 ? um : varios;
   // Os músculos acendem um a um quando o treino termina
-  const musc = feitos.map(i => MUSCULOS[i.nome]).filter(Boolean), p = [...new Set(musc.flatMap(m => m[0]))], sec = new Set(musc.flatMap(m => m[1]));
+  const musc = feitos.map(i => musculosDe(i.nome)).filter(Boolean), p = [...new Set(musc.flatMap(m => m[0]))], sec = new Set(musc.flatMap(m => m[1]));
   const cor = k => { const n = p.indexOf(k); return n >= 0 ? { cor: COR_PRINCIPAL, extra: acabou === true ? `class="acende" style="animation-delay:${380 + n * 90}ms"` : '' } : sec.has(k) ? COR_SECUNDARIO : null; };
-  abrir(`${topo(total ? 'Treino concluído' : 'Resumo do treino')}
+  abrir(`<div class="fim"><div class="cresce"><span class="rotulo">${total ? 'Treino concluído' : `${r.feitos} de ${t.itens.length} exercícios`}</span><h2>${esc(t.nome)}</h2><span class="fatos">${[r.minutos && `${r.minutos} min`, r.series && `${r.series} ${plural(r.series, 'série', 'séries')}`, `${r.feitos} ${plural(r.feitos, 'exercício', 'exercícios')}`].filter(Boolean).join(' · ')}</span></div><button class="redondo" data-a="cartaoTreino" aria-label="Compartilhar">${icone('enviar')}</button></div>
     <div class="palco palco-resumo">${recorte(feitos.map(i => i.nome), true, cor)}</div>
-    <div class="kg-total"><p>${esc(t.nome)}${total ? '' : `, ${r.feitos} de ${t.itens.length}`}</p><b>${r.volume ? milhar(r.volume) : r.series || r.feitos}</b><small>${r.volume ? 'kg levantados, somando todas as repetições' : r.series ? plural(r.series, 'série feita', 'séries feitas') : plural(r.feitos, 'exercício feito', 'exercícios feitos')}</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
-    ${acabou === true && desfazer ? '<button class="link" data-a="desfazerSerie">Desfazer última série</button>' : ''}
-    <div class="numeros numeros-treino">${[[r.minutos || '–', plural(r.minutos, 'minuto', 'minutos')], [r.series, plural(r.series, 'série', 'séries')], [r.feitos, plural(r.feitos, 'exercício', 'exercícios')]]
-      .map(([v, n]) => `<div><b>${v}</b><small>${n}</small></div>`).join('')}</div>
-    ${legendaMusculos(feitos.map(i => i.nome))}
+    <div class="kg-total"><b>${r.volume ? milhar(r.volume) : r.series || r.feitos}</b><small>${r.volume ? 'kg levantados' : r.series ? plural(r.series, 'série feita', 'séries feitas') : plural(r.feitos, 'exercício feito', 'exercícios feitos')}</small>${dif ? `<em class="${dif > 0 ? 'subiu' : ''}">${Math.abs(dif)}% a ${dif > 0 ? 'mais' : 'menos'} que na última vez</em>` : ''}</div>
     ${r.recordes.length ? `<div class="recordes"><h3>${plural(r.recordes.length, 'Recorde de carga', 'Recordes de carga')}</h3>${r.recordes.map(n => `<div class="linha"><span class="cresce">${esc(n)}</span><b><s>${fmt(maiorAntes(n, hoje()))}</s> → ${fmt(deHoje(n).carga)} kg</b></div>`).join('')}</div>` : ''}
+    ${legendaMusculos(feitos.map(i => i.nome))}
     ${feitos.length ? `<h3>O que você fez</h3><div class="feitos-lista">${feitos.map(i => `<div class="linha">${foto(i.nome, 'bolinha')}<div class="cresce"><b>${esc(i.nome)}</b><small>${(deHoje(i.nome).series || []).map(s => serieTexto(s).replace(/ /g, '\u00a0')).join(' · ') || 'Feito'}</small></div></div>`).join('')}</div>` : ''}
-    <div class="rodape rodape-fim"><button class="principal largo" data-a="cartaoTreino">Compartilhar</button>
-    <button class="largo" data-a="fechar">Fechar</button></div>`);
+    <div class="rodape"><button class="principal largo" data-a="${acabou === true ? 'concluir' : 'fechar'}">${acabou === true ? 'Concluir' : emAndamento()?.treino === t.id ? 'Voltar ao treino' : 'Fechar'}</button>${acabou === true && desfazer ? '<button class="link desfaz" data-a="desfazerSerie">Desfazer última série</button>' : ''}</div>`);
   if (acabou === true && r.volume) contar($('.kg-total b', janela), r.volume);
 }
 
@@ -158,7 +154,7 @@ const ESTADOS = { recuperando: ['#f2f2f2', 'Em recuperação', 'treinou hoje ou 
 function corpoAtual() {
   const m = Object.fromEntries(Object.keys(NOMES_MUSCULOS).map(k => [k, { xp: 0, ultimo: '' }])), maiores = {};
   [...dados.registros].sort((a, b) => a.data.localeCompare(b.data)).forEach(r => {
-    const mus = MUSCULOS[r.nome];
+    const mus = musculosDe(r.nome);
     if (!mus) return;
     const series = r.series?.length || 1, recordeDeCarga = maiores[r.nome] > 0 && r.carga > maiores[r.nome];
     maiores[r.nome] = Math.max(maiores[r.nome] || 0, r.carga || 0);
@@ -186,7 +182,7 @@ function sugestao(m) {
   const meio = pelaMetade();
   if (meio) return { t: meio, meio: true, texto: `Falta terminar <b>${esc(meio.nome)}</b>.` };
   const notas = dados.treinos.filter(t => t.itens.length).map(t => {
-    const alvos = [...new Set(t.itens.flatMap(i => MUSCULOS[i.nome]?.[0] || []))].filter(k => m[k]);
+    const alvos = [...new Set(t.itens.flatMap(i => musculosDe(i.nome)?.[0] || []))].filter(k => m[k]);
     const livres = alvos.filter(k => m[k].estado !== 'recuperando');
     const pontos = alvos.reduce((s, k) => s + (m[k].estado === 'esquecido' ? 2 : m[k].estado === 'pronto' ? 1.5 : -2), 0) / (alvos.length || 1);
     return { t, pontos, livres };
@@ -197,15 +193,65 @@ function sugestao(m) {
   return { t: melhor.t, texto: `Sugestão: <b>${esc(melhor.t.nome)}</b>, para ${melhor.livres.slice(0, 3).map(k => NOMES_MUSCULOS[k].toLowerCase()).join(', ')}.` };
 }
 // Com treino marcado para hoje, a sugestão vira só uma alternativa
-const textoSugestao = s => s.t && !s.meio && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? `Também dá para treinar <b>${esc(s.t.nome)}</b> hoje.` : s.texto;
+const textoSugestao = s => s.t && !s.meio && treinosDeHoje().length && !treinosDeHoje().includes(s.t) ? `Também dá para treinar <b>${esc(s.t.nome)}</b> hoje.` : s.t ? '' : s.texto;
 function cartaoCorpo() {
   const m = corpoAtual(), s = sugestao(m);
   const todos = Object.values(m), livres = todos.filter(x => x.estado !== 'recuperando').length, treinou = todos.some(x => x.xp);
   return `<h2>Seu corpo</h2><button class="vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">${figuraViva(m)}
-    <span class="cresce"><span class="sugestao">${treinou || !dados.treinos.length ? textoSugestao(s) : 'Anote um treino para o corpo acender.'}</span>
+    <span class="cresce">${(x => x && `<span class="sugestao">${x}</span>`)(treinou || !dados.treinos.length ? textoSugestao(s) : 'Anote um treino para o corpo acender.')}
     ${treinou ? `<small>${livres === todos.length ? 'Todos os músculos descansados' : `${todos.length - livres} de ${todos.length} músculos em recuperação`}</small>` : ''}</span>${icone('seta')}</button>`;
 }
 const niveis = () => Object.fromEntries(Object.entries(corpoAtual()).map(([k, x]) => [k, x.nivel]));
+
+/* ---------- arrastar para mudar a ordem ---------- */
+{
+  let g = null;
+  const arrumar = () => {
+    if (!g) return;
+    // Conta também o quanto a página rolou desde que a linha foi pega
+    const dy = Math.max(-g.topos[g.de], Math.min(g.topos.at(-1) - g.topos[g.de], g.y - g.y0 + scrollY - g.rol0));
+    // Troca quando a borda da linha passa do meio da vizinha
+    const cima = g.topos[g.de] + dy, baixo = cima + g.alt[g.de], centro = i => g.topos[i] + g.alt[i] / 2;
+    g.para = g.de + g.topos.filter((t, i) => i > g.de && baixo > centro(i)).length - g.topos.filter((t, i) => i < g.de && cima < centro(i)).length;
+    g.linhas.forEach((l, i) => {
+      const desce = i >= g.para && i < g.de, sobe = i <= g.para && i > g.de;
+      l.style.transform = i === g.de ? `translateY(${dy}px)` : desce ? `translateY(${g.alt[g.de]}px)` : sobe ? `translateY(${-g.alt[g.de]}px)` : '';
+    });
+  };
+  // Perto das bordas, a lista rola sozinha
+  const rolar = () => {
+    if (!g) return;
+    const v = g.y < 110 ? -7 : g.y > innerHeight - 150 ? 7 : 0;
+    if (v) { scrollBy(0, v); arrumar(); }
+    requestAnimationFrame(rolar);
+  };
+  const largar = async vale => {
+    if (!g) return;
+    const { de, para, linhas } = g, l = treinoAberto()?.itens; g = null;
+    if (vale && l && de !== para) { l.splice(para, 0, l.splice(de, 1)[0]); salvar(); await desenhar(); aviso(`${l[para].nome}: agora é o ${para + 1}º`); }
+    else linhas.forEach(x => { x.style.transform = ''; x.classList.remove('levada', 'solta'); });
+  };
+  document.addEventListener('pointerdown', e => {
+    const p = e.target.closest?.('.punho');
+    if (!p || g || !e.isPrimary || e.button) return;
+    const linhas = [...p.closest('.sequencia').children], de = Number(p.dataset.i), base = linhas[0].offsetTop;
+    g = { linhas, de, para: de, y0: e.clientY, y: e.clientY, rol0: scrollY, topos: linhas.map(l => l.offsetTop - base), alt: linhas.map(l => l.offsetHeight) };
+    linhas.forEach((l, i) => l.classList.add(i === de ? 'levada' : 'solta'));
+    try { p.setPointerCapture(e.pointerId); } catch { /* segue sem prender o dedo */ }
+    requestAnimationFrame(rolar);
+  });
+  document.addEventListener('pointermove', e => { if (g && e.isPrimary) { g.y = e.clientY; arrumar(); } });
+  document.addEventListener('pointerup', e => { if (e.isPrimary) largar(true); });
+  document.addEventListener('pointercancel', () => largar(false));
+  // No teclado, as setas movem a linha
+  document.addEventListener('keydown', async e => {
+    if (!e.target.matches?.('.punho') || !['ArrowUp', 'ArrowDown'].includes(e.key)) return;
+    e.preventDefault();
+    const v = e.key === 'ArrowUp' ? -1 : 1, i = Number(e.target.dataset.i);
+    acoes.mover({ i, v }); salvar(); await desenhar();
+    document.querySelectorAll('.punho')[Math.max(0, Math.min(treinoAberto().itens.length - 1, i + v))]?.focus();
+  });
+}
 
 /* ---------- continuar a série ---------- */
 // A partir do último exercício anotado hoje: a série que falta ou o próximo exercício
@@ -242,7 +288,7 @@ function compartilharCartao({ titulo, sub = '', nomes = [], total, numeros: bloc
   escreve(titulo, 540, 226, '#fafafa', 76, 800, 920, 'center');
   if (sub) escreve(sub, 540, 280, '#a3a3a3', 34, 600, 920, 'center');
   // O boneco de frente e de costas, com os músculos trabalhados acesos
-  const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
+  const achados = nomes.map(n => musculosDe(n)).filter(Boolean);
   const principais = new Set(achados.flatMap(m => m[0])), apoio = new Set(achados.flatMap(m => m[1]));
   [[FRENTE, NEUTRO_FRENTE, 258], [COSTAS, NEUTRO_COSTAS, 534]].forEach(([musculos, neutro, px]) => {
     x.save(); x.translate(px, 300); x.scale(1.44, 1.44);
@@ -351,6 +397,9 @@ function ritmo() {
   const ref = u && [...p].reverse().find(x => Date.parse(u.data) - Date.parse(x.data) >= 21 * DIA);
   if (!ref) return '';
   const semanas = (Date.parse(u.data) - Date.parse(ref.data)) / DIA / 7, porSemana = (u.kg - ref.kg) / semanas;
+  const meta = dados.perfil?.objetivo;
+  // Quem quer secar ou manter não precisa do conselho de comer mais
+  if (porSemana < .08 && meta && meta !== 'massa') return '';
   if (porSemana < .08) return `<p class="dica">Seu peso quase não subiu nas últimas ${Math.round(semanas)} semanas. Para ganhar massa, tente comer um pouco mais.</p>`;
   if (porSemana > .6) return '<p class="dica">Seu peso está subindo rápido. Parte disso pode ser gordura; vale comer um pouco menos.</p>';
   return '';
@@ -410,9 +459,9 @@ async function exportarBackup() {
 /* ---------- aparelho ocupado ---------- */
 // Mesmo músculo principal; primeiro os de outro equipamento
 function alternativas(nome) {
-  const alvo = MUSCULOS[nome]?.[0] || [], grupo = grupoDe(nome), eq = EQUIPAMENTO[nome];
+  const alvo = musculosDe(nome)?.[0] || [], grupo = grupoDe(nome), eq = EQUIPAMENTO[nome];
   const lst = lista(), candidatos = lst[grupo] || [];
-  return candidatos.filter(n => n !== nome && (!alvo.length || MUSCULOS[n]?.[0].some(k => alvo.includes(k))))
+  return candidatos.filter(n => n !== nome && (!alvo.length || musculosDe(n)?.[0].some(k => alvo.includes(k))))
     .sort((a, b) => (EQUIPAMENTO[a] === eq) - (EQUIPAMENTO[b] === eq));
 }
 const linhaTroca = (it, i) => it.original
@@ -466,8 +515,10 @@ Object.assign(acoes, {
   mover: d => {
     const l = treinoAberto().itens, i = Number(d.i), j = i + Number(d.v);
     if (j < 0 || j >= l.length) return;
+    if ($('#series', janela)) acoes.salvarItem(d);
     [l[i], l[j]] = [l[j], l[i]];
-    janela.close();
+    if (janela.open) janela.close();
+    aviso(`${l[j].nome}: agora é o ${j + 1}º`);
   },
   trocar: d => {
     const t = treinoAberto(), it = t.itens[d.i], g = grupoDe(it.nome) || 'Peito';
@@ -492,6 +543,8 @@ Object.assign(acoes, {
   },
   desfazerTroca: d => { const it = treinoAberto().itens[d.i]; if (it.original) it.nome = it.original; delete it.original; delete it.trocaDia; janela.close(); },
   resumo: mostrarResumo,
+  // Terminou: volta ao início, sem repetir o resumo em outra tela
+  concluir: () => { aba = 'treino'; aberto = null; scrollTo(0, 0); janela.close(); },
   verCorpo: () => {
     const m = corpoAtual(), s = sugestao(m);
     const ordem = Object.entries(m).sort((a, b) => b[1].xp - a[1].xp);

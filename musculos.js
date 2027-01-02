@@ -40,6 +40,13 @@ const COSTAS = {
   adductors: 'M98.800 242C96 246 94 248 92 249.500C93 260 93.500 270 93 279C96 267 98 255 98.800 242Z',
   calves: 'M76 310C70 318 68 332 72 345C75 353 80 352 82 346C83 334 81 319 76 310ZM86 309C92 317 95 332 91.500 346C88.500 356 84 355 83.500 347C83 334 83 319 86 309ZM72.500 350C75.500 356 78 356 80 354C80 363 80 374 80 383C77 373 74 361 72.500 350ZM90 352C89 362 87 372 85 381C84.500 372 84 362 84 355C86.500 357 88.500 355 90 352Z'
 };
+// Exercício criado pela pessoa vale para os músculos do grupo que ela escolheu
+const MUSCULOS_DO_GRUPO = { Peito: ['chest'], Costas: ['lats', 'middle back'], Ombros: ['shoulders'], Bíceps: ['biceps'], Tríceps: ['triceps'], Pernas: ['quadriceps', 'hamstrings'], Glúteos: ['glutes'], Panturrilha: ['calves'], Abdômen: ['abdominals'], Antebraço: ['forearms'] };
+function musculosDe(nome) {
+  if (Object.hasOwn(MUSCULOS, nome)) return MUSCULOS[nome];
+  const g = MUSCULOS_DO_GRUPO[dados.meus.find(m => m.nome === nome)?.grupo];
+  return g && [g, []];
+}
 const NOMES_MUSCULOS = { neck: 'Pescoço', traps: 'Trapézio', shoulders: 'Ombros', chest: 'Peito', biceps: 'Bíceps', triceps: 'Tríceps', forearms: 'Antebraços', abdominals: 'Abdômen', abductors: 'Abdutores', adductors: 'Adutores', quadriceps: 'Quadríceps', hamstrings: 'Posteriores de coxa', glutes: 'Glúteos', calves: 'Panturrilhas', lats: 'Dorsais', 'middle back': 'Meio das costas', 'lower back': 'Lombar' };
 
 const COR_PRINCIPAL = '#c6f24e', COR_SECUNDARIO = '#6b8330', COR_BASE = '#4a4a4a', COR_NEUTRA = '#333', COR_SILHUETA = '#1f1f1f';
@@ -51,7 +58,7 @@ function corpoLado(musculos, neutro, corDe) {
 
 // Boneco pequeno para cartões e listas: só cores chapadas, sem degradês nem texto
 function miniCorpo(nomes, corDe) {
-  const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
+  const achados = nomes.map(n => musculosDe(n)).filter(Boolean);
   const p = new Set(achados.flatMap(m => m[0])), s = new Set(achados.flatMap(m => m[1]));
   const cor = corDe || (k => p.has(k) ? COR_PRINCIPAL : s.has(k) ? COR_SECUNDARIO : null);
   return `<svg class="mini-corpo" viewBox="0 0 360 412" aria-hidden="true"><g transform="translate(-10)">${corpoLado(FRENTE, NEUTRO_FRENTE, cor)}</g><g transform="translate(170)">${corpoLado(COSTAS, NEUTRO_COSTAS, cor)}</g></svg>`;
@@ -59,7 +66,7 @@ function miniCorpo(nomes, corDe) {
 
 // Aceita um exercício ou uma lista: o resumo de um treino junta os músculos de todos
 function mapaMuscular(nomes, titulo = 'Músculos trabalhados') {
-  const achados = [].concat(nomes).map(n => MUSCULOS[n]).filter(Boolean);
+  const achados = [].concat(nomes).map(n => musculosDe(n)).filter(Boolean);
   if (!achados.length) return '';
   const principais = [...new Set(achados.flatMap(m => m[0]))];
   const secundarios = [...new Set(achados.flatMap(m => m[1]))].filter(k => !principais.includes(k));

@@ -3,8 +3,8 @@ let cam = null;
 
 async function abrirCamera(angulo, dia) {
   fecharCamera();
-  const anteriores = (await todasFotos()).filter(x => x.angulo === angulo);
-  const guia = anteriores.findLast(x => x.data < dia) || anteriores.at(-1);
+  const anteriores = (await listaFotos()).filter(x => x.angulo === angulo);
+  const perto = anteriores.filter(x => x.data < dia).at(-1) || anteriores.at(-1), guia = perto && { ...perto, img: await fotoInteira(perto.id) };
   const el = document.createElement('div');
   el.id = 'camera';
   el.innerHTML = `<div class="cam-topo"><button class="redondo" data-cam="fechar" aria-label="Fechar">${icone('fechar')}</button>
@@ -60,6 +60,7 @@ async function capturar() {
   c.getContext('2d').drawImage(video, (video.videoWidth - w) / 2, (video.videoHeight - h) / 2, w, h, 0, 0, c.width, c.height);
   try {
     await fotos('readwrite', s => s.put({ id: novoId(), data: atual.dia, angulo: atual.angulo, img: c.toDataURL('image/jpeg', .85) }));
+    comparando = {};
   } catch (e) { return aviso('A foto não foi salva (pode faltar espaço): ' + e.message); }
   navigator.storage?.persist?.();
   fecharCamera(); desenhar();

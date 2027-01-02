@@ -167,7 +167,8 @@ main:has(.iniciar:not(.discreto)) .vitrine img.mini-foto{height:clamp(190px,27dv
 .pilha+.principal,.sequencia+.principal{margin-top:24px}
 .cabeca-treino .cresce>small{display:block;margin-bottom:2px}
 .montagem{gap:4px;padding:0}.editavel{flex:1;min-width:0;gap:14px;justify-content:flex-start;text-align:left;background:none;padding:12px 0;border-radius:0;font-weight:400}
-.ordem{display:flex;flex:none;margin-right:-11px}.ordem button{width:44px;min-height:52px;padding:0;background:none;color:var(--t2)}.ordem .ic{width:20px;height:20px}
+.punho{flex:none;width:44px;min-height:60px;padding:0;margin-right:-11px;background:none;color:var(--t3);touch-action:none}.punho .ic{width:20px;height:20px}.punho:active{transform:none}
+.montagem.solta{transition:transform .18s}.montagem.levada{position:relative;z-index:2;background:var(--s1);border-radius:var(--r2);border-color:#0000;box-shadow:0 0 0 8px var(--s1),0 12px 32px #000;transition:none}.montagem.levada .punho{color:var(--texto)}
 
 /* ---------- janelas ---------- */
 dialog{background:var(--s1);color:var(--texto);border:0;border-radius:var(--r4) var(--r4) 0 0;width:100%;max-width:600px;max-height:92dvh;margin:auto auto 0;padding:8px 20px calc(var(--sobe) + 16px);overscroll-behavior:contain}
@@ -261,7 +262,7 @@ body:has(.cronometro) #atualizar{display:none}
 .sobre:is(:has([data-crono]),:has(#descanso:not([hidden]))) .topo b{opacity:1;font-size:var(--f22);line-height:calc(28*var(--e));white-space:normal}.sobre:is(:has([data-crono]),:has(#descanso:not([hidden])))~.nome-ex{display:none}.sobre:is(:has([data-crono]),:has(#descanso:not([hidden])))~.sub-ex{margin-top:16px}
 .alca:has(+.sobre){position:relative;z-index:4;background:#fffc}
 .nome-ex{font-size:var(--f28);line-height:calc(33*var(--e));letter-spacing:-.025em;margin:22px 0 4px;overflow-wrap:break-word;text-wrap:balance}.sub-ex{color:var(--t2)}
-.etapas{list-style:none}.etapas h3,.evite h3{font-size:var(--f17)}.etapas p,.evite p{line-height:calc(25*var(--e));color:#d6d6d6}.evite h3{color:var(--perigo)}
+.etapas{list-style:none}.etapas h3,.evite h3{font-size:var(--f17)}.etapas p,.evite p{line-height:calc(25*var(--e));color:#d6d6d6}.evite h3{color:var(--perigo)}.sentir h3{color:var(--texto)}
 .ficha-musculos svg.corpo{max-width:260px;margin:12px auto}.ficha-musculos:empty{display:none}
 
 /* ---------- catálogo ---------- */
@@ -287,7 +288,7 @@ body:has(.cronometro) #atualizar{display:none}
 .vaga img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .cheia span{position:absolute;left:0;right:0;bottom:0;padding:28px 12px 10px;text-align:left;color:#fff;background:linear-gradient(transparent,#000a)}
 .angulos+.principal{margin-top:16px}.angulos~p.fraco{text-align:center;text-wrap:balance}
-.fileira{gap:4px;margin-top:10px}.fileira .vaga{border-radius:var(--r1)}.fileira .selo{display:none}.fileira .cheia span{padding:18px 6px 6px;font-size:var(--f13);text-align:center}.fileira .vaga:not(.cheia){padding:8px 0 6px;gap:3px}.fileira .vaga:not(.cheia) span{font-size:var(--f13);line-height:calc(16*var(--e))}
+.fileira{gap:4px;margin-top:10px}.fileira .vaga{border-radius:var(--r1)}.fileira:not(.hoje) .selo{display:none}.fileira.hoje .selo{top:5px;left:5px;padding:2px 6px;font-size:calc(11*var(--e));line-height:1.3}.fileira .cheia span{padding:18px 6px 6px;font-size:var(--f13);text-align:center}.fileira .vaga:not(.cheia){padding:8px 0 6px;gap:3px}.fileira .vaga:not(.cheia) span{font-size:var(--f13);line-height:calc(16*var(--e))}
 .dia-antigo{padding:12px 0}
 .ficha-dia{margin-top:20px}.campo-linha{display:flex;align-items:center;gap:8px;min-height:60px}.campo-linha+.campo-linha{border-top:1px solid var(--linha)}.campo-linha label{flex:1;margin:0;font-size:var(--f17);color:var(--texto)}
 .campo-linha .data{width:auto;min-height:44px;padding:0 16px}.campo-linha #pesoDia{width:88px;min-height:44px;padding:6px 8px;text-align:center}
@@ -330,7 +331,7 @@ dialog .moldura img{max-height:44dvh;object-fit:cover;border-radius:var(--r3)}
 .colunas{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;text-align:center}.colunas span{display:flex;align-items:flex-end;height:88px;border-radius:8px;background:var(--s1);overflow:hidden}.colunas i{width:100%;border-radius:8px;background:var(--cor)}
 .colunas small{display:block;margin-top:8px;font-size:var(--f13);line-height:calc(16*var(--e));color:var(--t3)}.colunas .hoje small{color:var(--texto);font-weight:600}
 .quadros{display:grid;grid-template-columns:1fr 1fr;gap:20px 12px}.quadros b{display:block;font-size:var(--f28);line-height:calc(34*var(--e));font-weight:700;letter-spacing:-.02em}
-.ficha div{display:flex;justify-content:space-between;gap:16px;padding:13px 0}.ficha div+div{border-top:1px solid var(--linha)}.ficha dt{color:var(--t2)}.ficha dd{font-weight:600;text-align:right}.nota{margin:10px 0 0}.nota+.largo{margin-top:24px}.ficha+.largo{margin-top:20px}.quadros+.largo{margin-top:28px}
+.ficha div{display:flex;justify-content:space-between;gap:16px;padding:13px 0}.ficha div+div{border-top:1px solid var(--linha)}.ficha dt{color:var(--t2)}.ficha dd{font-weight:600;text-align:right}.historico{margin:16px 0 8px}.historico dt{flex:none}.historico dd{font-weight:400;font-size:var(--f15);line-height:calc(20*var(--e))}.nota{margin:10px 0 0}.nota+.largo{margin-top:24px}.ficha+.largo{margin-top:20px}.quadros+.largo{margin-top:28px}
 p.fraco.espera{margin:28px 0}.centrado{justify-content:center;margin-top:24px}
 .pilulas:has(#pObjetivo){grid-auto-flow:row;grid-template-columns:1fr 1fr}.pilulas:has(#pObjetivo) [data-v=""]{display:none}.duas .data{min-height:60px;font-size:var(--f17)}.duas #pAltura{font-size:var(--f17)}
 
@@ -367,3 +368,54 @@ body.oculto :is(main,dialog) img{filter:blur(40px)}
 @media (max-height:700px){.palco .recorte{max-height:36dvh}.heroi .palco{margin-top:12px}.abertura{margin-bottom:16px}.topo-serie,.cabeca-item{margin-bottom:12px}.ativa .campo,.ativa label,#series-lista .ativa input{height:72px;line-height:72px}.ajuste input{min-height:46px;line-height:calc(46*var(--e))}.rotulo-campo{margin-top:14px}#tempoItem{display:none}}
 @media (max-width:349px){.catalogo{grid-template-columns:1fr}}
 @media (max-width:359px){.tempo p small{display:none}.tempo h1{position:absolute;opacity:0;pointer-events:none}.proxima>.so:not(.valores){display:none}.ajudas{flex-wrap:wrap;gap:0 16px}.ajudas .troca{text-align:left}#series-lista .ativa input.longo{font-size:var(--f28)}.corrida .mini{padding-inline:12px}.exercicio .valores b{font-size:var(--f34)}.valores .ic{display:none}.plano-semana{gap:3px}.vivo .corpo{width:104px}.vivo{gap:14px}.rodape-fim{grid-template-columns:1fr}.ativa .campo .redondo{width:48px;height:48px}#descanso .mini{padding-inline:12px}.ajuste button{width:46px}.pilulas button{font-size:var(--f13)}}
+
+/* ===== B. Treino correndo: sem abas, ação presa embaixo, uma luz verde por vez ===== */
+body:has(.corrida) nav{display:none}
+body:has(.corrida) .entra{animation-name:so-aparece}@keyframes so-aparece{from{opacity:0}}
+body:has(.corrida) main{padding-bottom:calc(var(--sobe) + 112px)}
+body:has(.corrida)::after{height:calc(max(16px,var(--sobe)) + 92px)}
+body:has(.corrida) .atual>:is(.rapido,.marcar).principal,body:has(.corrida) .atual>.marcar,body:has(.corrida) .atual>.rapido.rapido{position:fixed;z-index:5;left:max(20px,calc(50% - 280px));right:max(20px,calc(50% - 280px));bottom:max(16px,var(--sobe));width:auto;min-height:60px;margin:0}
+/* descanso: vira a parte de cima da mesma base, com a barra de tempo na borda */
+body:has(.corrida)>#descanso{left:0;right:0;bottom:0;max-width:none;overflow:visible;background:#000;border-radius:0;padding:18px max(20px,calc(50% - 280px)) calc(max(16px,var(--sobe)) + 74px)}
+body:has(.corrida)>#descanso::before{content:'';position:absolute;left:0;right:0;top:0;height:3px;background:var(--s2)}
+body:has(.corrida)>#descanso>i{inset:0 auto auto 0;height:3px;background:var(--cor)}
+body:has(.corrida)>#descanso small{font-size:var(--f15);line-height:calc(20*var(--e));color:var(--t2)}
+body:has(.corrida)>#descanso p span{font-size:var(--f44);line-height:calc(48*var(--e));letter-spacing:-.03em}
+body:has(.corrida)>#descanso .mini{background:var(--s2)}
+body:has(.corrida)>#descanso.acabou{display:none}
+/* descansando, salvar fica cinza; quando o tempo acaba, ele acende */
+body:has(.corrida):has(>#descanso:not([hidden]):not(.acabou)) .atual>:is(.rapido,.marcar).rapido,body:has(.corrida):has(>#descanso:not([hidden]):not(.acabou)) .atual>.marcar{background:var(--s2);color:var(--texto)}
+body:has(.corrida):has(>#descanso.acabou:not([hidden])) .atual>:is(.rapido,.marcar){animation:chama .7s ease-out 2}@keyframes chama{0%{box-shadow:0 0 0 0 #c6f24e80}100%{box-shadow:0 0 0 18px #c6f24e00}}
+body:has(.corrida):has(>#descanso:not([hidden]):not(.acabou)) main{padding-bottom:calc(var(--sobe) + 220px)}
+/* o que não é a próxima ação fala baixo */
+.ajudas .link{color:var(--t2)}
+.exec:not(.atual):not(.feito) .marcar{min-width:0;padding:0 0 0 12px;background:none;color:var(--t2);font-weight:500}
+#aviso{background:var(--s2);color:var(--texto)}#aviso button{background:none;color:var(--cor)}
+
+/* ===== C. Fim do treino: tela cheia e preta, um número, um botão ===== */
+#janela:has(.fim){--s1:#000;height:100dvh;max-height:100dvh;border-radius:0;padding-top:calc(env(safe-area-inset-top) + 8px)}
+#janela:has(.fim) .rodape::before{background:linear-gradient(#0000,#000)}
+.fim{display:flex;align-items:flex-start;gap:12px;margin:10px 0 0}.fim .rotulo{color:var(--cor)}.fim .redondo{background:var(--s2)}
+.fim h2{margin:0;font-size:var(--f34);line-height:calc(39*var(--e));letter-spacing:-.025em;text-wrap:balance}
+.desfaz{width:100%;justify-content:center;margin-bottom:-8px;color:var(--t2)}#janela:has(.fim) .palco{margin:24px -8px 4px}
+#janela:has(.fim) .kg-total small{font-size:var(--f17);line-height:calc(24*var(--e))}#janela:has(.fim) .kg-total em{font-size:var(--f17);line-height:calc(24*var(--e))}
+#janela:has(.fim) .recordes{margin-top:24px;border-top:1px solid var(--linha);padding-top:14px}#janela:has(.fim) .recordes h3{margin:0;font-size:var(--f15);line-height:calc(20*var(--e))}
+
+/* ===== D. Antes de começar: plano em lista, sem foto gigante nem segundo botão ===== */
+.heroi>.so{display:block;width:100%;text-align:left;font-weight:400}.heroi>.so:active{transform:none}.heroi>.principal.largo{margin-top:0}
+
+/* descanso nas outras telas e nas janelas: mesma peça, sem o verde-oliva fora da paleta */
+#descanso>i{inset:auto auto 0 0;height:3px;background:var(--cor)}#descanso .mini{background:var(--s3)}
+.faixa #descanso{background:none;border-radius:0;padding:0 0 14px;border-bottom:3px solid var(--s2);overflow:visible}.faixa #descanso>i{bottom:-3px}.faixa #descanso p span{font-size:var(--f34);line-height:calc(39*var(--e))}.faixa #descanso .mini{background:var(--s2)}
+.faixa #descanso.acabou{display:none}
+
+/* ===== E. Fotos: as quatro de hoje numa linha só, a comparação é o destaque ===== */
+.angulos.hoje{gap:6px;margin-top:0}.angulos.hoje .vaga{aspect-ratio:1/1.6;border-radius:var(--r2)}
+
+/* ===== F. Janela da série: o verde só acende quando dá para salvar ===== */
+.rodape .principal.espera{background:var(--s2);color:var(--t2)}.espera #salvar-rotulo{display:none}.rodape .principal.espera small{font-size:var(--f17);line-height:calc(24*var(--e));opacity:1}
+
+/* telas baixas e letra grande: o corpo cede espaço ao botão e ao número */
+.palco-resumo .recorte{max-height:22vh}
+@media (max-height:740px){body:has(>#descanso:not([hidden])) .heroi .palco .recorte{max-height:15dvh}}
+@media (max-width:359px){.fim h2{font-size:var(--f28);line-height:calc(33*var(--e))}.palco-resumo .recorte{max-height:17vh}#janela:has(.fim) .palco{margin:12px -8px 0}#janela:has(.fim) .kg-total b{font-size:var(--f44);line-height:calc(48*var(--e))}}

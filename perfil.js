@@ -16,16 +16,17 @@ const duracao = min => {
 // Cada série vale 10 pontos e cada recorde de carga, 30. Nível 2 com 100 pontos, 3 com 400, 4 com 900...
 function nivelGeral() {
   const maiores = {};
-  let pontos = 0, recordes = 0;
+  let pontos = 0, recordes = 0, todosRecordes = 0;
   const ano = hoje().slice(0, 4);
   [...dados.registros].sort((a, b) => a.data.localeCompare(b.data)).forEach(r => {
     const bateu = maiores[r.nome] > 0 && r.carga > maiores[r.nome];
     maiores[r.nome] = Math.max(maiores[r.nome] || 0, r.carga || 0);
     pontos += (r.series?.length || 1) * 10 + (bateu ? 30 : 0);
+    if (bateu) todosRecordes++;
     if (bateu && r.data.startsWith(ano)) recordes++;
   });
   const nivel = Math.floor(Math.sqrt(pontos / 100)) + 1, base = 100 * (nivel - 1) ** 2, prox = 100 * nivel ** 2;
-  return { nivel, recordes, pct: (pontos - base) / (prox - base) * 100, faltam: Math.ceil((prox - pontos) / 10), nome: nivel < 5 ? 'Começando' : nivel < 10 ? 'Constante' : nivel < 20 ? 'Dedicado' : 'Veterano' };
+  return { nivel, recordes, todosRecordes, pct: (pontos - base) / (prox - base) * 100, faltam: Math.ceil((prox - pontos) / 10), nome: nivel < 5 ? 'Começando' : nivel < 10 ? 'Constante' : nivel < 20 ? 'Dedicado' : 'Veterano' };
 }
 function idade(nascimento) {
   if (!nascimento) return null;
@@ -49,6 +50,8 @@ const retrato = (n, classe = '') => {
 };
 const botaoPerfil = () => `<button class="so abrir-perfil" data-a="perfil" aria-label="Meu perfil">${retrato(nivelGeral())}</button>`;
 
+const quadros = (dias, soma, recordes) => `<div class="quadros">${[[dias, 'dia treinado', 'dias treinados'], [soma.series, 'série', 'séries'], [soma.volume, 'kg levantados', 'kg levantados'], [recordes, 'recorde de carga', 'recordes de carga']].map(([v, um, varios]) => `<div><b>${milhar(v)}</b><small>${v === 1 ? um : varios}</small></div>`).join('')}</div>`;
+
 function telaPerfil() {
   const p = dados.perfil || {}, n = nivelGeral(), ano = hoje().slice(0, 4), desde = inicioSemana();
   const doAno = dados.registros.filter(r => r.data.startsWith(ano)), soma = numeros(doAno), dias = new Set(doAno.map(r => r.data)).size;
@@ -57,7 +60,7 @@ function telaPerfil() {
   const linhas = [['Idade', idade(p.nascimento) != null ? `${idade(p.nascimento)} anos` : ''], ['Altura', p.altura ? `${fmt((p.altura / 100).toFixed(2))} m` : ''], ['Peso', pesoAtual() ? `${fmt(pesoAtual())} kg` : ''],
     ['IMC', massa ? [fmt(massa.v.toFixed(1)), massa.faixa].filter(Boolean).join(' · ') : p.altura ? 'Falta o peso' : pesoAtual() && p.nome ? 'Falta a altura' : ''],
     ['Objetivo', OBJETIVOS[p.objetivo] || ''], ['Treina aqui desde', dados.registros.length ? br(dados.registros.reduce((m, r) => r.data < m ? r.data : m, hoje())) : '']].filter(l => l[1]);
-  const temFicha = p.nome || p.nascimento || p.altura || p.objetivo, um = (q, s, v) => q === 1 ? s : v;
+  const temFicha = p.nome || p.nascimento || p.altura || p.objetivo;
   return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>${temFicha ? `<button class="redondo" data-a="editarPerfil" aria-label="Editar ficha">${icone('lapis')}</button>` : ''}</div>
     <header class="cabeca-perfil">${retrato(n, 'grande')}<div class="cresce"><h1 class="${(p.nome || '').length > 14 ? 'longo' : ''}">${esc(p.nome || 'Meu perfil')}</h1><p><b>Nível ${n.nivel}</b> · ${n.nome}</p><p>${n.faltam === 1 ? 'Falta 1 série' : `Faltam ${n.faltam} séries`} para o nível ${n.nivel + 1}</p></div></header>
     ${temFicha ? '' : '<button class="principal largo" data-a="editarPerfil">Fazer minha ficha</button>'}
@@ -65,7 +68,8 @@ function telaPerfil() {
     <div class="numeros tempos">${[['Hoje', minutosEm(d => d === hoje())], ['Esta semana', minutosEm(d => d >= desde)], ['Este ano', minutosEm(d => d.startsWith(ano))]].map(([t, m]) => `<div><small>${t}</small><p>${duracao(m)}</p></div>`).join('')}</div>
     <div class="colunas" role="img" aria-label="Minutos por dia nesta semana: ${semana.map((m, i) => `${DIAS[i]} ${Math.round(m)}`).join(', ')}">${semana.map((m, i) => `<div class="${i === diaSemana() ? 'hoje' : ''}"><span><i style="height:${m ? Math.max(6, m / maior * 100) : 0}%"></i></span><small>${'STQQSSD'[i]}</small></div>`).join('')}</div>
     <h2>Em ${ano}</h2>
-    <div class="quadros">${[[dias, um(dias, 'dia treinado', 'dias treinados')], [soma.series, um(soma.series, 'série', 'séries')], [soma.volume, 'kg levantados'], [n.recordes, um(n.recordes, 'recorde de carga', 'recordes de carga')]].map(([v, t]) => `<div><b>${milhar(v)}</b><small>${t}</small></div>`).join('')}</div>`}
+    ${quadros(dias, soma, n.recordes)}
+    ${dados.registros.some(r => r.data < ano) ? `<h2>Desde o começo</h2>${quadros(new Set(dados.registros.map(r => r.data)).size, numeros(dados.registros), n.todosRecordes)}` : ''}`}
     ${linhas.length ? `<h2>Ficha</h2><dl class="ficha">${linhas.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>${massa ? '<p class="fraco nota">O IMC não separa músculo de gordura: quem treina pode pesar mais e estar bem. Use só como referência.</p>' : ''}` : ''}
     ${dados.registros.length ? '<button class="largo" data-a="verCorpo">Níveis por músculo</button>' : ''}
     <p class="privado centrado">${icone('cadeado')} Fica só neste celular</p>`;
