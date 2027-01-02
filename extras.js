@@ -214,18 +214,18 @@ function compartilharCartao({ titulo, sub = '', nomes = [], total, numeros: bloc
   const escreve = (texto, px, py, cor, tam, peso, max = 920, alinha = 'left') => { x.fillStyle = cor; fonte(tam, peso); x.textAlign = alinha; x.fillText(String(texto), px, py, max); };
   const caixa = (px, py, l, a, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect ? x.roundRect(px, py, l, a, 32) : x.rect(px, py, l, a); x.fill(); };
   x.fillStyle = '#0e100f'; x.fillRect(0, 0, 1080, 1350);
-  x.fillStyle = '#c6f24e'; x.fillRect(80, 72, 96, 10);
-  escreve('GYMASTER', 80, 140, '#c6f24e', 38, 800);
-  escreve(titulo, 80, 236, '#f3f1ea', 76, 800);
-  if (sub) escreve(sub, 80, 290, '#b3b8b0', 34, 600);
+  x.fillStyle = '#c6f24e'; x.fillRect(492, 64, 96, 10);
+  escreve('GYMASTER', 540, 130, '#c6f24e', 38, 800, 920, 'center');
+  escreve(titulo, 540, 226, '#f3f1ea', 76, 800, 920, 'center');
+  if (sub) escreve(sub, 540, 280, '#b3b8b0', 34, 600, 920, 'center');
   // O boneco de frente e de costas, com os músculos trabalhados acesos
   const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean);
   const principais = new Set(achados.flatMap(m => m[0])), apoio = new Set(achados.flatMap(m => m[1]));
   const halo = x.createRadialGradient(540, 590, 30, 540, 590, 430);
   halo.addColorStop(0, '#ffab2e30'); halo.addColorStop(1, '#ffab2e00');
   x.fillStyle = halo; x.fillRect(0, 0, 1080, 1350);
-  [[FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, 268], [COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 544]].forEach(([musculos, neutro, fibras, px]) => {
-    x.save(); x.translate(px, 312); x.scale(1.34, 1.34);
+  [[FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, 258], [COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 534]].forEach(([musculos, neutro, fibras, px]) => {
+    x.save(); x.translate(px, 300); x.scale(1.44, 1.44);
     for (const espelho of [false, true]) {
       x.save();
       if (espelho) x.transform(-1, 0, 0, 1, 200, 0);
@@ -240,17 +240,17 @@ function compartilharCartao({ titulo, sub = '', nomes = [], total, numeros: bloc
     }
     x.restore();
   });
-  escreve(total, 540, 1004, '#c6f24e', 170, 800, 920, 'center');
-  escreve('kg levantados', 540, 1056, '#b3b8b0', 36, 600, 920, 'center');
+  escreve(total, 540, 1042, '#c6f24e', 170, 800, 920, 'center');
+  escreve('kg levantados', 540, 1092, '#b3b8b0', 36, 600, 920, 'center');
   const largura = (920 - 20 * (blocos.length - 1)) / blocos.length;
   blocos.forEach(([v, n], i) => {
     const px = 80 + i * (largura + 20);
-    caixa(px, 1086, largura, 130, '#212522');
-    escreve(v, px + largura / 2, 1156, '#f3f1ea', 60, 800, largura - 20, 'center');
-    escreve(n, px + largura / 2, 1196, '#b3b8b0', 28, 600, largura - 20, 'center');
+    caixa(px, 1116, largura, 128, '#212522');
+    escreve(v, px + largura / 2, 1184, '#f3f1ea', 60, 800, largura - 20, 'center');
+    escreve(n, px + largura / 2, 1222, '#b3b8b0', 28, 600, largura - 20, 'center');
   });
   recordes.slice(0, 2).forEach(([nome, antes, agora], i) => {
-    const py = 1270 + i * 46;
+    const py = 1288 + i * 44;
     escreve(`Recorde: ${nome}`, 80, py, '#ffab2e', 32, 700, 640);
     escreve(`${antes} → ${agora} kg`, 1000, py, '#f3f1ea', 32, 800, 250, 'right');
   });

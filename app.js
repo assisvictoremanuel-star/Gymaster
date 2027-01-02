@@ -538,7 +538,7 @@ function telaObjetivos() {
     ${cartaoMedidas()}
     ${musculosDaSemana()}
     <div class="lista"><button data-a="mes">${icone('calendario')}<span class="cresce">Calendário de treinos</span>${icone('seta')}</button></div>
-    <p class="versao">Gymaster · versão 32</p>`;
+    <p class="versao">Gymaster · versão 33</p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
@@ -820,7 +820,7 @@ const acoes = {
 document.addEventListener('click', async e => {
   const b = e.target.closest('button');
   if (!b) return;
-  if (b.dataset.aba) { aba = b.dataset.aba; aberto = null; scrollTo(0, 0); }
+  if (b.dataset.aba) { aba = b.dataset.aba; aberto = null; clearTimeout(sumir); const av = $('#aviso'); if (!av.hidden) { av.hidden = true; if (av.matches('[popover]:popover-open')) av.hidePopover(); } scrollTo(0, 0); }
   else if (acoes[b.dataset.a]) await acoes[b.dataset.a](b.dataset, b);
   else return;
   salvar();

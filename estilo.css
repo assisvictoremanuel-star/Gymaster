@@ -596,3 +596,8 @@ dialog .ajuste input,dialog #series-lista input{background:none}
 .concluido{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0 10px;color:var(--cor)}.concluido b{font:800 26px/30px var(--titulo)}.concluido .ic{width:30px;height:30px;stroke-width:3}
 .cartao.volume+.lista{margin-top:12px}
 body:has(#janela[open] #descanso:not([hidden])) .pausa-plano{display:none}
+
+/* últimos ajustes: aviso embaixo e respiro no treino concluído */
+#aviso{inset:auto 16px calc(env(safe-area-inset-bottom) + 104px)}
+body:has(>#descanso:not([hidden])) #aviso{inset:auto 16px calc(env(safe-area-inset-bottom) + 224px)}
+.concluido{margin-bottom:16px}.concluido~.principal{margin-bottom:16px}
