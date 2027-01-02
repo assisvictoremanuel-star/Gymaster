@@ -35,7 +35,7 @@ def _(c,mt): return voar(c,mt,32)
 def _(c,mt):
     q=V((0,0,.503 if not F else .520)); banco(mt,q,0); h=halter(mt,.07,.15)
     def f(e):
-        a=mix(35,88,e); d=V((-.22,cos(a),sen(a))); d2=V((-.36,cos(a-6),sen(a-6))); deita(c,q,0,{'dirs':(d,d2),'mao':(d2,(-.5,-sen(a),cos(a))),'dedos':(25,35,10)}); m=meio(c); h.location=m-V((0,cos(a),sen(a)))*.105; gira(h,(0,cos(a),sen(a)))
+        a=mix(35,88,e); d=V((-.15 if F else -.22,cos(a),sen(a))); d2=V((-.30 if F else -.36,cos(a-6),sen(a-6))); deita(c,q,0,{'dirs':(d,d2),'mao':(d2,(-.5,-sen(a),cos(a))),'dedos':(25,35,10)}); m=meio(c); h.location=m-V((0,cos(a),sen(a)))*(.118 if F else .105); gira(h,(0,cos(a),sen(a)))
     return f
 @ex('flexao',['Flexão de braços'],62,16,1,'Desça com o corpo reto','Empurre o chão, soltando o ar')
 def _(c,mt):
@@ -137,7 +137,7 @@ def terrar(c,mt,baixo,zb,x,obj=None):
             lo,hi=0,1
             q,i=est(e)
         else: q,i=est(e)
-        S=ombros(c,q,i); y=mix(yb,-.155 if not obj else -.16,e) if zb else (mix(S.y if S.y>-.20 else -.20,-.155,e)); y=yb-.02 if zb else min(y,-.15); zz=S.z-math.sqrt(max(.02,alc**2-(y-S.y)**2)); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(x,y,zz),'polegar':DENTRO,'polo':(.3,1,0)},'perna':pe(c,.13)}); obj.vai(c) if obj else setattr(b,'location',meio(c))
+        S=ombros(c,q,i); y=mix(yb,-.155 if not obj else -.16,e) if zb else (mix(S.y if S.y>-.20 else -.20,-.155,e)); y=yb-.02 if zb else min(y,-.20 if obj else -.15); zz=S.z-math.sqrt(max(.02,alc**2-(y-S.y)**2)); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(x,y,zz),'polegar':DENTRO,'polo':(.3,1,0)},'perna':pe(c,.13)}); obj.vai(c) if obj else setattr(b,'location',meio(c))
     return f
 @ex('pulldown',['Pulldown com braços estendidos'],70,12,0,'Suba devagar, com os braços quase retos','Puxe a barra até as coxas, soltando o ar')
 def _(c,mt):
@@ -239,7 +239,7 @@ def _(c,mt):
     return f
 @ex('rosca-inclinada',['Rosca inclinada'],38,16,0,'Desça devagar até esticar os braços','Suba com o cotovelo parado, soltando o ar',incha=.013)
 def _(c,mt):
-    q=V((0,0,.52)); banco(mt,q,55); return roscar(c,mt,Halteres(mt),.10,FORA,(4,132),(.22 if F else .16,0),lambda b:deita(c,q,55,b),up=(-.0,-.06))
+    q=V((0,0,.52)); banco(mt,q,55); return roscar(c,mt,Halteres(mt),.34 if F else .10,FORA,(4,132),(.30 if F else .16,0),lambda b:deita(c,q,55,b),up=(-.0,-.06))
 @ex('rosca-concentrada',['Rosca concentrada'],38,14,0,'Desça devagar até quase esticar','Suba apertando o bíceps, soltando o ar',incha=.013)
 def _(c,mt):
     q=V((0,.10,.52)); z=q.z-(.1 if F else .085); caixa((0,.12,z-.0375),(.50,.34,.075),mt['estofo'],ch=.025); [cil((g*.2,.12,z-.07),(g*.2,.12,.03),.028,mt['ferro']) for g in (-1,1)]; h=Halteres(mt,'L')
@@ -249,7 +249,7 @@ def _(c,mt):
 @ex('rosca-scott',['Rosca Scott'],48,14,0,'Desça devagar até quase esticar','Suba sem tirar o braço do apoio',incha=.013)
 def _(c,mt):
     q=V((0,.02,.56)); z=q.z-(.1 if F else .085); caixa((0,.05,z-.0375),(.34,.34,.075),mt['estofo'],ch=.025); cil((0,.05,z-.07),(0,.05,.03),.035,mt['ferro']); b=barra(mt,'w',((.13,.04),)); i=14; S=ombros(c,q,i); u=V((0,-.72,-.69)).normalized(); nr=V((0,-.69,.72)); p=S+u*.20-nr*.085; caixa(p,(.56,.05,.34),mt['estofo'],(math.degrees(math.atan2(u.z,-u.y))*-1+180 if 0 else -46,0,0),ch=.02) if 0 else None
-    o=caixa((0,0,0),(.56,.34,.055),mt['estofo'],ch=.022); o.location=p; o.rotation_euler=(rad(43.8),0,0); cil(p-nr*.03,(0,p.y-.06,.03),.035,mt['ferro']); cil((0,.2,.03),(0,-.75,.03),.035,mt['ferro']); [cil((-.24,y,.03),(.24,y,.03),.03,mt['ferro']) for y in (.2,-.75)]
+    o=caixa((0,0,0),(.56,.34,.055),mt['estofo'],ch=.022); o.location=p; o.rotation_euler=(rad(43.8),0,0); cil(p-nr*.03+V((0,-.055,-.05)),(0,p.y-.11,.03),.035,mt['ferro']); cil((0,.2,.03),(0,-.75,.03),.035,mt['ferro']); [cil((-.24,y,.03),(.24,y,.03),.03,mt['ferro']) for y in (.2,-.75)]
     def f(e):
         a=mix(-38,76,e); d2=V((-.06,-cos(a),sen(a))); senta(c,q,{'dirs':((-.04,u.y,u.z),d2),'polegar':(.95,0,.30)},incl=i,perna={'torn':(.24,-.38,c.calc),'polo':(.5,-1,1),'ponta':(.3,-1,0)},pesc=6); b.location=meio(c)
     return f
@@ -324,7 +324,7 @@ def _(c,mt): return agachar(c,mt,None,barra_em=None,fundo=(33,88),yb=-.03)
 def _(c,mt):
     h=Halteres(mt)
     def f(e):
-        q=quadril(c,mix(32,2,e),mix(84,4,e)); i=mix(38,0,e); S=ombros(c,q,i); z=S.z-math.sqrt((ALC(c)*.99)**2-.09**2); c.pose({'pelve':q,'incl':i,'pesc':-i*.25,'cab':-i*.2,'braco':{'pega':(.33,S.y-.01,z),'polegar':FRENTE,'polo':(.3,1,0)},'perna':pe(c,.13,polo=(.15,-1,0),ponta=(.2,-1,0))}); h.vai(c)
+        q=quadril(c,mix(32,2,e),mix(84,4,e)); i=mix(38,0,e); S=ombros(c,q,i); z=S.z-math.sqrt((ALC(c)*(.965 if F else .985))**2-.09**2); c.pose({'pelve':q,'incl':i,'pesc':-i*.25,'cab':-i*.2,'braco':{'pega':(.33,S.y-.01,z),'polegar':FRENTE,'polo':(.3,1,0)},'perna':pe(c,.13,polo=(.15,-1,0),ponta=(.2,-1,0))}); h.vai(c)
     return f
 def smith(mt,y):
     for g in (-1,1): cil((g*.66,y,0),(g*.66,y,2.1),.02,mt['aco']); cil((g*.72,y+.16,0),(g*.72,y+.16,2.12),.032,mt['ferro']); cil((g*.66,y,2.1),(g*.72,y+.16,2.1),.026,mt['ferro']); cil((g*.72,-.45,.03),(g*.72,y+.45,.03),.03,mt['ferro'])
@@ -501,7 +501,7 @@ def _(c,mt):
     L=c.perna+c.torax
     def f(e):
         zo=.35+.006*e; t=V((.08,.78,.20)); a=math.asin((zo-.20)/L); p=t+V((0,-math.cos(a),math.sin(a)))*c.perna*.998; p.x=0; p.z+=.010*e; S=ombros(c,p,90-math.degrees(a)); u=(c.J['ForeArm_L']-c.J['UpperArm_L']).length; E=V((.215,S.y-.01,.055)); 
-        c.pose({'pelve':p,'incl':90-math.degrees(a),'pesc':-8,'cab':-12,'braco':{'dirs':((.02,mix(-.06,-.05,e),-1),(-.22,-1,-.02)),'mao':((-.2,-1,0),(-.15,0,1)),'dedos':(70,80,30)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
+        c.pose({'pelve':p,'incl':90-math.degrees(a),'pesc':-8,'cab':-12,'braco':{'dirs':((.02,mix(-.06,-.05,e),-1),(-.22,-1,.055)),'mao':((-.2,-1,.03),(-.15,0,1)),'dedos':(70,80,30)},'perna':{'torn':tuple(t),'polo':(0,0,-1),'ponta':(0,-.30,-.95),'dorso':(0,-.95,.30)}})
     return f,lambda e:.6+.4*e
 @ex('giro-russo',['Giro russo'],30,20,0,'Gire devagar para um lado','Gire para o outro lado, soltando o ar')
 def _(c,mt):
