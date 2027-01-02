@@ -273,17 +273,17 @@ def _(c,mt):
     return f
 def lado(c,q,br,perna=None,**k): # de lado: cabeça para -x, frente para -y, ombro esquerdo para cima
     c.pose({'pelve':q,'base':Matrix.Rotation(rad(-82),3,'Y'),'braco':br,'perna':perna or {'L':{'torn':(c.perna*.86,-.16,q.z+.07),'polo':(0,-1,.1),'ponta':(.2,-1,-.05),'dorso':(-1,-.1,.1)},'R':{'torn':(-c.perna*.86,-.02,.055),'polo':(0,-1,.1),'ponta':(-.2,-1,0),'dorso':(-1,-.1,.1)}},**k})
-@ex('encolhimento-polia',['Encolhimento na polia'],38,10,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
+@ex('encolhimento-polia',['Encolhimento na polia'],152,10,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
 def _(c,mt):
     T=Torre(mt,(0,-.95),(0,1,0),zp=.16); P=Puxador(mt,'reta',.28)
     def f(e): cl=mix(3,-15,e); empe(c,{'dirs':((.02,-.17,-1),(.02,-.29,-1)),'polegar':DENTRO,'clav':(cl,0)},incl=2); T.vai(P.vai(c,T.pol))
     return f
-@ex('encolhimento-tras',['Encolhimento por trás'],140,12,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
+@ex('encolhimento-tras',['Encolhimento por trás'],152,12,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
 def _(c,mt):
     b=barra(mt)
     def f(e): cl=mix(3,-15,e); empe(c,{'dirs':((.12,.42,-1),(.05,.40,-1)),'polegar':DENTRO,'clav':(cl,0)},incl=4); b.location=meio(c)
     return f
-@ex('encolhimento-maquina',['Encolhimento na máquina'],40,12,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
+@ex('encolhimento-maquina',['Encolhimento na máquina'],152,12,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
 def _(c,mt):
     pv=V((0,-1.0,.62)); lv=[vara(.024,mt['placaA']) for _ in 'LR']; ho=[vara(.018,mt['borracha2']) for _ in 'LR']; D_=[movel() for _ in 'LR']; [disco(.0001+g*.03,.19,.045,d,mt) for g,d in zip((1,-1),D_)]; cil((-.46,pv.y,pv.z),(.46,pv.y,pv.z),.03,mt['ferro']); [(cil((g*.46,pv.y,pv.z),(g*.46,pv.y,.03),.03,mt['ferro']),cil((g*.46,-1.25,.03),(g*.46,.35,.03),.03,mt['ferro'])) for g in (-1,1)]; cil((-.46,-1.25,.03),(.46,-1.25,.03),.03,mt['ferro'])
     def f(e):

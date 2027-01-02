@@ -197,9 +197,9 @@ def encolher(c,mt,obj,x,y):
     def f(e):
         cl=mix(3,-15,e); empe(c,{'dirs':((.05,y*.6,-1),(.05,y,-1)) if x else ((LX,-.02,-1),(LX-.04,-.10,-1)),'polegar':DENTRO if x else FRENTE,'clav':(cl,0)},incl=2); obj.vai(c) if hasattr(obj,'vai') else setattr(obj,'location',meio(c))
     return f
-@ex('encolhimento',['Encolhimento de ombros'],32,10,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
+@ex('encolhimento',['Encolhimento de ombros'],152,10,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
 def _(c,mt): return encolher(c,mt,Halteres(mt),0,0)
-@ex('encolhimento-barra',['Encolhimento com barra'],32,10,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
+@ex('encolhimento-barra',['Encolhimento com barra'],152,10,0,'Desça os ombros devagar','Suba os ombros até as orelhas',incha=.006)
 def _(c,mt): return encolher(c,mt,barra(mt),1,-.27)
 @ex('remada-alta',['Remada alta'],30,10,0,'Desça devagar até esticar os braços','Puxe até o peito, com os cotovelos para cima')
 def _(c,mt):
@@ -297,10 +297,10 @@ def _(c,mt):
 # ======== PERNAS ========
 def agachar(c,mt,obj,fundo=(33,88),x=.17,barra_em='costas',ponta=(.35,-1,0),joelho=None,yb=-.06,alto=(2,4),polo=(.45,-1,0)):
     def f(e):
-        k,t=mix(fundo[0],alto[0],e),mix(fundo[1],alto[1],e); q=quadril(c,k,t); des={'costas':V((0,.09,-.03) if F else (0,.075,-.035)),'frente':V((0,-.135,.02)),'peito':V((0,-.24,-.16)),None:V((0,-.03,-.1))}[barra_em]
+        k,t=mix(fundo[0],alto[0],e),mix(fundo[1],alto[1],e); q=quadril(c,k,t); des={'costas':V((0,.092,.072) if F else (0,.082,.076)),'frente':V((0,-.135,.02)),'peito':V((0,-.24,-.16)),None:V((0,-.03,-.1))}[barra_em]
         a,b=-8,80
         for _ in range(22):
-            m=(a+b)/2; p=V(q)+Matrix.Rotation(rad(m),3,'X')@(V((0,-.022,c.torax))+des); a,b=(m,b) if p.y>yb else (a,m)
+            m=(a+b)/2; p=V(q)+Matrix.Rotation(rad(m),3,'X')@(V((0,-.022,c.torax))+des); a,b=(m,b) if p.y>(yb+.03*e if barra_em=='costas' else yb) else (a,m)
         i=a; R=Matrix.Rotation(rad(i),3,'X'); G=V(q)+R@(V((0,-.022,c.torax))+des)
         if barra_em=='costas': br={'pega':(.36,G.y+.005,G.z),'polegar':DENTRO,'polo':(.3,.35,-1)}
         elif barra_em=='frente': br={'pega':(.25,G.y-.005,G.z),'polegar':DENTRO,'polo':(.25,-1,-.25),'punhoG':0}
@@ -334,7 +334,7 @@ def smith(mt,y):
     return b
 @ex('agachamento-smith',['Agachamento no Smith'],42,10,1,'Desça com os pés um pouco à frente','Empurre o chão e suba, soltando o ar')
 def _(c,mt):
-    yb=.10; b=smith(mt,yb); des=V((0,.09,-.03) if F else (0,.075,-.035))
+    yb=.10; b=smith(mt,yb); des=V((0,.092,.072) if F else (0,.082,.076))
     def f(e):
         q=quadril(c,mix(14,-4,e),mix(86,8,e)); i=6
         for _ in range(3): R=Matrix.Rotation(rad(i),3,'X'); G=V(q)+R@(V((0,-.022,c.torax))+des); i+=math.degrees((G.y-yb)/c.torax)
@@ -432,7 +432,7 @@ def coxas(c,mt,a0,a1,fora):
         a=mix(a0,a1,e); J=V((.108+lc*sen(a),-lc*cos(a),q.z+.015)); T=V((J.x+.02,J.y-.02,J.z-lp*.985)); senta(c,q,SEGURA(q,z),incl=-11,perna={'torn':tuple(T),'polo':(sen(a),-cos(a),.9),'ponta':(sen(a)*.8+.05,-1,.02)}); ps.location=(0,0,mix(0,.26,e))
         for g,p,b,l in zip((1,-1),P,B,A): k=V((g*(J.x-.10*sen(a)),J.y+.10*cos(a),J.z)); p.location=k; p.rotation_euler=(0,0,-g*rad(a)); estica(b,(g*.10,q.y-.34,z-.11),(k.x+g*(.12 if fora else -.12)*cos(a),k.y,z-.11)); estica(l,(k.x+g*(.12 if fora else -.12)*cos(a),k.y,z-.13),(k.x+g*(.105 if fora else -.105)*cos(a),k.y,k.z+.03))
     return f
-@ex('abdutora',['Cadeira abdutora'],22,20,0,'Feche devagar, sem soltar o peso','Abra as pernas, soltando o ar')
+@ex('abdutora',['Cadeira abdutora'],68,20,0,'Feche devagar, sem soltar o peso','Abra as pernas, soltando o ar')
 def _(c,mt): return coxas(c,mt,3,36,True)
 @ex('adutora',['Cadeira adutora'],22,20,0,'Abra devagar, sem soltar o peso','Feche as pernas, soltando o ar')
 def _(c,mt): return coxas(c,mt,38,6,False)

@@ -20,13 +20,13 @@ def _(c,mt):
     return f
 @ex('avanco-lateral',['Avanço lateral com barra'],14,10,1,'Desça sobre uma perna, com a outra esticada','Empurre o chão e volte ao meio')
 def _(c,mt):
-    b=barra(mt); des=V((0,.09,-.03) if F else (0,.075,-.035)); X=.46
+    b=barra(mt); des=V((0,.092,.072) if F else (0,.082,.076)); X=.46
     def f(e):
         zt=c.calc+math.sqrt((c.perna*.99)**2-(X-.10)**2); q=V((mix(.25,0,e),mix(.13,0,e),mix(.57,zt,e))); i=mix(30,2,e); R=Matrix.Rotation(rad(i),3,'X'); G=V(q)+R@(V((0,-.022,c.torax))+des); br=lambda s:{'pega':(.36+s*q.x,G.y+.005,G.z),'polegar':DENTRO,'polo':(.3,.35,-1)}
         c.pose({'pelve':q,'incl':i,'pesc':-i*.25,'cab':-i*.2,'braco':{'L':br(1),'R':br(-1)},'perna':{'torn':(X,0,c.calc),'polo':(.5,-1,0),'ponta':(.35,-1,0)}}); b.location=G
     return f
 def subir(c,mt,obj):
-    H=.38; yb=-.44; caixa((0,yb,H-.0375),(.80,.34,.075),mt['estofo'],ch=.025); [(cil((g*.30,yb,H-.07),(g*.30,yb,.03),.028,mt['ferro']),cil((g*.30,yb-.15,.03),(g*.30,yb+.15,.03),.026,mt['ferro'])) for g in (-1,1)]; h=Halteres(mt) if obj=='halter' else barra(mt); des=V((0,.09,-.03) if F else (0,.075,-.035)); s_=lambda x:x*x*(3-2*x); z0=c.calc+c.perna*.985; z1=H+c.calc+c.perna*.995; ya=yb+.045
+    H=.38; yb=-.44; caixa((0,yb,H-.0375),(.80,.34,.075),mt['estofo'],ch=.025); [(cil((g*.30,yb,H-.07),(g*.30,yb,.03),.028,mt['ferro']),cil((g*.30,yb-.15,.03),(g*.30,yb+.15,.03),.026,mt['ferro'])) for g in (-1,1)]; h=Halteres(mt) if obj=='halter' else barra(mt); des=V((0,.092,.072) if F else (0,.082,.076)); s_=lambda x:x*x*(3-2*x); z0=c.calc+c.perna*.985; z1=H+c.calc+c.perna*.995; ya=yb+.045
     def f(e):
         k=s_(su(e,0,.85)); q=V((0,mix(.02,ya+.02,s_(su(e,0,.60))),mix(z0,z1,k))); i=mix(14,2,e)+12*sen(180*su(e,0,.8)); S=ombros(c,q,i); s2=su(e,.14,.92); tr=V((.10,mix(.10,ya,s_(su(s2,.15,1))),mix(c.calc+.035,H+c.calc,s_(su(s2,0,.55)))+.05*sen(180*s2)))
         if obj=='halter': br={'pega':(.33,S.y-.01,S.z-math.sqrt((ALC(c)*.99)**2-.09**2)),'polegar':FRENTE,'polo':(.3,1,0)}
@@ -114,7 +114,7 @@ def _(c,mt):
 # ======== PANTURRILHA ========
 SP,DP='Suba na ponta dos pés e segure','Desça o calcanhar até esticar'
 def pant_barra(c,mt,sm):
-    caixa((0,-.10,.05),(.56,.22,.10),mt['placaA'],ch=.01); des=V((0,.09,-.03) if F else (0,.075,-.035)); q0=V((0,.10,0)); G0=q0+Matrix.Rotation(rad(5),3,'X')@(V((0,-.022,c.torax))+des); b=smith(mt,G0.y) if sm else barra(mt)
+    caixa((0,-.10,.05),(.56,.22,.10),mt['placaA'],ch=.01); des=V((0,.092,.072) if F else (0,.082,.076)); q0=V((0,.10,0)); G0=q0+Matrix.Rotation(rad(5),3,'X')@(V((0,-.022,c.torax))+des); b=smith(mt,G0.y) if sm else barra(mt)
     def f(e): T,k=ponta_pe(c,e,zb=.10); q=V((0,.10,T.z+c.perna*.992)); G=V(q)+Matrix.Rotation(rad(5),3,'X')@(V((0,-.022,c.torax))+des); c.pose({'pelve':q,'incl':5,'braco':{'pega':(.36,G.y+.005,G.z),'polegar':DENTRO,'polo':(.3,.35,-1)},'perna':{'torn':tuple(T),'polo':(.05,-1,0),**k}}); b.location=G
     return f
 @ex('panturrilha-smith',['Panturrilha no Smith'],50,10,0,DP,SP)

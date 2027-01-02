@@ -272,7 +272,7 @@ def _(c,mt):
     cil((-.6,.5,1.9),(.6,.5,1.9),.03,mt['ferro']); return terrar(c,mt,(8,34),.47,.28)
 @ex('bom-dia',['Bom dia'],60,12,1,'Incline o tronco levando o quadril para trás','Suba contraindo o bumbum, soltando o ar')
 def _(c,mt):
-    b=barra(mt); des=V((0,.09,-.03) if F else (0,.075,-.035))
+    b=barra(mt); des=V((0,.092,.072) if F else (0,.082,.076))
     def f(e):
         q=quadril(c,mix(4,2,e),mix(28,4,e)); i=mix(68,1,e); G=V(q)+Matrix.Rotation(rad(i),3,'X')@(V((0,-.022,c.torax))+des); R=Matrix.Rotation(rad(i),3,'X'); c.pose({'pelve':q,'incl':i,'pesc':-i*.2,'cab':-i*.15,'braco':{'pega':tuple(G+V((.36,0,0))),'polegar':DENTRO,'polo':tuple(R@V((.3,.35,-1)))},'perna':pe(c,.15)}); b.location=G
     return f
