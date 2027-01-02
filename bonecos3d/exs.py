@@ -402,10 +402,10 @@ def _(c,mt):
     fx=Matrix.Rotation(rad(-(90-an)),3,'X'); np_=fx@V((0,0,1)); fr=fx@V((0,-1,0)); T=pl+np_*(.0175+c.calc)-fr*.05
     car=movel(); car.rotation_euler=(rad(an),0,0) # y local = u, z local = n
     caixa((0,.34,0),(.40,.80,.07),mt['estofo'],ch=.025,pai=car); caixa((0,.34,-.06),(.50,.84,.04),mt['ferro'],ch=.006,pai=car); caixa((0,.80,.0),(.24,.16,.07),mt['estofo'],ch=.02,pai=car)
-    for g in (-1,1): caixa((g*.17,.575,.14),(.11,.07,.24),mt['estofo'],ch=.025,pai=car); cil((g*.25,.55,.0),(g*.25,.55,.20),.014,mt['ferro'],20,0,car); cil((g*.2,.66,-.10),(g*.60,.66,-.10),.022,mt['aco'],30,0,car); disco(g*.43,.20,.045,car,mt); disco(g*.48,.20,.045,car,mt)
+    for g in (-1,1): caixa((g*.17,.575,.14),(.11,.07,.24),mt['estofo'],ch=.025,pai=car); cil((g*.27,.69,.0),(g*.27,.69,.27),.014,mt['ferro'],20,0,car); cil((g*.2,.66,-.10),(g*.60,.66,-.10),.022,mt['aco'],30,0,car); disco(g*.43,.20,.045,car,mt); disco(g*.48,.20,.045,car,mt)
     L=c.perna
     def f(e):
-        d=mix(.50,L*.985,e); lat=.115; k=T+np_*0; q=T+u*math.sqrt(d*d-lat**2)-n*lat*0+(-n)*lat; q.x=0; car.location=q-n*(DOR+.035); c.pose({'pelve':q,'incl':-(90-an),'braco':{'pega':tuple(q+u*.55+n*(.10-DOR+.0)+V((.25,0,0))),'polegar':tuple(n),'polo':(1,-.3,-.6)},'perna':{'torn':(.15,T.y,T.z),'polo':(.35,-1,.35),'ponta':tuple(fr+V((.25,0,0))),'dorso':tuple(np_)}})
+        d=mix(.50,L*.985,e); lat=.115; k=T+np_*0; q=T+u*math.sqrt(d*d-lat**2)-n*lat*0+(-n)*lat; q.x=0; car.location=q-n*(DOR+.035); c.pose({'pelve':q,'incl':-(90-an),'braco':{'pega':tuple(q+u*.69+n*(.175-DOR)+V((.27,0,0))),'polegar':tuple(n),'polo':(.9,-.5,-.8)},'perna':{'torn':(.15,T.y,T.z),'polo':(.35,-1,.35),'ponta':tuple(fr+V((.25,0,0))),'dorso':tuple(np_)}})
     return f
 # ======== GLÚTEOS ========
 def quadril_cima(c,mt,obj,apoio=True,uni=False):
@@ -513,5 +513,7 @@ def _(c,mt):
 def _(c,mt):
     an=movel(); disco(.0001,.11,.035,an,mt)
     def f(e):
-        g=mix(-1,1,e); q=V((0,.05,DEIT+.02)); i=-38; S=ombros(c,q,i); G=V((.15*g,-.235 if F else -.27,.37)); c.pose({'pelve':q,'incl':i,'lomb':6,'tor':8,'pesc':8,'braco':{'L':{'pega':(G.x+.10,G.y,G.z),'polegar':(-.2,-.5,1),'polo':(.8,.5,-.8)},'R':{'pega':(-(G.x-.10),G.y,G.z),'polegar':(-.2,-.5,1),'polo':(.8,.5,-.8)}},'perna':{'torn':(.10,-.66,.12),'polo':(.05,-.3,1),'ponta':(.1,-1,.25),'dorso':(0,.25,1)}}); an.location=G
+        g=mix(-1,1,e); q=V((0,.05,DEIT+.005)); b={'pelve':q,'incl':-38,'lomb':8,'tor':8,'pesc':6,'giro':40*g,'perna':{'torn':(.10,-.60,c.calc),'polo':(.05,-.3,1),'ponta':(.1,-1,0)}}; c.pose({**b,'braco':NEUTRO()}); R=c.R['Spine_Upper']
+        G=c.H['Neck']+R@V((.06*g,-.40 if F else -.44,-.17)); l=R@V((.118,0,0)); pg=R@V((-.1,-.3,1)); po=R@V((.7,.2,-1)); es=lambda v,s:(v.x*s,v.y,v.z)
+        m=R@V((-.1,-.3,1)),R@V((.1,-.3,1)); o=R@V((.7,.2,-1)),R@V((-.7,.2,-1)); A,B=G+l,G-l; c.pose({**b,'braco':{'L':{'pega':es(A,1),'polegar':es(m[0],1),'polo':es(o[0],1)},'R':{'pega':es(B,-1),'polegar':es(m[1],-1),'polo':es(o[1],-1)}}}); an.location=G; gira(an,R@V((0,1,0)))
     return f,lambda e:.55+.45*abs(2*e-1)
