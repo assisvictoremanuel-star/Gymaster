@@ -30,6 +30,7 @@ FASE=[None] # ponto do movimento (0 a 1), para respirar e acompanhar o esforço
 DEDOS=[[(.097,.0265),(.188,.043)],[(.100,.003),(.2007,-.003)],[(.096,-.019),(.187,-.042)],[(.086,-.038),(.1475,-.0605)]]
 POLEGAR=[(.027,.036),(.062,.058),(.085,.0715),(.108,.085)]
 class Corpo:
+    solto=0 # com o pé no ar, quanto o tornozelo pode esticar (graus; 0 = sem limite)
     def __init__(s,cima,sec,inchaco={}):
         bpy.ops.import_scene.gltf(filepath=B+'pac/ecorche-body/package/models/'+SEXO+'_anatomy_mobile.glb'); bpy.data.objects.remove(bpy.data.objects['Icosphere'])
         s.ob=ob=next(o for o in bpy.data.objects if o.type=='MESH' and o.name.endswith('_Anatomy')); s.arm=next(o for o in bpy.data.objects if o.type=='ARMATURE'); me=ob.data
@@ -203,7 +204,9 @@ class Corpo:
                 nm=f'Dedo4{h_}_{L}'; filho(nm); al=al_[h_]+np.array((0,0,C3+(r_b-.0155))); alvo_d=al-ant; ant=al; dr=ab_[h_+1]-ab_[h_]; dr=dr/np.linalg.norm(dr); ad=alvo_d/np.linalg.norm(alvo_d); m_=ad*pega+dr*np.array((1,1,.15))*(1-pega); w3=lambda v:(ff*v[0]+kn*v[1]+pn*v[2]).normalized(); q_=w3(dr).rotation_difference(w3(m_)); R[nm]=q_.to_matrix()@R[h]
             s.centro={**getattr(s,'centro',{}),L:W+ff*M['x']+pn*M['p']}; s.eixo={**getattr(s,'eixo',{}),L:kk.normalized()}; s.erro={**getattr(s,'erro',{}),'mao'+L:(s.centro[L]-es(b['pega'])).length if 'pega' in b else 0}
             pe={**p['perna'],**p['perna'].get(L,{})}; t_,c_,o_='Thigh_'+L,'Shin_'+L,'Foot_'+L; filho(t_); S=H[t_]; a0,b0=s.l(t_,c_),s.l(c_,o_); l1,l2=a0.length,b0.length; W=es(pe['torn']); W0=W; d=W-S; t=min(d.length,(l1+l2)*.9985); d=d.normalized(); W=S+d*t; x=(l1*l1-l2*l2+t*t)/(2*t); q=es(pe.get('polo',(.1,-1,0))); q=(q-d*q.dot(d)).normalized(); E=S+d*x+q*math.sqrt(max(0,l1*l1-x*x)); hi=q.cross(d); h0=V((1,0,0))
-            R[t_]=quadro(E-S,hi)@quadro(a0,h0).transposed(); H[c_]=E; R[c_]=quadro(W-E,hi)@quadro(b0,h0).transposed(); H[o_]=W; R[o_]=quadro(es(pe.get('ponta',(.22,-1,0))),V(pe.get('dorso',(0,0,1))))@quadro(V((.22*sg,-1,0)),V((0,0,1))).transposed()
+            R[t_]=quadro(E-S,hi)@quadro(a0,h0).transposed(); H[c_]=E; R[c_]=quadro(W-E,hi)@quadro(b0,h0).transposed(); H[o_]=W; pt,do=es(pe.get('ponta',(.22,-1,0))).normalized(),V(pe.get('dorso',(0,0,1))); cn=(W-E).normalized()
+            if s.solto and 90-math.degrees(pt.angle(cn))>s.solto: fr=(q-cn*q.dot(cn)).normalized(); g_=math.radians(90-s.solto); pt=cn*math.cos(g_)+fr*math.sin(g_); do=-cn # pé no ar: tornozelo relaxado, sem esticar demais
+            R[o_]=quadro(pt,do)@quadro(V((.22*sg,-1,0)),V((0,0,1))).transposed()
             s.erro['pe'+L]=(W-W0).length; s.fim={**getattr(s,'fim',{}),'E'+L:H[f].copy(),'W'+L:H[h].copy(),'S'+L:H[u].copy(),'K'+L:E.copy(),'A'+L:W.copy()}
         mundo={n:Matrix.Translation(H[n])@(R[n]@s.M0[n].to_3x3()).to_4x4() for n in s.ordem}
         for n in s.ordem:

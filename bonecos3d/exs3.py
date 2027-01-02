@@ -249,7 +249,7 @@ def _(c,mt):
     return f
 @ex('crucifixo-inverso-unilateral',['Crucifixo inverso unilateral deitado'],40,20,0,'Desça devagar até o braço pender','Suba o braço para o lado, soltando o ar')
 def _(c,mt):
-    zt=.60; q=V((0,.12,zt+.115)); caixa((0,.10,zt-.0475),(.28,1.20,.075),mt['estofo'],ch=.025); caixa((0,.10,zt-.09),(.2,1.0,.03),mt['ferro'],ch=.006); [(cil((0,y,zt-.1),(0,y,.03),.03,mt['ferro']),cil((-.24,y,.03),(.24,y,.03),.026,mt['ferro'])) for y in (-.25,.5)]; cil((0,-.25,.03),(0,.5,.03),.026,mt['ferro']); h=Halteres(mt,'L',r=.052,l=.13)
+    zt=.60; q=V((0,.12,zt+.133)); caixa((0,.10,zt-.0475),(.28,1.20,.075),mt['estofo'],ch=.025); caixa((0,.10,zt-.09),(.2,1.0,.03),mt['ferro'],ch=.006); [(cil((0,y,zt-.1),(0,y,.03),.03,mt['ferro']),cil((-.24,y,.03),(.24,y,.03),.026,mt['ferro'])) for y in (-.25,.5)]; cil((0,-.25,.03),(0,.5,.03),.026,mt['ferro']); h=Halteres(mt,'L',r=.052,l=.13)
     def f(e): a=mix(2,84,e); c.pose({'pelve':q,'incl':89,'pesc':-8,'cab':-8,'braco':{'L':{'dirs':((sen(a),-.06,-cos(a)),(sen(a-10),-.10,-cos(a-10))),'polegar':FRENTE},'R':{'dirs':((.10,-.12,-1),(-.10,-.10,-1)),'mao':((-.1,-.1,-1),(0,-1,0)),'dedos':(18,22,8)}},'perna':{'torn':(.10,q.y+c.perna*.97,zt+.06),'polo':(0,0,-1),'ponta':(0,.75,-.65),'dorso':(0,-.65,-.75)}}); h.vai(c)
     return f
 @ex('remada-alta-polia',['Remada alta na polia'],40,10,0,'Desça devagar até esticar os braços','Puxe até o peito, com os cotovelos para cima')
