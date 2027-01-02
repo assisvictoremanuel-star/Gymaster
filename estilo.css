@@ -419,9 +419,9 @@ body:has(>.continuar:not([hidden]))>#descanso{bottom:calc(env(safe-area-inset-bo
 /* resumo */
 .numeros-treino{grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 14px}.numeros-treino div{background:var(--s2);border:0;border-radius:18px;padding:12px 14px}
 .numeros-treino b{font-size:28px;line-height:34px}
-.numeros-treino .volume{order:-1;grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:16px;border-radius:24px;background:linear-gradient(135deg,#323a2a,#212522 75%)}
-.volume small{display:block;font-size:15px}.volume .qual{color:var(--texto);font-weight:600;overflow-wrap:anywhere}
-.numeros-treino .volume b{font-size:clamp(44px,15.5vw,64px);line-height:1.08;letter-spacing:-.045em;color:var(--cor)}.volume .mini-corpo{width:112px}.volume em{display:block;margin-top:6px}
+.numeros-treino .kg-total{order:-1;grid-column:1/-1;display:flex;align-items:center;gap:10px;padding:16px;border-radius:24px;background:linear-gradient(135deg,#323a2a,#212522 75%)}
+.kg-total small{display:block;font-size:15px}.kg-total .qual{color:var(--texto);font-weight:600;overflow-wrap:anywhere}
+.numeros-treino .kg-total b{font-size:clamp(44px,15.5vw,64px);line-height:1.08;letter-spacing:-.045em;color:var(--cor)}.kg-total .mini-corpo{width:112px}.kg-total em{display:block;margin-top:6px}
 .recordes{background:#ffab2e1f;border-radius:18px;padding:14px 16px}.recordes h3{margin:0 0 4px;font-size:16px;color:var(--calor)}.recordes .linha{padding:5px 0;line-height:21px}.recordes b{white-space:nowrap}.recordes s{text-decoration:none;color:var(--t2);font-weight:600}
 .feitos-lista .linha{gap:12px;padding:10px 0;border-bottom:1px solid var(--linha)}.feitos-lista b{display:block;font-size:16px;line-height:20px}
 .feitos-lista .bolinha{border-radius:10px}
