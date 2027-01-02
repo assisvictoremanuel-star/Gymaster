@@ -105,7 +105,7 @@ def _(c,mt):
     n=26; L0=1.75; sg={L:[vara(.019,mt['borracha2']) for _ in range(n)] for L in 'LR'}; caixa((0,-.55-L0-.06,.07),(.16,.10,.14),mt['ferro'],ch=.01); q=quadril(c,20,50); i=28; S=ombros(c,q,i)
     def f(e):
         e%=1; B_={}; A=.13
-        for L,s in (('L',0),('R',math.pi)): z=S.z-.32+A*math.sin(PI2*e+s); B_[L]={'pega':(.20,S.y-.29,z),'polegar':mixv((0,.1,1),(0,.9,.3),0) if 0 else (-.2,.35,1),'polo':(.6,.7,-.8)}
+        for L,s in (('L',0),('R',math.pi)): z=S.z-.32+A*math.sin(PI2*e+s); B_[L]={'pega':(.20,S.y-(.245 if F else .29),z),'polegar':mixv((0,.1,1),(0,.9,.3),0) if 0 else (-.2,.35,1),'polo':(.6,.7,-.8)}
         c.pose({'pelve':q,'incl':i,'pesc':-10,'cab':-6,'braco':B_,'perna':pe(c,.20,polo=(.3,-1,0))})
         for g,L,s in ((1,'L',0),(-1,'R',math.pi)):
             H=c.centro[L]; e_=c.eixo[L]; pts=[H+V((0,.02,.07))]; 

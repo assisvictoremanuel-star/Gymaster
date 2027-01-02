@@ -56,7 +56,7 @@ def bola(mt,r=.27):
 def na_bola(c,mt,modo): # ombros no chão, calcanhares na bola
     r=.27; o=bola(mt,r); dd=DOR+.080
     def f(e):
-        if modo=='ponte': th=mix(-1,-31,e); yb=-c.torax*.92-c.perna*.80; lt=1
+        if modo=='ponte': th=mix(-1,-31,e); yb=-c.torax*.92-c.perna*(.765 if F else .80); lt=1
         else: th=mix(-24,-30,e); yb=-c.torax*.92-mix(c.perna*.82,c.perna*.48,e)
         enc,tr=V((0,cos(th),sen(th))),V((0,-sen(th),cos(th))); q=tr*(dd+(.055 if F else .03)*(1 if modo!='ponte' else e))-enc*c.torax*.92; o.location=(0,yb-.02,r); S=ombros(c,q,-90+th); T=V((.11,yb,2*r+.058)); a=mix(-10,20,e) if modo!='ponte' else 0
         c.pose({'pelve':q,'incl':-90+th,'pesc':mix(4,20,e) if modo=='ponte' else 20,'cab':8,'braco':{'punho':(.36,S.y-.45,.073),'polo':(1,0,.2),'mao':((.15,-1,-.1),(-1,0,0)),'dedos':(4,4,5)},'perna':{'torn':tuple(T),'polo':(.05,-.2,1),'ponta':(.1,-.45,.9),'dorso':(0,.9,.45)}})
@@ -71,7 +71,7 @@ def _(c,mt): return quadril_cima(c,mt,True,False)
 def _(c,mt):
     T=Torre(mt,(0,1.25),(0,-1,0),zp=.18,h=1.9); P=Puxador(mt,'corda')
     def f(e):
-        q=quadril(c,mix(8,6,e),mix(36,14,e)); i=mix(64,0,e); S=ombros(c,q,i); y=mix(.0,-.185,e); z=S.z-math.sqrt(max(.01,(ALC(c)*.95)**2-(y-S.y)**2-.154**2)); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(.055,y,z),'polegar':mixv((0,.75,-.6),(0,.2,-1),e),'polo':(.5,.6,-.2)},'perna':{'torn':(.27,0,c.calc),'polo':(.5,-1,0),'ponta':(.4,-1,0)}}); T.vai(P.vai(c,T.pol))
+        q=quadril(c,mix(8,6,e),mix(36,14,e)); i=mix(64,0,e); S=ombros(c,q,i); y=mix(.0,-.185,e); z=S.z-math.sqrt(max(.01,(ALC(c)*(.925 if F else .95))**2-(y-S.y)**2-.154**2)); c.pose({'pelve':q,'incl':i,'pesc':-i*.22,'cab':-i*.16,'braco':{'pega':(.055,y,z),'polegar':mixv((0,.75,-.6),(0,.2,-1),e),'polo':(.5,.6,-.2)},'perna':{'torn':(.27,0,c.calc),'polo':(.5,-1,0),'ponta':(.4,-1,0)}}); T.vai(P.vai(c,T.pol))
     return f
 @ex('leg-smith',['Leg press no Smith'],58,14,0,'Desça os joelhos devagar até o peito','Empurre a barra, sem travar os joelhos')
 def _(c,mt):
@@ -92,9 +92,9 @@ def _(c,mt):
     return f
 @ex('gluteo-maquina',['Glúteo na máquina'],66,10,0,'Volte a perna devagar','Empurre a perna para trás, apertando o bumbum')
 def _(c,mt):
-    ps,_z=maquina(mt,-1.05); yq=-.06; zq=ALT(c,.99); lev=vara(.022,mt['placaA']); rol=movel(); cil((-.0,0,0),(.24,0,0),.046,mt['estofo'],40,.01,rol); cil((.23,0,0),(.30,0,0),.014,mt['ferro'],20,0,rol); cil((.25,yq,zq),(.33,yq,zq),.05,mt['ferro'],40,.005); cil((.31,yq,zq),(.31,-.74,zq),.024,mt['ferro']); cil((.31,-.74,zq),(-.31,-.74,zq),.024,mt['ferro']); [cil((g*.31,-.74,0),(g*.31,-.74,1.12),.03,mt['ferro']) for g in (-1,1)]; cil((-.31,-.74,1.12),(.31,-.74,1.12),.018,mt['borracha2']); cil((-.31,-1.0,.03),(-.31,-.2,.03),.03,mt['ferro']); cil((.31,-1.0,.03),(.31,-.2,.03),.03,mt['ferro'])
+    ps,_z=maquina(mt,-1.05); YM=-.69 if F else -.74; yq=-.06; zq=ALT(c,.99); lev=vara(.022,mt['placaA']); rol=movel(); cil((-.0,0,0),(.24,0,0),.046,mt['estofo'],40,.01,rol); cil((.23,0,0),(.30,0,0),.014,mt['ferro'],20,0,rol); cil((.25,yq,zq),(.33,yq,zq),.05,mt['ferro'],40,.005); cil((.31,yq,zq),(.31,YM,zq),.024,mt['ferro']); cil((.31,YM,zq),(-.31,YM,zq),.024,mt['ferro']); [cil((g*.31,YM,0),(g*.31,YM,1.12),.03,mt['ferro']) for g in (-1,1)]; cil((-.31,YM,1.12),(.31,YM,1.12),.018,mt['borracha2']); cil((-.31,-1.0,.03),(-.31,-.2,.03),.03,mt['ferro']); cil((.31,-1.0,.03),(.31,-.2,.03),.03,mt['ferro'])
     def f(e):
-        a=mix(-16,38,e); i=mix(14,24,e); q=V((0,yq,zq)); d=V((0,sen(a),-cos(a))); n=V((0,cos(a),sen(a))); t=q+d*c.perna*.985; c.pose({'pelve':q,'incl':i,'pesc':-6,'cab':-8,'braco':{'pega':(.22,-.74,1.12),'polegar':DENTRO,'polo':(.6,.2,-1)},'perna':{'R':{'torn':(.11,yq,c.calc),'polo':(.05,-1,0),'ponta':(.15,-1,0)},'L':{'torn':(.12,t.y,t.z),'polo':(.05,-1,0),'ponta':(.05,-cos(a),-sen(a)),'dorso':(0,-sen(a),cos(a))}}}); A=c.fim['AL']; rol.location=V((0,A.y,A.z))-d*.05+n*.088; estica(lev,(.28,yq,zq),(.28,rol.location.y,rol.location.z)); ps.location=(0,0,.26*e)
+        a=mix(-16,38,e); i=mix(14,24,e); q=V((0,yq,zq)); d=V((0,sen(a),-cos(a))); n=V((0,cos(a),sen(a))); t=q+d*c.perna*.985; c.pose({'pelve':q,'incl':i,'pesc':-6,'cab':-8,'braco':{'pega':(.22,YM,1.12),'polegar':DENTRO,'polo':(.6,.2,-1)},'perna':{'R':{'torn':(.11,yq,c.calc),'polo':(.05,-1,0),'ponta':(.15,-1,0)},'L':{'torn':(.12,t.y,t.z),'polo':(.05,-1,0),'ponta':(.05,-cos(a),-sen(a)),'dorso':(0,-sen(a),cos(a))}}}); A=c.fim['AL']; rol.location=V((0,A.y,A.z))-d*.05+n*.088; estica(lev,(.28,yq,zq),(.28,rol.location.y,rol.location.z)); ps.location=(0,0,.26*e)
     return f
 @ex('aducao-polia',['Adução na polia'],14,10,0,'Volte a perna devagar','Cruze a perna na frente da outra')
 def _(c,mt):
@@ -175,7 +175,7 @@ def _(c,mt): return lambda e: chao_abd(c,mix(0,12,e),mix(0,12,e),mix(2,8,e),incl
 @ex('abdominal-canivete',['Abdominal completo com pernas dobradas'],62,16,0,'Desça devagar, esticando o corpo','Suba o tronco e os joelhos juntos')
 def _(c,mt):
     def f(e):
-        q=V((0,0,mix(DEIT+.012,.10,e))); i=mix(-90,-42,e); t=q+V((0,-mix(c.perna*.975,.50,e),mix(.05,.30,e))); c.pose({'pelve':q,'incl':i,'lomb':mix(0,10,e),'tor':mix(0,10,e),'pesc':mix(4,8,e),'cab':4,'braco':{'dirs':((mix(.10,.05,e),mix(.98,-.95,e),mix(-.02,.0,e)+.9*sen(180*e)),(mix(-.1,-.0,e),mix(1,-1,e),mix(.02,.05,e)+.9*sen(180*e))),'mao':((0,mix(1,-1,e),.05+.9*sen(180*e)),(-1 if 0 else -.9,0,.3)),'dedos':(6,8,4),'clav':(mix(-12,0,e),0)},'perna':{'torn':(.10,t.y,t.z),'polo':(.05,-.2,1),'ponta':(.05,-.9,mix(.55,.25,e)),'dorso':(0,.45,.9)}})
+        q=V((0,0,mix(DEIT+.012,.125 if F else .10,e))); i=mix(-90,-42,e); t=q+V((0,-mix(c.perna*.975,.50,e),mix(.05,.30,e))); c.pose({'pelve':q,'incl':i,'lomb':mix(0,10,e),'tor':mix(0,10,e),'pesc':mix(4,8,e),'cab':4,'braco':{'dirs':((mix(.10,.05,e),mix(.98,-.95,e),mix(-.02,.0,e)+.9*sen(180*e)),(mix(-.1,-.0,e),mix(1,-1,e),mix(.02,.05,e)+.9*sen(180*e))),'mao':((0,mix(1,-1,e),.05+.9*sen(180*e)),(-1 if 0 else -.9,0,.3)),'dedos':(6,8,4),'clav':(mix(-12,0,e),0)},'perna':{'torn':(.10,t.y,t.z),'polo':(.05,-.2,1),'ponta':(.05,-.9,mix(.55,.25,e)),'dorso':(0,.45,.9)}})
     return f
 @ex('abdominal-declinado',['Abdominal declinado'],66,16,0,'Desça devagar, sem soltar o corpo','Suba o tronco, soltando o ar')
 def _(c,mt): q=V((0,0,.60)); pn=decl(mt,q,-15); return lambda e: chao_abd(c,mix(0,14,e),mix(0,12,e),mix(2,8,e),q=q,incl=mix(-105,-62,e),pernas=pn)
@@ -240,7 +240,7 @@ def _(c,mt):
 def torcer(c,mt,cima):
     q=V((0,0,ALT(c,.95))); S=ombros(c,q,4); T=Torre(mt,(1.25,-.30),(-1,0,0),zp=1.85 if cima else .20)
     def corpo(e,b): g=mix(34,-34,s_(e)); c.pose({'pelve':q,'incl':4,'giro':g,'pesc':0,'braco':b,'perna':{'torn':(.24,0,c.calc),'polo':(.35,-1,0),'ponta':(.3,-1,0)}})
-    def cam(e): a=mix(46,-46,s_(e)); r=.50; z=mix(.16,-.42,e) if cima else mix(-.42,.16,e); r=math.sqrt(max(.01,.48**2-z*z)); return V((r*sen(a),S.y-r*cos(a),S.z+z))
+    def cam(e): a=mix(46,-46,s_(e)); r=.50; z=mix(.16,-.42,e) if cima else mix(-.42,.16,e); r=math.sqrt(max(.01,(.46 if F else .48)**2-z*z)); return V((r*sen(a),S.y-r*cos(a),S.z+z))
     return duas(c,mt,corpo,cam,T)
 @ex('rotacao-polia',['Rotação na polia'],14,12,0,'Volte devagar, controlando o giro','Puxe em diagonal para baixo, girando o tronco')
 def _(c,mt): return torcer(c,mt,True)
