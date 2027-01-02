@@ -267,9 +267,16 @@ def _(c,mt): return rodar(c,mt,True)
 def _(c,mt): return rodar(c,mt,False)
 @ex('rotacao-externa-halter',['Rotação externa com halter'],14,20,0,'Desça devagar, cotovelo junto do corpo','Gire o antebraço para cima',incha=.006)
 def _(c,mt):
-    # deitado de lado, sobre o lado direito: cabeça para -x
-    h=Halteres(mt,'L',r=.045,l=.115); q=V((0,0,.235 if F else .228))
-    def f(e): a=mix(-38,62,e); lado(c,q,{'L':{'dirs':((1,0,.02),(0.0,-cos(a),sen(a))),'polegar':(-1,0,0)},'R':{'dirs':((1,-.50,-.10),(1,-.30,.04)),'mao':((1,-.2,-.02),(0,-.2,1)),'dedos':(12,18,5)}}); h.vai(c)
+    # deitado de lado no banco, sobre o lado direito: cabeça para -x, a mão de baixo apoiada no chão
+    h=Halteres(mt,'L',r=.045,l=.115); T=.46; caixa((.31,0,T-.0375),(1.16,.30,.075),mt['estofo'],ch=.025); caixa((.31,0,T-.0875),(1.04,.22,.03),mt['ferro'],ch=.006)
+    for x in (-.12,.74): cil((x,0,T-.09),(x,0,.03),.028,mt['ferro']); cil((x,-.24,.03),(x,.24,.03),.026,mt['ferro'])
+    nome={g.index:g.name for g in c.ob.vertex_groups}; d=np.array([bool(len(v.groups)) and nome[max(v.groups,key=lambda g:g.weight).group] in ('Pelvis','Spine_Lower','Spine_Upper','Thigh_R','Thigh_L') for v in c.ob.data.vertices]); zq=[T+.20]
+    def f(e):
+        a=mix(-38,62,e); q=V((0,0,zq[0])); S=getattr(c,'fim',{}).get('SR',V((-.45,0,T+.08)))
+        lado(c,q,{'L':{'dirs':((1,0,.02),(0.0,-cos(a),sen(a))),'polegar':(-1,0,0)},'R':{'punho':(-S.x+.10,S.y-.17,MZ),'polo':(1,.5,.25),'mao':((.35,-1,-.12),(-1,-.35,0)),'dedos':(4,4,5)}},
+            {'L':{'torn':(c.perna*.94,-.05,T+.175),'polo':(0,-1,.1),'ponta':(.2,-1,-.05),'dorso':(-1,-.1,.1)},'R':{'torn':(-c.perna*.94,-.02,T+.055),'polo':(0,-1,.1),'ponta':(-.2,-1,0),'dorso':(-1,-.1,.1)}}); h.vai(c)
+    for _ in range(3): # quadril e cintura encostados no estofado
+        f(.5); m=malha(c)[:len(d)]; k=d&(m[:,0]>-.27); zq[0]-=float(m[k,2].min())-(T-.008)
     return f
 def lado(c,q,br,perna=None,**k): # de lado: cabeça para -x, frente para -y, ombro esquerdo para cima
     c.pose({'pelve':q,'base':Matrix.Rotation(rad(-82),3,'Y'),'braco':br,'perna':perna or {'L':{'torn':(c.perna*.86,-.16,q.z+.07),'polo':(0,-1,.1),'ponta':(.2,-1,-.05),'dorso':(-1,-.1,.1)},'R':{'torn':(-c.perna*.86,-.02,.055),'polo':(0,-1,.1),'ponta':(-.2,-1,0),'dorso':(-1,-.1,.1)}},**k})
