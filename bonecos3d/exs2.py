@@ -21,7 +21,7 @@ def puxam(c,TS):
 def decl(mt,q,th): # banco declinado com apoio das pernas
     enc,tr=V((0,cos(th),sen(th))),V((0,-sen(th),cos(th))); p=q+enc*.30-tr*(DOR+.0375); caixa(p,(.29,.98,.075),mt['estofo'],(th,0,0),.025); caixa(p-tr*.05,(.21,.9,.03),mt['ferro'],(th,0,0),.006)
     for k in (-.34,.36): a=p+enc*k-tr*.06; cil(a,(0,a.y,.03),.028,mt['ferro']); cil((-.24,a.y,.03),(.24,a.y,.03),.026,mt['ferro'])
-    K=q+V((0,-.40,.06)); cil((-.2,K.y-.005,K.z-(.190 if F else .177)),(.2,K.y-.005,K.z-(.190 if F else .177)),.045,mt['estofo'],40,.01); cil((0,K.y-.005,K.z-(.190 if F else .177)),(0,p.y-.38,p.z-.02),.02,mt['ferro']); cil((-.2,K.y-.175,K.z-.33),(.2,K.y-.175,K.z-.33),.045,mt['estofo'],40,.01); cil((0,K.y-.005,K.z-(.190 if F else .177)),(0,K.y-.175,K.z-.33),.018,mt['ferro'])
+    K=q+V((0,-.40,.06)); cil((-.2,K.y+.070,K.z-(.190 if F else .177)),(.2,K.y+.070,K.z-(.190 if F else .177)),.045,mt['estofo'],40,.01); cil((0,K.y+.070,K.z-(.190 if F else .177)),(0,p.y-.38,p.z-.02),.02,mt['ferro']); cil((-.2,K.y-.175,K.z-.33),(.2,K.y-.175,K.z-.33),.045,mt['estofo'],40,.01); cil((0,K.y+.070,K.z-(.190 if F else .177)),(0,K.y-.175,K.z-.33),.018,mt['ferro'])
     return {'torn':(.13,q.y-.455,q.z-.335),'polo':(.1,-.5,1),'ponta':(.15,-.9,-.45),'dorso':(0,-.45,.9)}
 def prensa(c,mt,th,x0,x1,along,alt_,vai,pol=DENTRO,polo=(.62,-.72,-.55),yt=-.01,topo=.985,reto=None,so=None,outro=None):
     q=V((0,0,PZF if th>=0 else .60)); pn=None
