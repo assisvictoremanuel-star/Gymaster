@@ -220,9 +220,9 @@ function recorte(nomes, cena) {
     return `${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}</g><g fill="url(#rc-cabeca)"><path d="${CABECA}"/><path d="${CABECA}" transform="matrix(-1 0 0 1 200 0)"/></g>`;
   };
   const deCostas = alvos.reduce((n, k) => n + SO_COSTAS.includes(k) - SO_FRENTE.includes(k), 0) > 0;
-  const lado = inteiro ? 250 : 124, y = inteiro ? 0 : Math.max(52, Math.round(centro - 62));
-  const quadro = !cena ? `${100 - lado / 2} ${y} ${lado} ${lado}` : inteiro ? '0 0 360 412' : ys.every(perna) ? '0 190 360 222' : '0 62 360 176';
-  return `<svg class="recorte ${inteiro ? 'inteiro' : ''}" viewBox="${quadro}" preserveAspectRatio="xMidYMin ${cena ? 'meet' : 'slice'}" aria-hidden="true">
+  const lado = inteiro ? 420 : 220, y = inteiro ? 0 : Math.max(0, Math.round(centro - 105));
+  const quadro = !cena ? `${100 - lado / 2} ${y} ${lado} ${lado}` : inteiro ? '0 0 360 412' : ys.every(perna) ? '-55 140 470 280' : '-55 0 470 262';
+  return `<svg class="recorte ${inteiro ? 'inteiro' : ''}" viewBox="${quadro}" preserveAspectRatio="${cena ? 'xMidYMin' : 'xMidYMid'} meet" aria-hidden="true">
     <defs><linearGradient id="rc-ativo" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffd079"/><stop offset=".45" stop-color="#ffab2e"/><stop offset="1" stop-color="#e67a12"/></linearGradient>
       <linearGradient id="rc-apoio" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#a87c3c"/><stop offset="1" stop-color="#6b4a20"/></linearGradient>
       <linearGradient id="rc-base" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#6d766e"/><stop offset="1" stop-color="#3b423c"/></linearGradient>
@@ -538,7 +538,7 @@ function telaObjetivos() {
     ${cartaoMedidas()}
     ${musculosDaSemana()}
     <div class="lista"><button data-a="mes">${icone('calendario')}<span class="cresce">Calendário de treinos</span>${icone('seta')}</button></div>
-    <p class="versao">Gymaster · versão 33</p>`;
+    <p class="versao">Gymaster · versão 34</p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
