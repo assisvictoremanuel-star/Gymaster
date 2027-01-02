@@ -64,7 +64,12 @@ def na_bola(c,mt,modo): # ombros no chão, calcanhares na bola
 @ex('flexora-bola',['Flexora na bola'],62,14,0,'Estique as pernas devagar, quadril no alto','Puxe a bola em direção ao bumbum')
 def _(c,mt): return na_bola(c,mt,'flexora')
 @ex('ponte-bola',['Ponte com bola'],62,14,0,'Desça o quadril devagar','Suba o quadril até alinhar o corpo')
-def _(c,mt): return na_bola(c,mt,'ponte')
+def _(c,mt): # costas na bola, pés no chão
+    r=.26; o=bola(mt,r); o.location=(0,.16,r); k=c.torax*.80
+    def f(e):
+        th=mix(30,-1,e); enc,tr=V((0,cos(th),sen(th))),V((0,-sen(th),cos(th))); q=V((0,.16,r))+tr*(r-.022+DOR)-enc*k
+        c.pose({'pelve':q,'incl':-90+th,'pesc':mix(8,24,e),'cab':mix(6,14,e),'braco':cruz(c,q,-90+th),'perna':{'torn':(.16,-.70,c.calc),'polo':(.15,-.4,1),'ponta':(.2,-1,0)}})
+    return f
 @ex('ponte-barra',['Ponte de glúteo com barra'],58,14,0,'Desça o quadril devagar','Suba o quadril apertando o bumbum')
 def _(c,mt): return quadril_cima(c,mt,True,False)
 @ex('pull-through',['Pull through na polia'],66,12,0,'Leve o quadril para trás, costas retas','Volte até ficar ereto, apertando o bumbum')
