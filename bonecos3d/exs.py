@@ -31,11 +31,15 @@ def voar(c,mt,th):
 def _(c,mt): return voar(c,mt,0)
 @ex('crucifixo-inclinado',['Crucifixo inclinado com halteres'],32,30,1,'Abra devagar, com o cotovelo um pouco dobrado','Feche como num abraço, soltando o ar')
 def _(c,mt): return voar(c,mt,32)
+def concha(c,h,posa,d,d2,b,x=.050,vira=0,**mais): # duas mãos por baixo da cabeça do halter, palmas para cima; b = ângulo do halter no plano y-z
+    u=V((0,cos(b),sen(b))); ff=V((-.07,sen(b),-cos(b))).normalized(); kk=u.cross(ff); g={'mao':(ff,kk),'dedos':(5,16,6),**mais}
+    posa({'dirs':(d,d2),**g}); W,E,S=(c.fim[k+'L'] for k in 'WES'); posa({'punho':(x,W.y,W.z),'polo':E-(S+W)/2,**g})
+    m=meio(c); m.x=0; h.location=m+V((0,sen(b),-cos(b)))*.022-u*.087; gira(h,u)
 @ex('pullover',['Pullover com halter'],75,20,1,'Leve o halter para trás da cabeça','Puxe de volta até acima do peito')
 def _(c,mt):
     q=V((0,0,.503 if not F else .520)); banco(mt,q,0); h=halter(mt,.07,.15)
     def f(e):
-        a0=mix(50 if F else 25,87,e); a=mix(12 if F else -3,86,e); d=V((-.13 if F else -.19,cos(a0),sen(a0))); d2=V((-.30 if F else -.37,cos(a-5),sen(a-5))); deita(c,q,0,{'dirs':(d,d2),'mao':(d2,(-.5,-sen(a),cos(a))),'dedos':(25,35,10)}); m=meio(c); h.location=m-V((0,cos(a),sen(a)))*(.118 if F else .105); gira(h,(0,cos(a),sen(a)))
+        a0=mix(52 if F else 32,87,e); a=mix(20 if F else 6,86,e); d=V((-.13 if F else -.19,cos(a0),sen(a0))); d2=V((-.30 if F else -.37,cos(a-5),sen(a-5))); concha(c,h,lambda g:deita(c,q,0,g),d,d2,mix(86,80,e))
     return f
 @ex('flexao',['Flexão de braços'],62,16,1,'Desça com o corpo reto','Empurre o chão, soltando o ar')
 def _(c,mt):
@@ -274,7 +278,7 @@ def _(c,mt):
 def _(c,mt):
     q=V((0,0,.56)); banco(mt,q,82,comp=.52); h=halter(mt,.07,.15)
     def f(e):
-        g=mix(128,15 if F else 9,e); d=V((-.20,.13 if F else .04,1)); d2=V((-.34,sen(g),cos(g))); senta(c,q,{'dirs':(d,d2),'mao':(d2,(-.5,-cos(g),sen(g))),'dedos':(25,35,10),'clav':(-14,0)},incl=-6); m=meio(c); x=V((0,sen(g),cos(g))); h.location=m-x*.105 if 0 else m+V((0,0,-.105)); gira(h,(0,0,1))
+        g=mix(124,26,e); d=V((-.20,.13 if F else .04,1)); d2=V((-.34,sen(g),cos(g))); concha(c,h,lambda w:senta(c,q,w,incl=-6),d,d2,mix(90,87,e),clav=(-14,0))
     return f
 @ex('triceps-coice',['Tríceps coice'],66,12,0,'Volte devagar, com o cotovelo parado','Estique o braço para trás, soltando o ar',incha=.011)
 def _(c,mt):
