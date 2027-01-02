@@ -120,11 +120,11 @@ function semana() {
   const dias = [...'STQQSSD'].map((letra, i) => {
     const x = new Date(d); x.setDate(d.getDate() + i);
     const iso = new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-    return { letra, dia: x.getDate(), iso, feito: dados.registros.some(r => r.data === iso) };
+    return { letra, dia: x.getDate(), iso, feito: dados.registros.some(r => r.data === iso), plano: dados.treinos.some(t => t.dias?.includes(i)) };
   });
-  const n = dias.filter(x => x.feito).length;
-  return `<button class="semana" data-a="mes" aria-label="Ver calendário do mês"><b>${n ? `${n} ${n === 1 ? 'dia' : 'dias'} nesta semana` : 'Comece a semana'}</b>
-    <div class="dias">${dias.map(x => `<div class="${x.feito ? 'feito' : ''} ${x.iso === hoje() ? 'hoje' : ''}"><small>${x.letra}</small><span>${x.dia}</span></div>`).join('')}</div></button>`;
+  const n = dias.filter(x => x.feito).length, p = dias.filter(x => x.plano).length;
+  return `<button class="semana" data-a="mes" aria-label="Ver calendário do mês"><span class="linha"><b>${n ? `${n} ${n === 1 ? 'dia' : 'dias'} nesta semana` : 'Comece a semana'}</b><small>${p ? `${p} ${p === 1 ? 'planejado' : 'planejados'}` : 'Calendário'} ${icone('seta')}</small></span>
+    <span class="dias">${dias.map(x => `<span class="dia ${x.feito ? 'feito' : x.plano ? 'plano' : ''} ${x.iso === hoje() ? 'hoje' : ''}"><small>${x.letra}</small><b>${x.dia}</b><i>${x.feito ? icone('certo') : ''}</i></span>`).join('')}</span></button>`;
 }
 
 const vazioCom = (ic, titulo, texto) => `<div class="vazio"><span>${icone(ic)}</span><b>${titulo}</b><p>${texto}</p></div>`;
@@ -162,25 +162,79 @@ function lerTreino(texto) {
 }
 
 const quantos = t => `${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}${t.dias?.length ? ' · ' + t.dias.map(d => DIAS[d]).join(', ') : ''}`;
+// Altura de cada músculo no boneco: diz onde enquadrar o recorte
+const ALTURA = { neck: 62, traps: 82, shoulders: 105, chest: 106, 'middle back': 115, biceps: 137, triceps: 136, lats: 148, abdominals: 172, 'lower back': 180, forearms: 190, abductors: 215, glutes: 224, adductors: 240, quadriceps: 255, hamstrings: 276, calves: 345 };
+const SO_COSTAS = ['traps', 'triceps', 'calves', 'middle back', 'lats', 'lower back', 'glutes', 'hamstrings'], SO_FRENTE = ['chest', 'biceps', 'abdominals', 'quadriceps', 'adductors'];
+// Recorte do boneco nos músculos do treino. cena = ilustração larga com frente e costas; sem ela, um quadrado para listas
+function recorte(nomes, cena) {
+  const achados = nomes.map(n => MUSCULOS[n]).filter(Boolean), alvos = achados.flatMap(m => m[0]).filter(k => ALTURA[k]);
+  const p = new Set(alvos), s = new Set(achados.flatMap(m => m[1])), ys = alvos.map(k => ALTURA[k]);
+  const centro = ys.length ? ys.reduce((a, b) => a + b) / ys.length : 106, perna = y => y > 200;
+  const inteiro = !ys.length || (ys.some(perna) && !ys.every(perna));
+  const vista = costas => {
+    const [musculos, neutro, fibras] = costas ? [COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS] : [FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE];
+    const cor = k => p.has(k) ? 'url(#rc-ativo)' : s.has(k) ? 'url(#rc-apoio)' : 'url(#rc-base)';
+    const metade = `<path d="${SILHUETA}" fill="#1d211e"/><g stroke="#0e100f" stroke-width=".9" stroke-linejoin="round"><path d="${neutro}" fill="#333934"/>${Object.entries(musculos).map(([k, d]) => `<path d="${d}" fill="${cor(k)}"/>`).join('')}</g>
+      <path d="${Object.values(musculos).join('')}" fill="url(#rc-luz)"/><path d="${fibras}" fill="none" stroke="#0b0d10" stroke-opacity=".3" stroke-width=".8" stroke-linecap="round"/>`;
+    return `${metade}<g transform="matrix(-1 0 0 1 200 0)">${metade}</g><g fill="url(#rc-cabeca)"><path d="${CABECA}"/><path d="${CABECA}" transform="matrix(-1 0 0 1 200 0)"/></g>`;
+  };
+  const deCostas = alvos.reduce((n, k) => n + SO_COSTAS.includes(k) - SO_FRENTE.includes(k), 0) > 0;
+  const lado = inteiro ? 250 : 124, y = inteiro ? 0 : Math.max(52, Math.round(centro - 62));
+  const quadro = !cena ? `${100 - lado / 2} ${y} ${lado} ${lado}` : inteiro ? '0 0 360 412' : ys.every(perna) ? '0 190 360 222' : '0 62 360 176';
+  return `<svg class="recorte ${inteiro ? 'inteiro' : ''}" viewBox="${quadro}" preserveAspectRatio="xMidYMin ${cena ? 'meet' : 'slice'}" aria-hidden="true">
+    <defs><linearGradient id="rc-ativo" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#ffd079"/><stop offset=".45" stop-color="#ffab2e"/><stop offset="1" stop-color="#e67a12"/></linearGradient>
+      <linearGradient id="rc-apoio" x1="0" y1="0" x2=".7" y2="1"><stop offset="0" stop-color="#a87c3c"/><stop offset="1" stop-color="#6b4a20"/></linearGradient>
+      <linearGradient id="rc-base" x1="0" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#6d766e"/><stop offset="1" stop-color="#3b423c"/></linearGradient>
+      <linearGradient id="rc-cabeca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#59615a"/><stop offset="1" stop-color="#2b302c"/></linearGradient>
+      <radialGradient id="rc-luz" cx=".35" cy=".25" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></radialGradient></defs>
+    ${cena ? `<g transform="translate(-10)">${vista(false)}</g><g transform="translate(170)">${vista(true)}</g>` : vista(deCostas)}</svg>`;
+}
+const nomesDe = t => t.itens.map(i => i.nome);
+const seriesDe = t => t.itens.reduce((n, i) => n + alvoSeries(i), 0);
+// Conta 40 s por série mais o descanso. Com cardio de tempo livre não dá para prever
+const minutosDe = t => t.itens.some(i => /tempo/.test(i.reps)) ? 0 : Math.round(t.itens.reduce((n, i) => n + alvoSeries(i) * (40 + (Number(i.descanso) || 90)), 0) / 60);
+const fatos = t => `<span class="fatos">${[[t.itens.length, t.itens.length === 1 ? 'exercício' : 'exercícios'], [seriesDe(t), 'séries'], minutosDe(t) ? [minutosDe(t), 'min previstos'] : 0].filter(Boolean).map(([v, n]) => `<span><b>${v}</b><small>${n}</small></span>`).join('')}</span>`;
+const musculosDe = t => [...new Set(t.itens.flatMap(i => MUSCULOS[i.nome]?.[0] || []))].map(k => NOMES_MUSCULOS[k]).filter(Boolean).slice(0, 4).map((n, i) => i ? n.toLowerCase() : n).join(', ');
 // Na aba Treino a linha leva a treinar; na aba Montar, a editar
-const linhaTreino = (t, montar) => `<button class="treino" data-a="abrirTreino" data-id="${t.id}">
-    ${montar ? miniCorpo(t.itens.map(i => i.nome)) : foto(t.itens[0]?.nome)}<span class="cresce"><b>${esc(t.nome)}</b><small>${quantos(t)}</small></span><span class="acao">${montar ? 'Editar' : 'Treinar'}</span></button>`;
-const heroi = (t, rotulo) => `<button class="heroi" data-a="abrirTreino" data-id="${t.id}"><span class="cresce"><span class="rotulo">${rotulo}</span><b>${esc(t.nome)}</b>
-    <small>${t.itens.length} ${t.itens.length === 1 ? 'exercício' : 'exercícios'}${t.itens.length ? ' · ' + [...new Set(t.itens.map(i => grupoDe(i.nome)))].filter(Boolean).slice(0, 3).join(', ') : ''}</small>
-    <span class="ver">Ver treino ${icone('seta')}</span></span>${miniCorpo(t.itens.map(i => i.nome))}</button>`;
+const linhaTreino = (t, montar) => `<button class="treino ${t.nome.length > 24 ? 'longo' : ''} ${/\S{15}/.test(t.nome) ? 'parte' : ''}" data-a="abrirTreino" data-id="${t.id}">
+    <span class="quadro">${recorte(nomesDe(t))}</span><span class="cresce"><b>${esc(t.nome)}</b><small>${quantos(t)}</small>${musculosDe(t) ? `<small class="alvos">${musculosDe(t)}</small>` : ''}</span><span class="acao" role="img" aria-label="${montar ? 'Editar' : 'Treinar'}">${icone(montar ? 'lapis' : 'seta')}</span></button>`;
+// Cartaz do topo: o boneco aceso nos músculos do treino
+const heroi = (t, rotulo, acao, classe = '') => {
+  const feitos = t.itens.filter(completo).length, n = t.nome.length;
+  return `<button class="heroi ${classe}" data-a="abrirTreino" data-id="${t.id}"><span class="palco">${recorte(nomesDe(t), true)}</span>
+    <span class="legenda-heroi"><span class="rotulo">${rotulo}</span><b class="nome ${n > 34 ? 'enorme' : n > 20 ? 'longo' : ''}">${esc(t.nome)}</b>${musculosDe(t) ? `<small class="alvos">${musculosDe(t)}</small>` : ''}
+    ${feitos ? `<span class="andamento"><small>${feitos} de ${t.itens.length} ${feitos === 1 && t.itens.length === 1 ? 'feito' : 'feitos'}</small><span class="segs">${t.itens.map(x => `<i class="${completo(x) ? 'ok' : ''}"></i>`).join('')}</span></span>` : t.itens.length ? fatos(t) : ''}
+    <span class="ver">${acao || (feitos === t.itens.length && feitos ? 'Ver treino' : feitos ? 'Continuar' : 'Bora treinar')} ${icone('seta')}</span></span></button>`;
+};
+const heroiVazio = () => `<div class="heroi"><span class="palco">${recorte([], true)}</span><div class="legenda-heroi"><span class="rotulo">Seu corpo começa apagado</span><b class="nome longo">Cada treino acende um músculo</b>
+    <small class="alvos">Monte o primeiro e veja aqui o que você vai trabalhar.</small><button class="principal largo" data-a="irMontar">${icone('mais')} Montar meu treino</button></div></div>`;
+// Nenhum treino com músculo descansado: mostra quem está se recuperando
+const heroiFolga = () => `<div class="heroi folga"><span class="palco">${recorte(Object.keys(MUSCULOS).filter(n => dados.registros.some(r => r.nome === n && Date.parse(hoje()) - Date.parse(r.data) < 2 * DIA)), true)}</span><div class="legenda-heroi"><span class="rotulo">Recuperação</span><b class="nome longo">Hoje vale descansar</b>
+    <small class="alvos">Os músculos dos seus treinos ainda estão se recuperando. Se quiser treinar mesmo assim, escolha abaixo.</small></div></div>`;
+// A semana como fita de recortes: cada dia mostra o músculo do treino marcado
+function planoSemana() {
+  if (!dados.treinos.some(t => t.dias?.length)) return '';
+  return `<div class="plano-semana">${[...'STQQSSD'].map((letra, i) => {
+    const t = dados.treinos.find(x => x.dias?.includes(i));
+    return `<div class="${i === diaSemana() ? 'hoje' : ''}"><small>${letra}</small>${t ? `<button data-a="abrirTreino" data-id="${t.id}" aria-label="${DIAS[i]}: ${esc(t.nome)}">${recorte(nomesDe(t))}</button>` : `<span role="img" aria-label="${DIAS[i]}: livre"></span>`}</div>`;
+  }).join('')}</div>`;
+}
 
 // Aba Treino: escolher, iniciar e fazer. Nada é montado aqui.
 function telaTreinos() {
   const t = dados.treinos.find(t => t.id === aberto);
   if (!t) {
     const andando = dados.treinos.find(x => x.id === emAndamento()?.treino), deHojeT = treinosDeHoje().filter(x => x !== andando);
-    const outros = dados.treinos.filter(x => x !== andando && !deHojeT.includes(x));
-    return `<header>${marca}<h1>Bora treinar</h1></header>
-    ${andando ? heroi(andando, 'Voltar ao treino em andamento') : ''}
-    ${deHojeT.map(x => heroi(x, 'Treino de hoje')).join('')}
+    const pronto = x => x.itens.length && x.itens.every(completo), sugerido = !andando && !deHojeT.length && sugestao(corpoAtual()).t;
+    const capa = andando || deHojeT.find(x => !pronto(x)) || deHojeT[0] || sugerido;
+    const tambem = deHojeT.filter(x => x !== capa), outros = dados.treinos.filter(x => x !== capa && !tambem.includes(x));
+    const data = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' }).replace('-feira', '');
+    return `<header class="abertura">${marca}<h1>${data}</h1></header>
+    ${!dados.treinos.length ? heroiVazio() : !capa ? (dados.treinos.some(x => x.itens.length) ? heroiFolga() : '') : capa === andando ? heroi(capa, 'Voltar ao treino em andamento', 'Continuar', 'andando')
+      : capa === sugerido ? heroi(capa, 'Sugestão para hoje', '', 'treino') : heroi(capa, pronto(capa) ? 'Concluído hoje' : 'Treino de hoje')}
+    ${tambem.length ? `<h2>Também hoje</h2><div class="pilha">${tambem.map(x => linhaTreino(x)).join('')}</div>` : ''}
     ${semana()}
-    ${!dados.treinos.length ? `<h2>Escolha o treino</h2>${vazioCom('halter', 'Nenhum treino ainda', 'Monte o primeiro na aba Montar.')}<button class="principal largo" data-a="irMontar">Montar meu treino</button>`
-      : outros.length ? `<h2>${outros.length < dados.treinos.length ? 'Outros treinos' : 'Escolha o treino'}</h2>${outros.map(x => linhaTreino(x)).join('')}` : ''}
+    ${outros.length ? `<h2>${capa ? 'Outros treinos' : 'Escolha o treino'}</h2><div class="pilha">${outros.map(x => linhaTreino(x)).join('')}</div>` : ''}
     ${cartaoCorpo()}
     ${lembrete()}`;
   }
@@ -206,23 +260,23 @@ function telaTreinos() {
 // Aba Montar: criar e editar os treinos
 function telaMontar() {
   const t = dados.treinos.find(t => t.id === aberto);
-  if (!t) return `<header><h1>Meus treinos</h1></header>
-    ${dados.treinos.map(x => linhaTreino(x, true)).join('') || vazioCom('lapis', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
+  if (!t) return `<header><h1>Meus treinos</h1></header>${planoSemana()}
+    ${dados.treinos.length ? `<div class="pilha">${dados.treinos.map(x => linhaTreino(x, true)).join('')}</div>` : vazioCom('lapis', 'Nenhum treino ainda', 'Crie o primeiro e escolha os exercícios.')}
     <button class="principal largo" data-a="novoTreino">${icone('mais')} Novo treino</button>
-    <button class="largo" data-a="receberTreino">Receber treino de um amigo</button>`;
-  return `<div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
+    <button class="largo discreto" data-a="receberTreino">${icone('receber')} Receber treino de um amigo</button>`;
+  return `<div class="cena-editar"><div class="linha barra-topo"><button class="redondo" data-a="voltar" aria-label="Voltar">${icone('voltar')}</button>
     <button class="redondo" data-a="menuTreino" aria-label="Opções do treino">${icone('pontos')}</button></div>
-    <header class="cabeca-treino"><div class="cresce"><small>Editando</small><h1>${esc(t.nome)}</h1></div>${miniCorpo(t.itens.map(i => i.nome))}</header>
-    ${t.itens.length > 1 ? '<p class="fraco">Use as setas para mudar a ordem. Toque no exercício para editar.</p>' : ''}
-    ${t.itens.map((it, i) => `<div class="cartao exercicio montagem"><span class="n">${i + 1}</span>
-        <button class="editavel" data-a="editarItem" data-i="${i}">${foto(it.nome)}
-          <span class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)} · ${it.descanso || 90} s</small></span></button>
+    <div class="palco">${recorte(nomesDe(t), true)}</div>
+    <header><small>Editando</small><h1 class="${t.nome.length > 20 ? 'longo' : ''}">${esc(t.nome)}</h1>${t.itens.length ? fatos(t) : ''}</header></div>
+    ${t.itens.length ? `<div class="sequencia">${t.itens.map((it, i) => `<div class="cartao exercicio montagem">
+        <button class="editavel" data-a="editarItem" data-i="${i}"><span class="capa-item">${foto(it.nome)}<span class="n">${i + 1}</span></span>
+          <span class="cresce"><b>${esc(it.nome)}</b><small>${esc(it.series)} × ${esc(it.reps)}</small><small class="pausa">${it.descanso || 90} s de descanso</small></span></button>
         <div class="ordem"><button data-a="mover" data-i="${i}" data-v="-1" aria-label="Subir ${esc(it.nome)}" ${i ? '' : 'disabled'}>${icone('cima')}</button>
-          <button data-a="mover" data-i="${i}" data-v="1" aria-label="Descer ${esc(it.nome)}" ${i < t.itens.length - 1 ? '' : 'disabled'}>${icone('baixo')}</button></div></div>`).join('')
-      || vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
+          <button data-a="mover" data-i="${i}" data-v="1" aria-label="Descer ${esc(it.nome)}" ${i < t.itens.length - 1 ? '' : 'disabled'}>${icone('baixo')}</button></div></div>`).join('')}</div>`
+      : vazioCom('halter', 'Treino vazio', 'Escolha os exercícios deste treino.')}
     <button class="principal largo" data-a="escolher">${icone('mais')} Escolher exercícios</button>
-    ${t.itens.length ? '<button class="largo" data-a="fazerTreino">Ir treinar</button>' : ''}
-    ${t.itens.length ? `<div class="passos resumo-musculos">${mapaMuscular(t.itens.map(i => i.nome), 'Músculos deste treino')}</div>` : ''}`;
+    ${t.itens.length ? `<button class="largo" data-a="fazerTreino">${icone('tocar')} Ir treinar</button>` : ''}
+    ${t.itens.length ? `<div class="passos resumo-musculos">${mapaMuscular(nomesDe(t), 'Músculos deste treino')}</div>` : ''}`;
 }
 
 const topo = (titulo, voltar = '') => `<div class="linha topo">${voltar ? `<button class="redondo" data-a="grupo" data-g="${voltar}" aria-label="Voltar aos exercícios">${icone('voltar')}</button>` : ''}<h2 class="cresce">${esc(titulo)}</h2><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>`;

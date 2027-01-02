@@ -167,10 +167,13 @@ const textoSugestao = s => s.t && treinosDeHoje().length && !treinosDeHoje().inc
 function cartaoCorpo() {
   const m = corpoAtual(), s = sugestao(m);
   const top = Object.entries(m).filter(([, x]) => x.xp).sort((a, b) => b[1].xp - a[1].xp).slice(0, 3);
+  const conta = e => Object.values(m).filter(x => x.estado === e).length;
+  const anel = (k, x) => `<span class="patamar"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28"/><circle class="anda" cx="32" cy="32" r="28" pathLength="100" stroke-dasharray="${Math.max(2, x.pct)} 100"/><text x="32" y="33">${x.nivel}</text></svg><span><b>${NOMES_MUSCULOS[k]}</b><small>Nível ${x.nivel}</small></span></span>`;
   return `<h2>Seu corpo</h2><button class="vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">
-    ${figuraViva(m)}${legendaViva()}
-    <span class="niveis-topo">${top.length ? top.map(([k, x]) => `<span><small>${NOMES_MUSCULOS[k]}</small><b>Nível ${x.nivel}</b><span class="barra"><i style="width:${x.pct}%"></i></span></span>`).join('') : '<small class="cresce centro">Anote um treino para o corpo acender.</small>'}</span>
-    <span class="sugestao">${textoSugestao(s)}</span></button>`;
+    ${figuraViva(m)}
+    <span class="estados">${Object.entries(ESTADOS).map(([e, [cor, nome]]) => `<span><b>${conta(e)}</b><small><i style="background:${cor || '#697169'}"></i>${nome}</small></span>`).join('')}</span>
+    ${top.length ? `<span class="patamares">${top.map(([k, x]) => anel(k, x)).join('')}</span>` : '<small class="centro">Anote um treino para o corpo acender.</small>'}
+    <span class="sugestao"><span class="cresce">${textoSugestao(s)}</span>${icone('seta')}</span></button>`;
 }
 const niveis = () => Object.fromEntries(Object.entries(corpoAtual()).map(([k, x]) => [k, x.nivel]));
 
