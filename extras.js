@@ -254,21 +254,28 @@ function verMes() {
 function musculosDaSemana() {
   const desde = inicioSemana(), total = Object.fromEntries(Object.keys(EXERCICIOS).filter(g => g !== 'Cardio').map(g => [g, 0]));
   dados.registros.filter(r => r.data >= desde).forEach(r => { const g = grupoDe(r.nome); if (g in total) total[g] += r.series?.length || 1; });
-  const maior = Math.max(10, ...Object.values(total));
+  const maior = Math.max(20, ...Object.values(total));
   const feitos = Object.entries(total).filter(([, n]) => n), zerados = Object.keys(total).filter(g => !total[g]);
-  return `<h2>Séries nesta semana</h2>${feitos.map(([g, n]) =>
+  return `<h2>Séries nesta semana</h2><div class="cartao volume" style="--de:${1000 / maior}%;--ate:${2000 / maior}%">${feitos.map(([g, n]) =>
     `<div class="grupo"><span>${g}</span><span class="barra"><i style="width:${n / maior * 100}%"></i></span><b>${n}</b></div>`).join('')}
+    ${feitos.length ? '<p class="escala"><i></i>Referência: 10 a 20 séries por grupo</p>' : ''}
     <p class="fraco">${feitos.length ? `Sem séries: ${zerados.join(', ').toLowerCase() || 'nenhum grupo'}.` : 'Nenhuma série anotada nesta semana.'}</p>
-    <p class="fraco">Conta o grupo principal de cada exercício. Uma referência comum é de 10 a 20 séries por grupo na semana; no começo, menos já funciona.</p>`;
+    <p class="fraco">Conta o grupo principal de cada exercício. ${feitos.length ? 'No' : 'Uma referência comum é de 10 a 20 séries por grupo na semana; no'} começo, menos já funciona.</p></div>`;
 }
 
 /* ---------- medidas do corpo ---------- */
 const MEDIDAS = { braco: 'Braço', peito: 'Peito', cintura: 'Cintura', coxa: 'Coxa' };
 const serieMedida = k => dados.medidas.filter(m => m[k] != null).map(m => ({ data: m.data, kg: m[k] }));
+function tracinho(s) {
+  if (s.length < 2) return '';
+  const v = s.slice(-8).map(x => x.kg), min = Math.min(...v), alt = Math.max(...v) - min || 1;
+  const p = v.map((n, i) => [4 + i / (v.length - 1) * 48, 24 - (n - min) / alt * 18]);
+  return `<svg class="tracinho" viewBox="0 0 58 30" aria-hidden="true"><polyline points="${p.map(c => c.join(',')).join(' ')}"/><circle cx="${p.at(-1)[0]}" cy="${p.at(-1)[1]}" r="3.5"/></svg>`;
+}
 function cartaoMedidas() {
   return `<h2>Medidas do corpo</h2><div class="medidas">${Object.entries(MEDIDAS).map(([k, nome]) => {
     const s = serieMedida(k), dif = s.length > 1 ? Math.round((s.at(-1).kg - s[0].kg) * 10) / 10 : 0;
-    return `<button data-a="verMedida" data-k="${k}"><small>${nome}</small><b>${s.length ? fmt(s.at(-1).kg) + ' cm' : '–'}</b><small>${s.length > 1 ? `${dif > 0 ? '+' : ''}${fmt(dif)} cm` : '&nbsp;'}</small></button>`;
+    return `<button data-a="verMedida" data-k="${k}"><small>${nome}</small><b>${s.length ? `${fmt(s.at(-1).kg)} <span>cm</span>` : '–'}</b><small>${s.length > 1 ? `${dif > 0 ? '+' : ''}${fmt(dif)} cm` : s.length ? 'Primeira medida' : 'Sem medida'}</small>${tracinho(s)}</button>`;
   }).join('')}</div><button class="largo" data-a="medir">${icone('mais')} Anotar medidas</button>`;
 }
 
