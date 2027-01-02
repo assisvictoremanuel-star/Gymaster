@@ -54,7 +54,17 @@ function mapaMuscular(nomes, titulo = 'Músculos trabalhados') {
   if (!achados.length) return '';
   const principais = [...new Set(achados.flatMap(m => m[0]))];
   const secundarios = [...new Set(achados.flatMap(m => m[1]))].filter(k => !principais.includes(k));
-  const cor = k => principais.includes(k) ? COR_PRINCIPAL : secundarios.includes(k) ? COR_SECUNDARIO : 'url(#mm-base)';
+  const cor = k => principais.includes(k) ? COR_PRINCIPAL : secundarios.includes(k) ? COR_SECUNDARIO : null;
+  const lista = l => l.map(k => NOMES_MUSCULOS[k]).join(', ');
+  return `<h3>${titulo}</h3>
+    ${desenhoCorpo(cor, `Principais: ${lista(principais)}${secundarios.length ? `. Secundários: ${lista(secundarios)}` : ''}`)}
+    <p class="legenda"><i style="background:${COR_PRINCIPAL}"></i><b>Principais:</b> ${lista(principais)}</p>
+    ${secundarios.length ? `<p class="legenda"><i style="background:${COR_SECUNDARIO}"></i><b>Secundários:</b> ${lista(secundarios)}</p>` : ''}`;
+}
+
+// corDe(musculo) devolve a cor, ou nada para o cinza
+function desenhoCorpo(corDe, descricao) {
+  const cor = k => corDe(k) || 'url(#mm-base)';
   const corpo = (musculos, neutro, fibras, x, titulo) => {
     const partes = Object.entries(musculos).map(([k, d]) => [d, cor(k)]);
     const metade = `<path d="${SILHUETA}" fill="#2b313d"/>
@@ -65,12 +75,8 @@ function mapaMuscular(nomes, titulo = 'Músculos trabalhados') {
       <g fill="#3a4150" stroke="#3a4150" stroke-width=".8"><path d="${CABECA}"/><path d="${CABECA}" transform="matrix(-1 0 0 1 200 0)"/></g>
       <text x="100" y="430" text-anchor="middle" fill="#8d96a6" font-size="15" font-weight="600" letter-spacing="2">${titulo}</text></g>`;
   };
-  const lista = l => l.map(k => NOMES_MUSCULOS[k]).join(', ');
-  return `<h3>${titulo}</h3>
-    <svg class="corpo" viewBox="0 0 360 438" role="img" aria-label="Principais: ${lista(principais)}${secundarios.length ? `. Secundários: ${lista(secundarios)}` : ''}">
+  return `<svg class="corpo" viewBox="0 0 360 438" role="img" aria-label="${descricao}">
       <defs><linearGradient id="mm-base" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#626b7b"/><stop offset="1" stop-color="#4b5362"/></linearGradient>
       <radialGradient id="mm-volume" cx=".45" cy=".35" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".16"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></radialGradient></defs>
-      ${corpo(FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, -10, 'FRENTE')}${corpo(COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 170, 'COSTAS')}</svg>
-    <p class="legenda"><i style="background:${COR_PRINCIPAL}"></i><b>Principais:</b> ${lista(principais)}</p>
-    ${secundarios.length ? `<p class="legenda"><i style="background:${COR_SECUNDARIO}"></i><b>Secundários:</b> ${lista(secundarios)}</p>` : ''}`;
+      ${corpo(FRENTE, NEUTRO_FRENTE, FIBRAS_FRENTE, -10, 'FRENTE')}${corpo(COSTAS, NEUTRO_COSTAS, FIBRAS_COSTAS, 170, 'COSTAS')}</svg>`;
 }

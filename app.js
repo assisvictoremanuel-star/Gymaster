@@ -172,6 +172,7 @@ function telaTreinos() {
     ${semana()}
     ${emAndamento() ? `<button class="principal largo" data-a="abrirTreino" data-id="${emAndamento().treino}">Voltar ao treino em andamento</button>` : ''}
     ${treinosDeHoje().filter(t => t.id !== emAndamento()?.treino).map(t => `<button class="principal largo" data-a="abrirTreino" data-id="${t.id}">Treino de hoje: ${esc(t.nome)}</button>`).join('')}
+    ${cartaoCorpo()}
     <h2>Escolha o treino</h2>
     ${listaTreinos() || `${vazioCom('halter', 'Nenhum treino ainda', 'Monte o primeiro na aba Montar.')}<button class="principal largo" data-a="irMontar">Montar meu treino</button>`}`;
   const feitos = t.itens.filter(completo).length;
@@ -353,7 +354,7 @@ function telaObjetivos() {
     <h2>Seus dados</h2>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>
-    <p class="versao">Gymaster · versão 26</p>`;
+    <p class="versao">Gymaster · versão 27</p>`;
 }
 
 async function desenhar() {
@@ -521,13 +522,15 @@ const acoes = {
       const kg = num($('.s-kg', l).value), reps = num($('.s-reps', l).value);
       return { kg: kg != null && kg >= 0 ? kg : null, reps: reps != null && reps >= 0 ? Math.round(reps) : null };
     }).filter(s => s.kg != null || s.reps != null);
-    const comSeries = !!$('#series-lista', janela), jaEraRecorde = recorde(nome);
+    const comSeries = !!$('#series-lista', janela), jaEraRecorde = recorde(nome), antes = niveis();
     if (!series.length && comSeries) return aviso('Anote pelo menos uma série');
     const cargas = series.map(s => s.kg).filter(k => k != null);
     dados.registros = dados.registros.filter(r => !(r.nome === nome && r.data === hoje()));
     dados.registros.push({ nome, data: hoje(), carga: cargas.length ? Math.max(...cargas) : null, series });
     Object.assign(sessao(aberto), { fim: Date.now(), exercicio: nome });
-    if (!jaEraRecorde && recorde(nome)) aviso('Recorde de carga em ' + nome);
+    const subiu = Object.entries(niveis()).filter(([k, n]) => n > antes[k]).map(([k, n]) => `${NOMES_MUSCULOS[k]} subiu para o nível ${n}`);
+    const novidades = [!jaEraRecorde && recorde(nome) ? 'Recorde de carga em ' + nome : '', ...subiu.slice(0, 2)].filter(Boolean);
+    if (novidades.length) aviso(novidades.join('. '));
     if (treinoAberto().itens.every(completo)) { encerrarTreino(); mostrarResumo(); return; }
     if (!comSeries) { janela.close(); return; }
     const onde = janela.scrollTop;

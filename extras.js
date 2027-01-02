@@ -122,6 +122,56 @@ setInterval(() => {
   }
 }, 1000);
 
+/* ---------- corpo vivo e níveis ---------- */
+const ESTADOS = { recuperando: ['#ff4d4d', 'Recuperando', 'treinou hoje ou ontem'], pronto: ['#c6f24e', 'Pronto', 'há 2 a 6 dias'], esquecido: [null, 'Esquecido', 'há 7 dias ou mais, ou nunca'] };
+// Estado e pontos de cada músculo, calculados do que já foi anotado
+function corpoAtual() {
+  const m = Object.fromEntries(Object.keys(NOMES_MUSCULOS).map(k => [k, { xp: 0, ultimo: '' }])), maiores = {};
+  [...dados.registros].sort((a, b) => a.data.localeCompare(b.data)).forEach(r => {
+    const mus = MUSCULOS[r.nome];
+    if (!mus) return;
+    const series = r.series?.length || 1, recordeDeCarga = maiores[r.nome] > 0 && r.carga > maiores[r.nome];
+    maiores[r.nome] = Math.max(maiores[r.nome] || 0, r.carga || 0);
+    mus[0].forEach(k => { if (!m[k]) return; m[k].xp += series * 10 + (recordeDeCarga ? 30 : 0); m[k].ultimo = r.data; });
+    mus[1].forEach(k => { if (m[k]) m[k].xp += series * 5; });
+  });
+  for (const x of Object.values(m)) {
+    const dias = x.ultimo ? Math.round((Date.parse(hoje()) - Date.parse(x.ultimo)) / DIA) : null;
+    x.dias = dias;
+    x.estado = dias === null || dias >= 7 ? 'esquecido' : dias < 2 ? 'recuperando' : 'pronto';
+    // Nível 2 com 50 pontos, 3 com 200, 4 com 450...
+    x.nivel = Math.floor(Math.sqrt(x.xp / 50)) + 1;
+    const base = 50 * (x.nivel - 1) ** 2, prox = 50 * x.nivel ** 2;
+    x.falta = prox - x.xp;
+    x.pct = (x.xp - base) / (prox - base) * 100;
+  }
+  return m;
+}
+const figuraViva = m => desenhoCorpo(k => m[k] && ESTADOS[m[k].estado][0], 'Músculos: ' + Object.entries(m).filter(([, x]) => x.estado !== 'esquecido').map(([k, x]) => `${NOMES_MUSCULOS[k]} ${ESTADOS[x.estado][1]}`).join(', '));
+const legendaViva = () => `<div class="legendas">${Object.values(ESTADOS).map(([cor, nome]) => `<span><i style="background:${cor || '#626b7b'}"></i>${nome}</span>`).join('')}</div>`;
+// O treino que mais pega músculos descansados ou esquecidos
+function sugestao(m) {
+  const notas = dados.treinos.filter(t => t.itens.length).map(t => {
+    const alvos = [...new Set(t.itens.flatMap(i => MUSCULOS[i.nome]?.[0] || []))].filter(k => m[k]);
+    const livres = alvos.filter(k => m[k].estado !== 'recuperando');
+    const pontos = alvos.reduce((s, k) => s + (m[k].estado === 'esquecido' ? 2 : m[k].estado === 'pronto' ? 1.5 : -2), 0) / (alvos.length || 1);
+    return { t, pontos, livres };
+  }).sort((a, b) => b.pontos - a.pontos);
+  if (!notas.length) return { texto: 'Monte um treino na aba Montar para receber sugestões.' };
+  const melhor = notas[0];
+  if (melhor.pontos <= 0) return { texto: 'Os músculos dos seus treinos ainda estão se recuperando. Hoje vale descansar.' };
+  return { t: melhor.t, texto: `Sugestão: <b>${esc(melhor.t.nome)}</b>, para ${melhor.livres.slice(0, 3).map(k => NOMES_MUSCULOS[k].toLowerCase()).join(', ')}.` };
+}
+function cartaoCorpo() {
+  const m = corpoAtual(), s = sugestao(m);
+  const top = Object.entries(m).filter(([, x]) => x.xp).sort((a, b) => b[1].xp - a[1].xp).slice(0, 3);
+  return `<h2>Seu corpo</h2><button class="cartao vivo" data-a="verCorpo" aria-label="Ver detalhes dos músculos">
+    ${figuraViva(m)}${legendaViva()}
+    <span class="niveis-topo">${top.length ? top.map(([k, x]) => `<span class="tag">${NOMES_MUSCULOS[k]} · nível ${x.nivel}</span>`).join('') : '<small>Anote um treino para o corpo acender.</small>'}</span>
+    <span class="sugestao">${s.texto}</span></button>`;
+}
+const niveis = () => Object.fromEntries(Object.entries(corpoAtual()).map(([k, x]) => [k, x.nivel]));
+
 /* ---------- continuar a série ---------- */
 // A partir do último exercício anotado hoje: a série que falta ou o próximo exercício
 function pendente() {
@@ -311,6 +361,18 @@ Object.assign(acoes, {
   },
   trocarPor: d => { treinoAberto().itens[d.i].nome = d.n; janela.close(); },
   resumo: mostrarResumo,
+  verCorpo: () => {
+    const m = corpoAtual(), s = sugestao(m);
+    const ordem = Object.entries(m).sort((a, b) => b[1].xp - a[1].xp);
+    abrir(`${topo('Seu corpo')}<div class="passos">${figuraViva(m)}</div>${legendaViva()}
+      <p class="dica">${s.texto}</p>
+      ${s.t ? `<button class="principal largo" data-a="treinarSugestao" data-id="${s.t.id}">Abrir ${esc(s.t.nome)}</button>` : ''}
+      <h3>Níveis</h3>${ordem.map(([k, x]) => `<div class="nivel"><div class="linha"><b>${NOMES_MUSCULOS[k]}</b><span class="tag">Nível ${x.nivel}</span></div>
+        <span class="barra"><i style="width:${x.pct}%"></i></span>
+        <small>${x.dias === null ? 'Ainda não treinado' : x.dias === 0 ? 'Treinado hoje' : x.dias === 1 ? 'Treinado ontem' : `Treinado há ${x.dias} dias`} · faltam ${x.falta} pontos</small></div>`).join('')}
+      <p class="fraco">Cada série vale 10 pontos no músculo principal e 5 nos secundários. Bater seu recorde de carga dá mais 30. As cores são uma referência geral de descanso, não uma medida do seu corpo.</p>`);
+  },
+  treinarSugestao: d => { aba = 'treino'; aberto = d.id; janela.close(); scrollTo(0, 0); },
   continuar: () => {
     const p = pendente();
     if (!p) return;
