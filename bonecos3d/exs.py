@@ -471,11 +471,14 @@ def _(c,mt):
     def f(e): T,k=ponta_pe(c,e,zb=.10); q=V((0,.10,T.z+c.perna*.992)); c.pose({'pelve':q,'incl':4,'braco':{'dirs':((LX+.02,0,-1),(LX-.02,-.08,-1)),'polegar':FRENTE},'perna':{'torn':tuple(T),'polo':(.05,-1,0),**k}}); h.vai(c)
     return f
 # ======== ABDÔMEN ========
+GB=float(os.environ.get('GB',30)) if 'GB' in os.environ else 30
 DEIT=.132 if F else .116
 def chao_abd(c,lomb,tor,pesc,q=None,pernas=None,maos='nuca',incl=-90,**k):
     q=q or V((0,0,DEIT+.012)); pn=pernas or {'torn':(.15,-.50,c.calc),'polo':(.1,-.4,1),'ponta':(.15,-1,0)}; base={'pelve':q,'incl':incl,'lomb':lomb,'tor':tor,'pesc':pesc,'cab':pesc*.4,'perna':pn,**k}
     c.pose({**base,'braco':NEUTRO()}); H=c.H['Head']+c.R['Head']@V((0,.045,.045)); cab=c.R['Head']; lat=cab@V((0,.02,.0))
-    for _ in range(2): c.pose({**base,'braco':{'punho':tuple(H+V((.135,0,0))+cab@V((0,.02,-.02))),'polo':tuple(V((1,0,0))+cab@V((0,-.25,.35))),'mao':(tuple(V((-.95,0,0))+cab@V((0,.28,.22))),tuple(cab@V((0,-.2,-1)))),'dedos':(14,18,5)}})
+    def br(g): # g=1 esquerdo, -1 direito: tudo preso à cabeça, que pode estar girada
+        w=lambda v:(lambda r:(r.x*g,r.y,r.z))(cab@V((v[0]*g,v[1],v[2]))); h=H+cab@V((.135*g,.02,-.02)); return {'punho':(h.x*g,h.y,h.z),'polo':w((1,-.25,.35)),'mao':(w((-.95,.28,.22)),w((0,-.2,-1)))}
+    for _ in range(2): c.pose({**base,'braco':{**br(1),'L':br(1),'R':br(-1),'dedos':(14,18,5)}})
 @ex('abdominal',['Abdominal reto'],66,18,0,'Desça devagar, sem puxar o pescoço','Suba o tronco apertando a barriga')
 def _(c,mt): return lambda e: chao_abd(c,mix(0,24,e),mix(0,16,e),mix(2,12,e))
 @ex('abdominal-infra',['Abdominal infra','Elevação de pernas'],66,18,0,'Desça as pernas devagar, sem tocar o chão','Suba as pernas apertando a barriga')
@@ -488,7 +491,7 @@ def _(c,mt):
     def f(e):
         def p(k): # k=1 perna dobrada, 0 esticada
             a=mix(20,76,k); d=mix(c.perna*.97,c.perna*.60,k); t=V((0,0,DEIT))+V((0,-cos(mix(18,42,k)),sen(mix(18,42,k))))*d; return {'torn':(.11,t.y,t.z),'polo':(.05,.35,1),'ponta':(.05,-.9,.35),'dorso':(0,.35,.9)}
-        chao_abd(c,20,14,10,pernas={'L':p(e),'R':p(1-e)})
+        chao_abd(c,20,14,10,pernas={'L':p(e),'R':p(1-e)},giro=mix(-1,1,e)*GB)
     return f,lambda e:1
 @ex('abdominal-polia',['Abdominal na corda ajoelhado','Abdominal na polia'],62,12,0,'Suba devagar, sem mexer o quadril','Enrole o tronco para baixo, soltando o ar')
 def _(c,mt):

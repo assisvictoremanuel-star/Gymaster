@@ -157,7 +157,7 @@ class Corpo:
             o_=math.sin(math.pi*FASE[0]); p={**p,'cab':p.get('cab',0)+1.6*o_}
             if p['pelve'][2]>.72 and abs(p.get('incl',0))<62: p={**p,'tor':p.get('tor',0)+.9*o_,'pesc':p.get('pesc',0)-.9*o_}
         R,H={}, {}; I=Matrix.Identity(3); rot=lambda e,g:Matrix.Rotation(math.radians(g),3,e)
-        R['Pelvis']=p.get('base',I)@rot('X',p.get('incl',0))@rot('Z',p.get('rola',0)); H['Pelvis']=V(p['pelve'])
+        R['Pelvis']=p.get('base',I)@rot('X',p.get('incl',0))@rot('Z',p.get('rola',0)); H['Pelvis']=V(p['pelve'])-V((0,0,getattr(s,'baixa',0)))
         def filho(n,extra=I): f=s.pai[n]; H[n]=H[f]+R[f]@s.l(f,n); R[n]=extra@R[f]
         X=R['Pelvis']@V((1,0,0)); gira=lambda g:Matrix.Rotation(math.radians(g),3,X)
         Z_,Y_=R['Pelvis']@V((0,0,1)),R['Pelvis']@V((0,1,0)); vira=lambda k:Matrix.Rotation(math.radians(p.get('giro',0)*k),3,Z_)@Matrix.Rotation(math.radians(p.get('lado',0)*k),3,Y_); filho('Spine_Lower',vira(.45)@gira(p.get('lomb',0))); filho('Spine_Upper',vira(.55)@gira(p.get('tor',0))); filho('Neck',gira(p.get('pesc',0))); filho('Head',gira(p.get('cab',0)))

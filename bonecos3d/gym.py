@@ -104,8 +104,16 @@ def senta(c,q,braco,incl=0,perna=None,**k): c.pose({'pelve':q,'incl':incl,'braco
 NEUTRO=lambda:{'dirs':((LX,0,-1),(.06,-.12,-1)),'polegar':FRENTE}
 # ---- montagem ----
 PES_SOLTOS='abdominal-infra abdominal-bicicleta abdominal-canivete barra-fixa barra-fixa-peso barra-fixa-supinada barra-fixa-v barra-fixa-nuca dead-bug mesa-flexora ponte-unilateral elevacao-joelhos-barra coice extensao-reversa crucifixo-inverso-unilateral'.split() # pés no ar
+DEITADOS='abdominal abdominal-bicicleta abdominal-obliquo abdominal-peso abdominal-infra abdominal-completo abdominal-canivete toque-calcanhar dead-bug supino-chao rosca-deitado-polia leg-smith ponte ponte-unilateral ponte-barra'.split()
+def encosta(c,q0,ciclo): # costas e quadril apoiados no chão: mede a folga ao longo do movimento e desce o corpo
+    nome={g.index:g.name for g in c.ob.vertex_groups}; A=('Pelvis','Spine_Lower','Spine_Upper','Thigh_L','Thigh_R'); d=np.array([bool(len(v.groups)) and nome[max(v.groups,key=lambda g:g.weight).group] in A for v in c.ob.data.vertices]); E=np.linspace(0,1,13); F=[]
+    for e in E: lib3d.FASE[0]=(1-math.cos(2*math.pi*e))/2 if ciclo else float(e); c.baixa=0; q0(float(e)); F.append(float(malha(c)[:len(d)][d][:,2].min())+.004)
+    k=np.polyfit(E,F,4); print('folga',[round(f*100,1) for f in F],flush=True)
+    def f(e): c.baixa=float(np.polyval(k,e%1 if ciclo else e)); q0(e)
+    return f
 def monta(id):
     x=EX[id]; PECAS.clear(); MOVEIS.clear(); s=nova(); p,q_=x['mus'] or MUS[x['nomes'][0]]; c=Corpo(p,q_,{k:x['incha'] for k in p}); c.solto=26 if id in PES_SOLTOS else 0; mt=materiais(); r=x['f'](c,mt); q0,curva=r if isinstance(r,tuple) else (r,None)
+    if id in DEITADOS: q0=encosta(c,q0,x.get('ciclo'))
     def q(e): lib3d.FASE[0]=(1-math.cos(2*math.pi*e))/2 if x.get('ciclo') else e; q0(e); k=curva(e) if curva else e; c.forca(mix(.15,1,k))
     return s,c,mt,q
 def malha(c): bpy.context.view_layer.update(); d=c.ob.evaluated_get(bpy.context.evaluated_depsgraph_get()); x=np.zeros(len(d.data.vertices)*3,np.float32); d.data.vertices.foreach_get('co',x); return x.reshape(-1,3)
