@@ -113,4 +113,13 @@ def _(c,mt):
                 u=k/(n-1); base=mix(H.z-A*math.sin(PI2*e+s),.03,su(u,0,.55)**.8); amp=A*(1-u)**.8*(1+.5*math.sin(math.pi*u)); z=base+amp*math.sin(PI2*(e-1.7*u)+s)+.10*(1-abs(1-2*min(1,u*1.4)))*0; pts.append(V((mix(H.x,g*.05,u),mix(H.y-.02,-.55-L0,u),max(.02,z))))
             for o,a,b in zip(sg[L],pts,pts[1:]): estica(o,a,b)
     return f,META
+# ---- os quatro primeiros ----
+@ex('supino',['Supino reto com barra'],32,30,1,'Desça devagar até o peito','Empurre para cima, soltando o ar')
+def _(c,mt): r=supinar(c,mt,0,.395,.395,.28,.186,'barra'); suporte(mt,.56,.72,.95); return r[:2]
+@ex('rosca',['Rosca simultânea com halteres'],30,8,0,'Desça devagar, sem balançar','Suba com o cotovelo parado, soltando o ar',incha=.013)
+def _(c,mt): return roscas(c,mt,'gira')
+@ex('triceps',['Tríceps na polia com barra'],66,10,0,'Volte devagar, com o cotovelo parado','Empurre até esticar, soltando o ar',incha=.011)
+def _(c,mt): return empurrar(c,mt,Puxador(mt,'reta',.24),DENTRO,-.10,-.02,g1=18)
+@ex('leg',['Leg press'],82,14,1,'Desça até o joelho fazer 90 graus','Empurre sem travar o joelho, soltando o ar')
+def _(c,mt): return leg45(c,mt,.17,'leg')
 for i_,t_ in {'esteira':.75,'caminhada-esteira':1.15,'fazendeiro':1.2,'bicicleta':1.1,'bicicleta-reclinada':1.1,'eliptico':1.5,'escada':1.7,'pular-corda':.72,'corda-naval':.8}.items(): EX[i_]['ciclo']=t_
