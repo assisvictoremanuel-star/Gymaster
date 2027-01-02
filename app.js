@@ -186,7 +186,7 @@ function lembrete() {
 
 // Compartilhar treino: vai só o nome do treino, os exercícios, séries e repetições
 function codigoTreino(t) {
-  const d = { n: t.nome, i: t.itens.map(x => [x.nome, x.series, x.reps, dados.meus.find(m => m.nome === x.nome)?.grupo || '', x.descanso || 90]) };
+  const d = { n: t.nome, i: t.itens.map(x => ({ ...x, nome: x.original || x.nome })).map(x => [x.nome, x.series, x.reps, dados.meus.find(m => m.nome === x.nome)?.grupo || '', x.descanso || 90]) };
   return `GYM1:${btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(d))))}:FIM`;
 }
 // O código vem de fora: passa pela mesma limpeza do backup
@@ -310,11 +310,11 @@ function telaTreinos() {
       const selo = recorde(it.nome) ? '<span class="tag recorde">Recorde</span>' : '';
       if (i === atual) return `<div class="cartao exercicio exec atual ${parcial ? 'parcial' : ''} ${it.nome.length > 40 ? 'comprido' : ''}">
         <div class="vitrine"><button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}<span class="ajuda">${icone('info')} Como fazer</span></button><b>${esc(it.nome)}</b></div>
-        <div class="alvo"><span><b>${esc(it.series)} × ${esc(it.reps)}</b><small>Meta</small></span>${melhor(a) ? `<span><b>${melhor(a)}</b><small>Última vez</small></span>` : ''}${selo}</div>${botao}</div>`;
+        <div class="alvo"><span><b>${esc(it.series)} × ${esc(it.reps)}</b><small>Meta</small></span>${melhor(a) ? `<span><b>${melhor(a)}</b><small>Última vez</small></span>` : ''}${selo}</div>${botao}${linhaTroca(it, i)}</div>`;
       const n = h?.series?.length, sub = feito ? [n ? `${n} ${n === 1 ? 'série' : 'séries'}` : 'Feito', melhor(h)] : [`${esc(it.series)} × ${esc(it.reps)}`, melhor(a) && `última ${melhor(a)}`];
       return `<div class="cartao exercicio exec ${feito ? 'feito' : ''}">
         <button class="so" data-a="como" data-n="${esc(it.nome)}" aria-label="Como fazer ${esc(it.nome)}">${foto(it.nome)}</button>
-        <div class="cresce"><b>${esc(it.nome)}</b><small>${sub.filter(Boolean).join(' · ')}</small>${selo}</div>${botao}</div>`;
+        <div class="cresce"><b>${esc(it.nome)}</b><small>${sub.filter(Boolean).join(' · ')}</small>${it.original ? `<button class="link" data-a="desfazerTroca" data-i="${i}">No lugar de ${esc(it.original)}. Desfazer</button>` : ''}${selo}</div>${botao}</div>`;
     }).join('') || `${vazioCom('halter', 'Treino vazio', 'Escolha os exercícios na aba Montar.')}<button class="principal largo" data-a="editarTreino">Montar este treino</button>`}
     ${feitos && !tudo ? '<button class="largo" data-a="resumo">Ver resumo do treino</button>' : ''}
     ${t.itens.length ? '<button class="largo" data-a="musculosTreino">Músculos deste treino</button>' : ''}`;
@@ -538,17 +538,20 @@ function telaObjetivos() {
     ${cartaoMedidas()}
     ${musculosDaSemana()}
     <div class="lista"><button data-a="mes">${icone('calendario')}<span class="cresce">Calendário de treinos</span>${icone('seta')}</button></div>
-    <p class="versao">Gymaster · versão 34</p>`;
+    <p class="versao">Gymaster · versão 35</p>`;
 }
 
 // Opções que não são progresso ficam atrás da engrenagem
 const listasAjustes = () => `<div class="lista"><button data-a="guia">${icone('livro')}<span class="cresce">Guia do iniciante</span>${icone('seta')}</button>
       <button data-a="alternarNutri" role="switch" aria-checked="${!!dados.usaNutri}">${icone('gota')}<span class="cresce">Contador de proteína e água<small>${dados.usaNutri ? 'Ligado. Aparece em Hoje.' : 'Desligado.'}</small></span><span class="chave"></span></button></div>
+    <p class="fraco" id="fotos-offline">${textoFotos()}</p>
     <h3>Privacidade e backup</h3>
     <div class="lista"><button data-a="senha">${icone('cadeado')}<span class="cresce">${trava() ? 'Remover senha das fotos' : 'Criar senha das fotos'}<small>${trava() ? 'Ativada neste celular.' : 'Pede uma senha para ver as fotos.'}</small></span>${icone('seta')}</button><button data-a="exportar">${icone('enviar')}<span class="cresce">Exportar backup<small>${localStorage.getItem('gymaster-backup') ? `Último: ${br(localStorage.getItem('gymaster-backup'))}.` : 'Nunca feito.'} Contém suas fotos e pesos.</small></span>${icone('seta')}</button>
       <label class="botao">${icone('receber')}<span class="cresce">Restaurar backup<small>Use só um arquivo que você mesmo exportou.</small></span>${icone('seta')}<input id="restaurar" type="file" accept=".json,application/json" hidden></label></div>`;
 
 async function desenhar() {
+  desfazerTrocasVencidas();
+  guardarFotos();
   const ajustes = $('#ajustes', janela);
   if (ajustes && janela.open) ajustes.innerHTML = listasAjustes();
   // Marca se há fotos, para o lembrete de backup
@@ -609,7 +612,7 @@ const acoes = {
     const t = treinoAberto();
     janela.close();
     if (!t.itens.length) return aviso('Adicione exercícios antes de compartilhar');
-    const texto = `Treino "${t.nome}" do Gymaster\n${t.itens.map(i => `- ${i.nome}: ${i.series} × ${i.reps}`).join('\n')}\n\nPara usar: copie esta mensagem, abra o Gymaster e toque em "Receber treino de um amigo".\n${codigoTreino(t)}`;
+    const texto = `Treino "${t.nome}" do Gymaster\n${t.itens.map(i => `- ${i.original || i.nome}: ${i.series} × ${i.reps}`).join('\n')}\n\nPara usar: copie esta mensagem, abra o Gymaster e toque em "Receber treino de um amigo".\n${codigoTreino(t)}`;
     const copiar = () => navigator.clipboard.writeText(texto).then(() => aviso('Treino copiado. Cole na conversa.'), () => aviso('Não consegui copiar o treino'));
     if (navigator.share) return navigator.share({ text: texto }).catch(e => { if (e.name !== 'AbortError') copiar(); });
     return copiar();
@@ -715,7 +718,7 @@ const acoes = {
     abrir(`<div class="linha topo topo-serie">${foto(nome, 'bolinha')}<div class="cresce"><h2>${esc(nome)}</h2><small class="pausa-plano">Descanso ${Math.floor(desc / 60)}:${String(desc % 60).padStart(2, '0')}</small></div><button class="redondo" data-a="fechar" aria-label="Fechar">${icone('fechar')}</button></div>
       ${dica(it, a) ? `<p class="dica">${dica(it, a)}</p>` : ''}
       <div id="series-lista" data-alvo="${parseInt(it.reps) || 10}" data-meta="${esc(meta)}">${Array.from({ length: n }, (_, i) => linhaSerie(i, r?.series?.[i], antes(i), sug(i), meta)).join('')}</div>
-      <div class="linha acoes-serie"><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
+      <div class="linha acoes-serie"><button class="mini" data-a="ocupado" data-i="${d.i}">${icone('virar')} Aparelho ocupado</button><button class="mini" data-a="maisSerie">${icone('mais')} Série</button>
         ${a ? `<button class="mini" data-a="repetir">Igual à última</button>` : ''}</div>
       ${a ? `<p class="fraco">Da última vez (${br(a.data)}): ${texto}</p>` : ''}
       ${graf.length ? `<h3>Evolução da carga</h3>${graf.length > 1 ? grafico(graf, 'Carga') : `<p class="fraco">O gráfico aparece depois de dois dias anotados.</p>`}` : ''}
@@ -880,9 +883,15 @@ document.addEventListener('change', async e => {
 // Sem zoom: o iPhone ignora o ajuste da página, então o gesto de pinça é barrado aqui
 ['gesturestart', 'gesturechange'].forEach(g => document.addEventListener(g, e => e.preventDefault(), { passive: false }));
 document.querySelectorAll('nav button').forEach(b => b.insertAdjacentHTML('afterbegin', icone(b.dataset.i)));
+// Versão nova não recarrega mais sozinha: a pessoa escolhe quando
+function avisarAtualizacao() {
+  if ($('#atualizar')) { $('#atualizar').hidden = false; return; }
+  document.body.insertAdjacentHTML('beforeend', `<div id="atualizar" role="status"><p><b>Tem uma versão nova</b><small>Seus dados continuam salvos.</small></p>
+    <button class="mini" data-a="depoisAtualizar">Depois</button><button class="mini principal" data-a="atualizarApp">Atualizar</button></div>`);
+}
+Object.assign(acoes, { atualizarApp: () => location.reload(), depoisAtualizar: () => { $('#atualizar').hidden = true; } });
 if ('serviceWorker' in navigator) {
-  // Quando chega uma versão nova, recarrega sozinho
-  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
+  if (navigator.serviceWorker.controller) navigator.serviceWorker.addEventListener('controllerchange', avisarAtualizacao);
   navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => {
     document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update(); });
   });

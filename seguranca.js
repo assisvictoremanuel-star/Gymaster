@@ -6,7 +6,8 @@ const limparDados = d => {
   const arr = v => Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : [];
   return {
     treinos: arr(d.treinos).map(t => ({ id: id(t.id), nome: s(t.nome), dias: (Array.isArray(t.dias) ? t.dias : []).filter(d => [0, 1, 2, 3, 4, 5, 6].includes(d)),
-      itens: arr(t.itens).map(i => ({ nome: s(i.nome), series: s(i.series), reps: s(i.reps), descanso: [60, 90, 120, 180].includes(i.descanso) ? i.descanso : 90 })) })),
+      itens: arr(t.itens).map(i => ({ nome: s(i.nome), series: s(i.series), reps: s(i.reps), descanso: [60, 90, 120, 180].includes(i.descanso) ? i.descanso : 90,
+        ...(i.original ? { original: s(i.original), trocaDia: dt(i.trocaDia) } : {}) })) })),
     meus: arr(d.meus).filter(m => Object.hasOwn(EXERCICIOS, m.grupo)).map(m => ({ nome: s(m.nome), grupo: m.grupo })),
     registros: arr(d.registros).map(r => ({ nome: s(r.nome), data: dt(r.data), carga: n(r.carga), series: arr(r.series).slice(0, 20).map(x => ({ kg: n(x.kg), reps: n(x.reps) })) })),
     medidas: arr(d.medidas).map(m => ({ data: dt(m.data), braco: n(m.braco), peito: n(m.peito), cintura: n(m.cintura), coxa: n(m.coxa) })).sort((a, b) => a.data.localeCompare(b.data)),

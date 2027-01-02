@@ -386,6 +386,49 @@ async function exportarBackup() {
 }
 
 /* ---------- ações ---------- */
+/* ---------- aparelho ocupado ---------- */
+// Mesmo músculo principal; primeiro os de outro equipamento
+function alternativas(nome) {
+  const alvo = MUSCULOS[nome]?.[0] || [], grupo = grupoDe(nome), eq = EQUIPAMENTO[nome];
+  const lst = lista(), candidatos = lst[grupo] || [];
+  return candidatos.filter(n => n !== nome && (!alvo.length || MUSCULOS[n]?.[0].some(k => alvo.includes(k))))
+    .sort((a, b) => (EQUIPAMENTO[a] === eq) - (EQUIPAMENTO[b] === eq));
+}
+const linhaTroca = (it, i) => it.original
+  ? `<button class="link troca" data-a="desfazerTroca" data-i="${i}">No lugar de ${esc(it.original)}. Desfazer</button>`
+  : `<button class="link troca" data-a="ocupado" data-i="${i}">${icone('virar')} Aparelho ocupado?</button>`;
+// A troca vale só no dia
+function desfazerTrocasVencidas() {
+  let mudou = false;
+  dados.treinos.forEach(t => t.itens.forEach(i => { if (i.original && i.trocaDia !== hoje()) { i.nome = i.original; delete i.original; delete i.trocaDia; mudou = true; } }));
+  if (mudou) salvar();
+}
+
+/* ---------- fotos dos treinos sem internet ---------- */
+let fotosPedidas = '', fotosGuardadas = [0, 0];
+const urlsDosTreinos = () => [...new Set(dados.treinos.flatMap(t => t.itens.map(i => i.nome)).filter(n => Object.hasOwn(PASTAS, n)).flatMap(n => [0, 1].map(k => `${BASE}${PASTAS[n]}/${k}.jpg`)))];
+async function guardarFotos() {
+  if (!window.caches) return;
+  const urls = urlsDosTreinos(), chave = urls.join();
+  if (chave === fotosPedidas) return;
+  fotosPedidas = chave;
+  const c = await caches.open('gymaster-fotos');
+  let ok = 0;
+  for (const u of urls) {
+    try {
+      if (!await c.match(u, { ignoreVary: true })) { const r = await fetch(u, { mode: 'cors' }); if (!r.ok) continue; await c.put(u, r); }
+      ok++;
+    } catch { break; }
+  }
+  fotosGuardadas = [ok, urls.length];
+  // Sem internet no meio: tenta de novo depois
+  if (ok < urls.length) fotosPedidas = '';
+  const el = $('#fotos-offline');
+  if (el) el.textContent = textoFotos();
+}
+const textoFotos = () => { const [ok, n] = fotosGuardadas; return !n ? 'Monte um treino para guardar as fotos.' : ok >= n ? 'Fotos dos seus treinos guardadas: funcionam sem internet.' : `Fotos guardadas: ${ok} de ${n}. Abra com internet para completar.`; };
+addEventListener('online', () => guardarFotos());
+
 Object.assign(acoes, {
   exportar: exportarBackup,
   diasTreino: () => {
@@ -411,7 +454,22 @@ Object.assign(acoes, {
       <div class="lista">${lista()[g].filter(n => !t.itens.some(x => x.nome === n)).map(n =>
         `<button data-a="trocarPor" data-i="${d.i}" data-n="${esc(n)}">${foto(n, 'bolinha')}<span class="cresce">${esc(n)}</span></button>`).join('')}</div>`);
   },
-  trocarPor: d => { treinoAberto().itens[d.i].nome = d.n; janela.close(); },
+  trocarPor: d => { const it = treinoAberto().itens[d.i]; it.nome = d.n; delete it.original; delete it.trocaDia; janela.close(); },
+  // Aparelho ocupado: outro exercício para o mesmo músculo, só hoje
+  ocupado: d => {
+    const t = treinoAberto(), it = t.itens[d.i], base = it.original || it.nome;
+    const opcoes = alternativas(base).filter(n => n !== it.nome && !t.itens.some(x => x.nome === n || x.original === n)).slice(0, 12);
+    abrir(`${topo('Aparelho ocupado')}<p class="fraco">Escolha outro para o lugar de ${esc(it.nome)}. Vale só hoje, com as mesmas séries.</p>
+      <div class="lista">${opcoes.map(n => `<button data-a="trocarHoje" data-i="${d.i}" data-n="${esc(n)}">${foto(n, 'bolinha')}<span class="cresce">${esc(n)}<small>${esc(EQUIPAMENTO[n] || 'Criado por você')}</small></span></button>`).join('')
+        || '<p class="fraco">Não achei outro parecido.</p>'}</div>`);
+  },
+  trocarHoje: d => {
+    const it = treinoAberto().itens[d.i];
+    it.original ||= it.nome; it.trocaDia = hoje(); it.nome = d.n;
+    if (it.nome === it.original) { delete it.original; delete it.trocaDia; }
+    janela.close();
+  },
+  desfazerTroca: d => { const it = treinoAberto().itens[d.i]; if (it.original) it.nome = it.original; delete it.original; delete it.trocaDia; janela.close(); },
   resumo: mostrarResumo,
   verCorpo: () => {
     const m = corpoAtual(), s = sugestao(m);
