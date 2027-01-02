@@ -114,7 +114,7 @@ def _(c,mt): q=V((0,0,.56)); S=ombros(c,q,-8); return maq_empurra(c,mt,82,(.36,S
 @ex('desenvolvimento-maquina',['Desenvolvimento na máquina','Desenvolvimento na máquina articulada'],36,14,0,'Desça devagar, sem encostar as placas','Empurre para cima, soltando o ar')
 def _(c,mt): q=V((0,0,.56)); S=ombros(c,q,-8); return maq_empurra(c,mt,82,(.36,S.y-.10,S.z+.08),(.28,S.y-.03,S.z+(.57 if F else .585)),1.15,1 if 0 else -1,DENTRO,(.9,-.3,-.6))
 @ex('paralelas-maquina',['Paralelas na máquina'],44,14,0,'Suba devagar até 90 graus no cotovelo','Empurre para baixo até esticar',incha=.011)
-def _(c,mt): q=V((0,0,.56)); S=ombros(c,q,-4); return maq_empurra(c,mt,84,(.30,S.y-.10,S.z-.24),(.29,S.y-.12,S.z-.575),.80,1 if 0 else -1,FRENTE,(.4,1,.2),fora=.12) if 0 else maq_empurra(c,mt,84,(.30,S.y-.10,S.z-.24),(.29,S.y-.12,S.z-(.55 if F else .575)),.80,1,(.9,-.45,0) if 0 else FORA,(.4,1,.2),fora=.14)
+def _(c,mt): q=V((0,0,.56)); S=ombros(c,q,-4); return maq_empurra(c,mt,84,(.30,S.y-.10,S.z-.24),(.29,S.y-.12,S.z-.575),.80,1 if 0 else -1,FRENTE,(.4,1,.2),fora=.12) if 0 else maq_empurra(c,mt,84,(.30,S.y-.10,S.z-.24),(.29,S.y-.12,S.z-(.535 if F else .575)),.80,1,(.9,-.45,0) if 0 else FORA,(.4,1,.2),fora=.14)
 # ---- flexões ----
 def flex(c,mt,zm,zp,x,polo,mao=(0,-1,-.12),ap=0):
     L=c.perna+c.torax; topo=zm+(.60 if x<.40 else .565); a1=math.asin((topo-zp-.20)/L); Y=.78-math.cos(a1)*L-.03

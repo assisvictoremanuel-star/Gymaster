@@ -204,7 +204,7 @@ def _(c,mt): return encolher(c,mt,barra(mt),1,-.27)
 @ex('remada-alta',['Remada alta'],30,10,0,'Desça devagar até esticar os braços','Puxe até o peito, com os cotovelos para cima')
 def _(c,mt):
     b=barra(mt,'reta',((.11,.03),)); q=V((0,0,ALT(c))); S=ombros(c,q,2)
-    def f(e): G=V((.17,mix(-.235,-.20,e),mix(S.z-ALC(c)*.955,S.z-.10,e))); empe(c,{'pega':G,'polegar':DENTRO,'polo':(1,-.1,mix(.0,.45,e)),'clav':(mix(0,-8,e),0),'punhoG':0},incl=2); b.location=meio(c)
+    def f(e): G=V((.17,mix(-.235,-.20,e),mix(S.z-ALC(c)*(.93 if F else .95),S.z-.10,e))); empe(c,{'pega':G,'polegar':DENTRO,'polo':(1,-.1,mix(.0,.45,e)),'clav':(mix(0,-8,e),0),'punhoG':0},incl=2); b.location=meio(c)
     return f
 @ex('face-pull',['Face pull'],62,12,0,'Volte devagar até esticar os braços','Puxe a corda até o rosto, abrindo os cotovelos')
 def _(c,mt):

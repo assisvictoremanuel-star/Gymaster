@@ -255,7 +255,7 @@ def _(c,mt):
 @ex('remada-alta-polia',['Remada alta na polia'],40,10,0,'Desça devagar até esticar os braços','Puxe até o peito, com os cotovelos para cima')
 def _(c,mt):
     T=Torre(mt,(0,-.90),(0,1,0),zp=.16); P=Puxador(mt,'reta',.25); q=V((0,0,ALT(c))); S=ombros(c,q,2)
-    def f(e): empe(c,{'pega':(.17,mix(-.245,-.215,e),mix(S.z-ALC(c)*.955,S.z-.10,e)),'polegar':DENTRO,'polo':(1,-.1,mix(.0,.45,e)),'clav':(mix(0,-8,e),0),'punhoG':0},incl=2); T.vai(P.vai(c,T.pol))
+    def f(e): empe(c,{'pega':(.17,mix(-.245,-.215,e),mix(S.z-ALC(c)*(.92 if F else .94),S.z-.10,e)),'polegar':DENTRO,'polo':(1,-.1,mix(.0,.45,e)),'clav':(mix(0,-8,e),0),'punhoG':0},incl=2); T.vai(P.vai(c,T.pol))
     return f
 def rodar(c,mt,fora):
     q=V((0,0,ALT(c))); g_=-1 if fora else 1; ze=ombros(c,q,2).z-.30; T=Torre(mt,(g_*(1.0 if fora else 1.05),-.30),(-g_,0,0),zp=ze); P=Puxador(mt,'alca'); ab=(-52,52) if fora else (52,-52)
